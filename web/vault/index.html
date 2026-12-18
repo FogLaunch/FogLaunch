@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0e0b0c">
   <meta name="foglaunch-api" content="">
-  <meta name="description" content="FogVault tax and reserve console: Flap Pool Launch Token Dock integration, live BSC Testnet 97 vault balance, and client-side ERC-5564 stealth address toolkit.">
+  <meta name="description" content="FogVault tax and reserve console: Flap Pool Launch Token Dock integration, live BSC Testnet 97 vault balance, deterministic seed calculator, and ERC-5564 stealth scanner.">
   <title>FogVault &amp; Stealth Claims — FOG LAUNCH</title>
   <link rel="icon" href="/assets/foglaunch-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
@@ -37,13 +37,16 @@
       <button class="menu" id="menu" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><i></i><i></i></button>
     </div>
   </header>
+  <div class="scroll-progress" aria-hidden="true"></div>
 
   <main id="main-content">
     <section class="subhero" id="top" aria-labelledby="vault-title">
       <div class="subhero-visual">
-        <img src="/assets/hero-vault.svg" alt="Flow from Flap Portal launchTaxTokenV2 through TokenDockRouter into FogVault and ERC-5564 stealth payouts" width="1200" height="320" fetchpriority="high">
+        <div class="subhero-img-clip">
+          <img src="/assets/hero-vault.svg" alt="Flow from Flap Portal launchTaxTokenV2 through TokenDockRouter into FogVault and ERC-5564 stealth payouts" width="1200" height="320" fetchpriority="high">
+        </div>
         <div class="subhero-meta">
-          <span><i class="sq"></i> FLAP POOL LAUNCH (PL-V1) TOKEN DOCK + BALANCE-DELTA TAX VAULT</span>
+          <span><i class="sq sq-pulse"></i> FLAP POOL LAUNCH (PL-V1) TOKEN DOCK + BALANCE-DELTA TAX VAULT</span>
           <span>LIVE BLOCK <strong id="hero-block">—</strong></span>
         </div>
       </div>
@@ -52,50 +55,67 @@
       <h1 id="vault-title" data-zh="发射成池，只是第一幕。">The launch is only the first scene.</h1>
       <p class="lead" data-zh="FogLauncher 通过 Flap 的 launchTaxTokenV2 一笔成池后，预留代币进入 TokenDockRouter，后续买卖税持续注入 FogVault，并通过 EIP-712 凭证与 ERC-5564 隐身地址领取。全程零 VRF 依赖。">After <code>FogLauncher</code> triggers Flap's single-transaction <code>launchTaxTokenV2</code>, reserved supply enters Flap's <code>TokenDockRouter</code> via <code>initializeDistribution</code>, while ongoing buy and sell tax feeds <code>FogVault</code> under strict balance-delta accounting and fixed claim budgets. Zero VRF dependency.</p>
 
-      <div class="visual-frame">
+      <div class="visual-frame parallax-reveal io-reveal">
         <img src="/assets/visual-flap-lifecycle.svg" alt="Three-phase lifecycle from uniform 0.1 tBNB bidding through one-transaction Flap launch to continuous tax vault payouts" width="900" height="220">
       </div>
     </section>
 
-    <section class="chapter" aria-labelledby="stealth-title">
-      <div class="eyebrow"><i class="sq"></i><span data-zh="隐身领奖与风控规则">Stealth claims &amp; vault invariants</span></div>
-      <h2 id="stealth-title" data-zh="本地派生一次性隐身地址">Derive a fresh stealth address locally</h2>
+    <section class="chapter parallax-stage" aria-labelledby="stealth-title">
+      <div class="eyebrow"><i class="sq"></i><span data-zh="隐身领奖与本地视图标签扫描">Stealth claims &amp; local view-tag scanner</span></div>
+      <h2 id="stealth-title" data-zh="本地派生与扫描一次性隐身地址">Derive &amp; scan fresh stealth addresses locally</h2>
 
       <div class="grid-2">
-        <article class="panel-card">
+        <article class="panel-card parallax-copy io-reveal">
           <span class="step-num"><i class="sq"></i> ERC-5564 / CLIENT-SIDE STEALTH TOOLKIT</span>
-          <h3 data-zh="生成隐身收款地址">Generate Fresh Stealth Address</h3>
-          <p>Derive a single-use stealth receive address and ephemeral view tag locally in your browser using Web Crypto before requesting a reserve token or tax reward claim.</p>
+          <h3 data-zh="派生隐身地址并测试公告扫描">Generate Stealth Key &amp; Scan Events</h3>
+          <p data-zh="通过浏览器 Web Crypto 在本地生成一次性隐身收款地址与 1 字节视图标签，随后可直接模拟扫描链上 ERC-5564 公告事件，验证本地零泄漏匹配速度。">Derive a single-use stealth receive address and 1-byte view tag locally with Web Crypto, then run a live local announcement scan to verify rapid private matching.</p>
           <div class="visual-frame">
             <img src="/assets/visual-stealth-flow.svg" alt="Four-step ERC-5564 stealth derivation, EIP-712 voucher, vault payout, and local announcement scan" width="900" height="220">
           </div>
           <div class="action-row">
             <button class="btn primary" id="gen-stealth-btn" type="button">
-              <span data-zh="生成隐身地址">Generate stealth address</span>
-              <svg class="icon" aria-hidden="true"><use href="#upRight"/></svg>
+              <span data-zh="1. 生成隐身地址">1. Generate stealth address</span>
+            </button>
+            <button class="btn" id="scan-stealth-btn" type="button" disabled>
+              <span data-zh="2. 扫描 8 条链上公告">2. Scan 8 announcements</span>
             </button>
             <button class="btn" id="copy-stealth-btn" type="button" disabled>
-              <span data-zh="复制隐身地址">Copy stealth address</span>
+              <span data-zh="复制地址">Copy address</span>
             </button>
           </div>
-          <pre class="log-box" id="stealth-output" tabindex="0">Click "Generate stealth address" to derive a fresh ephemeral stealth address, view tag, and ERC-5564 announcement payload locally.</pre>
+          <pre class="log-box" id="stealth-output" tabindex="0">Click "1. Generate stealth address" to derive a fresh ephemeral stealth address, view tag, and ERC-5564 announcement payload locally.</pre>
+          <div class="scan-list" id="scan-results" aria-live="polite"></div>
         </article>
 
-        <article class="panel-card">
+        <article class="panel-card parallax-media io-reveal">
           <span class="step-num"><i class="sq"></i> DETERMINISTIC TERRITORY / ZERO VRF</span>
-          <h3 data-zh="金库参数与链上实时余额">Vault Rules &amp; Live Chain 97 Balance</h3>
+          <h3 data-zh="金库参数、实时余额与确定性种子">Vault Rules, Live Balance &amp; Seed</h3>
           <dl class="metric-list">
-            <div><dt>FogVault Proxy (97)</dt><dd>0xaC794Cde...117bC6F2</dd></div>
+            <div>
+              <dt>FogVault Proxy (97)</dt>
+              <dd><a href="https://testnet.bscscan.com/address/0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2" target="_blank" rel="noopener noreferrer">0xaC794Cde...117bC6F2 ↗</a></dd>
+            </div>
             <div><dt>Flap TokenDockRouter (97)</dt><dd>0x000048E8...31a0000</dd></div>
-            <div><dt>Tax Range Enforced</dt><dd>100–1,000 bps (min one side)</dd></div>
-            <div><dt>Claim Authorization</dt><dd>EIP-712 Chain 97 Voucher</dd></div>
-            <div><dt>Replay Protection</dt><dd>One-Time bytes32 claimId</dd></div>
-            <div><dt>Timeout Refund</dt><dd class="good">Permissionless 100% 0.1 tBNB</dd></div>
-            <div><dt>Vault Live Balance</dt><dd class="good" id="vault-balance">—</dd></div>
-            <div><dt>Verified Stealth Tx (97)</dt><dd>0xe73c9904...76d777b</dd></div>
+            <div><dt data-zh="强制税率范围">Tax Range Enforced</dt><dd>100–1,000 bps (min one side)</dd></div>
+            <div><dt data-zh="领奖授权">Claim Authorization</dt><dd>EIP-712 Chain 97 Voucher</dd></div>
+            <div><dt data-zh="防重放机制">Replay Protection</dt><dd>One-Time bytes32 claimId</dd></div>
+            <div><dt data-zh="超时退款保障">Timeout Refund</dt><dd class="good">Permissionless 100% 0.1 tBNB</dd></div>
+            <div><dt data-zh="链上金库余额">Vault Live Balance</dt><dd class="good" id="vault-balance">—</dd></div>
+            <div>
+              <dt data-zh="实测隐身领奖交易">Verified Stealth Tx (97)</dt>
+              <dd><a href="https://testnet.bscscan.com/tx/0xe73c99042705ca973042fe2877ca788cfbeca6829d39b08886a445b9076d777b" target="_blank" rel="noopener noreferrer">0xe73c9904...76d777b ↗</a></dd>
+            </div>
           </dl>
-          <div class="log-box">Territory seed formula (zero VRF):
-keccak256(abi.encode(launchBlockHash, disclosedTotalBid, disclosedRedScore, disclosedBlueScore, disclosedWinningFaction))</div>
+
+          <div class="control-group">
+            <label class="control-label" for="seed-red-input"><span data-zh="交互式领地种子验算（红队积分）">Interactive Territory Seed · Red Score</span><span>ZERO VRF</span></label>
+            <input class="text-input" id="seed-red-input" type="number" min="0" max="100000" value="1575">
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="seed-blue-input"><span data-zh="蓝队积分">Blue Score</span><span>DETERMINISTIC</span></label>
+            <input class="text-input" id="seed-blue-input" type="number" min="0" max="100000" value="1550">
+          </div>
+          <pre class="log-box" id="territory-seed-out" tabindex="0">Computing deterministic territory seed...</pre>
         </article>
       </div>
     </section>

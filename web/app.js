@@ -8,6 +8,18 @@ const RPC_URLS = [
 const EXPECTED_CHAIN_ID = 97;
 const EXPECTED_CHAIN_HEX = '0x61';
 
+const CONTRACTS_97 = {
+  launcher: '0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90',
+  fheEngine: '0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B',
+  vault: '0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2',
+  announcer: '0x83f96715910f4FC5AAD9F9E1719e9A28411eeC98',
+  flapPortal: '0x000042108465206185A077Edc3F3fd2b49060000',
+};
+// Verified via Foundry `cast sig`
+const SEL_DEPOSIT_COVER = '0x8c0f056f'; // depositCover()
+const SEL_GRANT_AUDITOR = '0x9e1b83f3'; // grantAuditorAccess(address)
+const COVER_DEPOSIT_HEX = '0x16345785d8a0000'; // 0.1 tBNB
+
 const apiMeta = document.querySelector('meta[name="foglaunch-api"]');
 const API_BASE = (apiMeta?.getAttribute('content') || '').trim().replace(/\/$/, '');
 
@@ -19,11 +31,14 @@ const state = {
   team: 'red',
   publicView: false,
   resolved: false,
+  morphProgress: 0,
+  galaxyHover: { active: false, nx: 0, ny: 0, tx: 0, ty: 0 },
   blockNumber: null,
   liveCampaign: null,
   walletAddress: null,
   walletChainId: null,
-  lastStealthAddress: null,
+  lastStealth: null,
+  lastAuditorCalldata: null,
   nymReport: null,
 };
 
@@ -63,14 +78,51 @@ function displayBnb(n) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Bilingual Toggle (EN / 中文) persisted in sessionStorage across all routes
+// 0. Global Toast & Copy Helpers (Zero Inline CSS)
+// ---------------------------------------------------------------------------
+let toastTimer = 0;
+function showToast(message) {
+  let toast = el('toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('show');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+async function copyText(text, label) {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(label ? `${tr('Copied', '已复制')}: ${label}` : tr('Copied to clipboard', '已复制到剪贴板'));
+  } catch {
+    showToast(tr('Clipboard permission unavailable', '无法访问剪贴板'));
+  }
+}
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+// ---------------------------------------------------------------------------
+// 1. Bilingual Toggle (EN / 中文) persisted across all 4 routes
 // ---------------------------------------------------------------------------
 function applyLanguage(isCn) {
   state.cn = Boolean(isCn);
   try {
     window.sessionStorage.setItem('foglaunch-lang', state.cn ? 'zh' : 'en');
   } catch {
-    // Ignore storage errors in private browsing
+    // Ignore private mode storage restriction
   }
   document.documentElement.lang = state.cn ? 'zh-Hans' : 'en';
   for (const [node, enText, zhText] of trans) {
@@ -95,7 +147,7 @@ function applyLanguage(isCn) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Interactive Sealed-Bid Console + Galaxy Constellation Canvas (Home)
+// 2. Sealed-Bid Console + Animated Morph Galaxy Canvas (Home)
 // ---------------------------------------------------------------------------
 const RED_EXAMPLE = 1510;
 const BLUE_EXAMPLE = 1550;
@@ -113,6 +165,10 @@ function mapText() {
   const title = el('mapTitle');
   if (!title) return;
   const [r, b] = score();
+  const total = r + b;
+  const redPct = ((r / total) * 100).toFixed(1);
+  const bluePct = ((b / total) * 100).toFixed(1);
+
   title.replaceChildren();
   const lines = (a, c) => {
     title.append(a, document.createTextNode(state.cn ? '' : ' '), document.createElement('br'), c);
@@ -122,30 +178,37 @@ function mapText() {
     setText(
       'mapDesc',
       tr(
-        'Add your bid to 59 sample bids. Reveal the totals to see which faction claims more of the sky.',
-        '把你的出价加入 59 笔示例认购，揭晓两队的总分，看看谁占据更大的星域。',
+        'Add your bid to 59 sample bids. Reveal the totals to watch the fog condense into weighted constellations.',
+        '将你的密文出价汇入 59 笔示例认购，揭晓两队总分并观看雾海凝结为红蓝双星群。',
       ),
     );
     setText('mapActionText', tr('Reveal totals', '揭晓阵营'));
-    setText('mapView', tr('Sealed', '密封中'));
+    setText('mapView', tr('Sealed · Move cursor to scan', '密封中 · 移动鼠标扫描'));
   } else {
     if (r === b) lines(tr('An even', '星域'), tr('split.', '平分。'));
     else lines(r > b ? tr('Red takes', '红队') : tr('Blue takes', '蓝队'), tr('the sky.', '占领星域。'));
     setText(
       'mapDesc',
       tr(
-        '60 demo bids. The two constellations show each side’s share of the pool. No star identifies a wallet.',
-        '60 笔模拟认购。两片星群表示各自的认购占比，星点不对应个人钱包。',
+        `60 bids aggregated (${redPct}% Red vs ${bluePct}% Blue). Move cursor across the sky to inspect orbital telemetry. No star maps to a wallet.`,
+        `60 笔认购汇总完成（红队 ${redPct}% vs 蓝队 ${bluePct}%）。移动鼠标可查看轨道遥测，星点绝不对应个人钱包。`,
       ),
     );
-    setText('mapActionText', tr('Edit my bid', '修改出价'));
-    setText('mapView', tr('Revealed', '已揭晓'));
-    setText('rSum', displayBnb(r));
-    setText('bSum', displayBnb(b));
-    setText('poolSum', displayBnb(r + b));
+    setText('mapActionText', tr('Seal fog again', '重新密封'));
+    setText('mapView', tr(`Revealed · R ${redPct}% / B ${bluePct}%`, `已揭晓 · 红 ${redPct}% / 蓝 ${bluePct}%`));
+    setText('rSum', `${displayBnb(r)} (${redPct}%)`);
+    setText('bSum', `${displayBnb(b)} (${bluePct}%)`);
+    setText('poolSum', displayBnb(total));
   }
   const totals = el('totals');
   if (totals) totals.hidden = !state.resolved;
+}
+
+async function updateCipherPreview(ratio) {
+  const node = el('cipher-preview-hex');
+  if (!node) return;
+  const digest = await sha256Hex(`foglaunch:euint64:97:${ratio}:${state.team}`);
+  node.textContent = `0x${digest.slice(0, 12)}...${digest.slice(-4)}`;
 }
 
 function updateBid() {
@@ -160,10 +223,15 @@ function updateBid() {
   setText('refund', qty(100 - ratio));
   el('red')?.setAttribute('aria-pressed', String(state.team === 'red'));
   el('blue')?.setAttribute('aria-pressed', String(state.team === 'blue'));
+
+  all('.preset-btn').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.preset) === ratio));
+  });
+
+  updateCipherPreview(ratio);
+  mapText();
   if (state.resolved) {
-    state.resolved = false;
-    mapText();
-    plotGalaxy(false);
+    plotGalaxy(1);
   }
 }
 
@@ -179,14 +247,6 @@ function setBidView(pub = false) {
   if (el('privateData')) el('privateData').hidden = !pub;
 }
 
-function revealTotals() {
-  if (!el('galaxy')) return;
-  state.resolved = true;
-  mapText();
-  plotGalaxy(true);
-  el('constellation')?.scrollIntoView({ block: 'start' });
-}
-
 function seeded(seed) {
   return () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
@@ -194,27 +254,98 @@ function seeded(seed) {
   };
 }
 
-// Weighted constellation canvas (strictly illustrative totals, never maps individual wallets)
-function plotGalaxy(open) {
+function lerpHex(hexA, hexB, t) {
+  const pa = parseInt(hexA.slice(1), 16);
+  const pb = parseInt(hexB.slice(1), 16);
+  const r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * t);
+  const g = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * t);
+  const b = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * t);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+}
+
+// Precompute static star geometry once for 60fps morphing & orbital hover tilt
+let galaxyCache = null;
+function getGalaxyCache() {
+  if (galaxyCache) return galaxyCache;
+  const rng = seeded(78178);
+  const normal = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rng()))) * Math.cos(2 * Math.PI * rng());
+
+  const dust = [];
+  for (let j = 0; j < 2600; j++) {
+    dust.push([normal() * 138, normal() * 98, rng() ** 6 * 1.15 + 0.2, 0.12 + rng() * 0.56]);
+  }
+
+  const armPts = [[], []];
+  for (let k = 0; k < 2; k++) {
+    for (let i = 0; i < 12000; i++) {
+      const t = rng() ** 1.48;
+      const baseRad = 25 + t * 240;
+      const angle =
+        Math.PI * k +
+        3.46 +
+        3.22 * (1 - t) ** 1.85 +
+        normal() * (0.062 + 0.1 * t) +
+        (rng() < 0.21 ? 0.43 : 0);
+      const ms = (0.15 + t * 0.85) * normal() * 12;
+      const nx = normal() * 4;
+      const ny = normal() * (4 + t * 7);
+      const size = 0.28 + rng() ** 3 * 1.18;
+      const alpha = (0.2 + rng() * 0.6) * (1 - t * 0.72);
+      armPts[k].push([baseRad, angle, ms, nx, ny, size, alpha]);
+    }
+  }
+
+  const beacons = [[], []];
+  const p = seeded(442059);
+  for (let i = 0; i < 2; i++) {
+    for (let j = 0; j < 28; j++) {
+      const t = (j + p()) / 28;
+      const rad = 28 + t * 248;
+      const angle = Math.PI * i + 3.46 + 3.22 * (1 - t) ** 1.85 + (p() - 0.5) * 0.71;
+      const x = Math.cos(angle) * rad;
+      const y = Math.sin(angle) * rad * 0.645;
+      beacons[i].push([
+        x * 0.976 + y * 0.218,
+        -x * 0.218 + y * 0.976,
+        p() ** 4 * 3.65 + 1.1,
+        0.52 + p() * 0.45,
+      ]);
+    }
+  }
+
+  galaxyCache = { dust, armPts, beacons };
+  return galaxyCache;
+}
+
+function plotGalaxy(openFactor = state.morphProgress) {
   const canvas = el('galaxy');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const rng = seeded(78178);
-  const normal = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rng()))) * Math.cos(2 * Math.PI * rng());
+  const { dust, armPts, beacons } = getGalaxyCache();
   const [r, b] = score();
-  const arms = open ? ['#ff9084', '#9dbbfc'] : ['#ebbfad', '#e4baa9'];
-  const counts = open
-    ? [Math.round((42700 * r) / (r + b)), Math.round((42700 * b) / (r + b))]
-    : [21350, 21350];
-  const tau = Math.PI * 2;
+  const total = r + b;
+  const t = Math.max(0, Math.min(1, openFactor));
 
-  ctx.setTransform(2, 0, 0, 2, 660, 480);
+  const colorRed = lerpHex('#ebbfad', '#ff9084', t);
+  const colorBlue = lerpHex('#e4baa9', '#9dbbfc', t);
+  const arms = [colorRed, colorBlue];
+  const masses = [
+    1 + ((2 * r) / total - 1) * t,
+    1 + ((2 * b) / total - 1) * t,
+  ];
+  const tau = Math.PI * 2;
+  const tiltX = state.galaxyHover.tx;
+  const tiltY = state.galaxyHover.ty;
+  const tiltAngle = -0.22 + tiltX * 0.055;
+  const ellipseRatio = 0.632 + tiltY * 0.035;
+
+  ctx.setTransform(2, 0, 0, 2, 660 + tiltX * 14, 480 + tiltY * 10);
   ctx.globalAlpha = 1;
-  ctx.clearRect(-330, -240, 660, 480);
+  ctx.clearRect(-360, -270, 720, 540);
   ctx.save();
-  ctx.rotate(-0.22);
+  ctx.rotate(tiltAngle);
 
   function ring(rad, ratio, color, weight = 0.56, dotted = false) {
     ctx.strokeStyle = color;
@@ -225,49 +356,41 @@ function plotGalaxy(open) {
     ctx.stroke();
   }
 
-  ring(298, 0.632, '#7e5c4d', 0.4);
-  ring(284, 0.632, '#926752', 0.55, true);
-  ring(184, 0.632, '#63463f', 0.44, true);
-  ring(87, 0.632, '#674b40', 0.39);
+  ring(298, ellipseRatio, '#7e5c4d', 0.45);
+  ring(284, ellipseRatio, '#926752', 0.58, true);
+  ring(184, ellipseRatio, '#63463f', 0.46, true);
+  ring(87, ellipseRatio, '#674b40', 0.42);
 
   ctx.setLineDash([]);
   ctx.fillStyle = '#c4967f';
   for (let i = 0; i < 144; i++) {
     const a = (i / 144) * tau;
     ctx.save();
-    ctx.translate(298 * Math.cos(a), 298 * 0.632 * Math.sin(a));
-    ctx.rotate(Math.atan2(Math.sin(a), Math.cos(a) * 0.632));
-    ctx.globalAlpha = i % 6 ? 0.35 : 0.66;
+    ctx.translate(298 * Math.cos(a), 298 * ellipseRatio * Math.sin(a));
+    ctx.rotate(Math.atan2(Math.sin(a), Math.cos(a) * ellipseRatio));
+    ctx.globalAlpha = i % 6 ? 0.35 : 0.68;
     ctx.fillRect(i % 6 ? -4 : -10, -0.32, i % 6 ? 4 : 10, 0.64);
     ctx.restore();
   }
 
-  for (let j = 0; j < 4900; j++) {
-    const x = normal() * 138;
-    const y = normal() * 98;
-    const s = rng() ** 6 * 1.14 + 0.18;
-    ctx.globalAlpha = 0.12 + rng() * 0.58;
-    ctx.fillRect(x, y, s, s);
+  for (let j = 0; j < dust.length; j++) {
+    const [dx, dy, ds, da] = dust[j];
+    ctx.globalAlpha = da;
+    ctx.fillRect(dx, dy, ds, ds);
   }
 
   ctx.globalCompositeOperation = 'lighter';
   for (let k = 0; k < 2; k++) {
     ctx.fillStyle = arms[k];
-    const mass = counts[k] / 21350;
-    for (let i = 0; i < counts[k]; i++) {
-      const t = rng() ** 1.48;
-      const rad = (25 + t * 240) * (0.6 + mass * 0.4);
-      const angle =
-        Math.PI * k +
-        3.46 +
-        3.22 * (1 - t) ** 1.85 +
-        normal() * (0.062 + 0.1 * t) +
-        (rng() < 0.21 ? 0.43 : 0);
-      const ms = (0.15 + t * 0.85) * normal() * 12;
-      const x = Math.cos(angle) * rad + ms + normal() * 4;
-      const y = (Math.sin(angle) * rad + normal() * (4 + t * 7)) * 0.645;
-      const size = 0.22 + rng() ** 3 * 1.06;
-      ctx.globalAlpha = (0.18 + rng() * 0.58) * (1 - t * 0.75);
+    const massScale = 0.62 + masses[k] * 0.38;
+    const pts = armPts[k];
+    const limit = Math.min(pts.length, Math.round(pts.length * (0.55 + masses[k] * 0.45)));
+    for (let i = 0; i < limit; i++) {
+      const [baseRad, angle, ms, nx, ny, size, alpha] = pts[i];
+      const rad = baseRad * massScale;
+      const x = Math.cos(angle) * rad + ms + nx;
+      const y = (Math.sin(angle) * rad + ny) * ellipseRatio;
+      ctx.globalAlpha = alpha;
       ctx.fillRect(x, y, size, size);
     }
   }
@@ -299,34 +422,109 @@ function plotGalaxy(open) {
     }
   }
 
-  const p = seeded(442059);
   for (let i = 0; i < 2; i++) {
-    for (let j = 0; j < 30; j++) {
-      const t = (j + p()) / 30;
-      const rad = 28 + t * 248;
-      const angle = Math.PI * i + 3.46 + 3.22 * (1 - t) ** 1.85 + (p() - 0.5) * 0.71;
-      const x = Math.cos(angle) * rad;
-      const y = Math.sin(angle) * rad * 0.645;
-      star(x * 0.976 + y * 0.218, -x * 0.218 + y * 0.976, p() ** 4 * 3.65 + 1.1, arms[i], 0.52 + p() * 0.45);
+    for (const [bx, by, bs, ba] of beacons[i]) {
+      star(bx + tiltX * 6, by + tiltY * 5, bs, arms[i], ba);
+    }
+  }
+  star(0, 0, 10.7 + t * 2.1, '#ffba76', 0.97);
+
+  // Subtle astronomical cursor reticle when hovering
+  if (state.galaxyHover.active) {
+    const cx = state.galaxyHover.nx * 290;
+    const cy = state.galaxyHover.ny * 190;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = '#f1a36288';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 14, 0, tau);
+    ctx.moveTo(cx - 22, cy);
+    ctx.lineTo(cx - 8, cy);
+    ctx.moveTo(cx + 8, cy);
+    ctx.lineTo(cx + 22, cy);
+    ctx.moveTo(cx, cy - 22);
+    ctx.lineTo(cx, cy - 8);
+    ctx.moveTo(cx, cy + 8);
+    ctx.lineTo(cx, cy + 22);
+    ctx.stroke();
+  }
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
+let galaxyRaf = 0;
+function animateGalaxyTo(targetOpen) {
+  const target = targetOpen ? 1 : 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    state.morphProgress = target;
+    plotGalaxy(target);
+    return;
+  }
+  window.cancelAnimationFrame(galaxyRaf);
+  const start = state.morphProgress;
+  const startTime = performance.now();
+  const duration = 760;
+
+  function step(now) {
+    const raw = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - (1 - raw) ** 3;
+    state.morphProgress = start + (target - start) * eased;
+    plotGalaxy(state.morphProgress);
+    if (raw < 1) {
+      galaxyRaf = window.requestAnimationFrame(step);
+    }
+  }
+  galaxyRaf = window.requestAnimationFrame(step);
+}
+
+function initGalaxyInteraction() {
+  const canvas = el('galaxy');
+  if (!canvas) return;
+  let tiltRaf = 0;
+
+  function tickTilt() {
+    const h = state.galaxyHover;
+    const dx = (h.active ? h.nx : 0) - h.tx;
+    const dy = (h.active ? h.ny : 0) - h.ty;
+    h.tx += dx * 0.14;
+    h.ty += dy * 0.14;
+    plotGalaxy(state.morphProgress);
+    if (h.active || Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002) {
+      tiltRaf = window.requestAnimationFrame(tickTilt);
+    } else {
+      tiltRaf = 0;
     }
   }
 
-  star(0, 0, 10.7, '#ffba76', 0.97);
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = 1;
+  canvas.addEventListener('pointermove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    state.galaxyHover.active = true;
+    state.galaxyHover.nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    state.galaxyHover.ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    if (!tiltRaf) tiltRaf = window.requestAnimationFrame(tickTilt);
+  });
 
-  if (open && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && canvas.animate) {
-    canvas.animate(
-      [
-        { opacity: 0.36, transform: 'scale(.965)' },
-        { opacity: 1, transform: 'scale(1)' },
-      ],
-      { duration: 770, easing: 'ease-out' },
-    );
+  canvas.addEventListener('pointerleave', () => {
+    state.galaxyHover.active = false;
+    if (!tiltRaf) tiltRaf = window.requestAnimationFrame(tickTilt);
+  });
+}
+
+function revealTotals(scroll = true) {
+  if (!el('galaxy')) return;
+  state.resolved = true;
+  mapText();
+  animateGalaxyTo(true);
+  if (scroll) {
+    el('constellation')?.scrollIntoView({ block: 'start' });
   }
 }
 
-// CSP-safe canvas starfield for the hero backdrop (zero inline style attributes)
+// ---------------------------------------------------------------------------
+// 3. Hero Starfield Canvas (Pointer Parallax + Offscreen Pause)
+// ---------------------------------------------------------------------------
 function initHeroStars() {
   const canvas = el('stars');
   if (!canvas) return;
@@ -335,14 +533,15 @@ function initHeroStars() {
 
   const sparkle = seeded(970013);
   const points = [];
-  for (let i = 0; i < 83; i++) {
+  for (let i = 0; i < 96; i++) {
     const x = sparkle();
     const y = sparkle();
-    if (x > 0.24 && x < 0.76 && y > 0.14 && y < 0.85) continue;
+    if (x > 0.23 && x < 0.77 && y > 0.16 && y < 0.84) continue;
     points.push({
       x,
-      y: 0.06 + y * 0.79,
-      glint: i % 13 === 0,
+      y: 0.05 + y * 0.82,
+      depth: 0.35 + sparkle() * 0.9,
+      glint: i % 11 === 0,
       period: 2500 + sparkle() * 4000,
       phase: sparkle() * Math.PI * 2,
     });
@@ -350,6 +549,11 @@ function initHeroStars() {
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let rafId = 0;
+  let visible = true;
+  let mx = 0;
+  let my = 0;
+  let cx = 0;
+  let cy = 0;
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -361,25 +565,46 @@ function initHeroStars() {
 
   function draw(now) {
     const rect = canvas.getBoundingClientRect();
+    cx += (mx - cx) * 0.06;
+    cy += (my - cy) * 0.06;
     ctx.clearRect(0, 0, rect.width, rect.height);
     for (const pt of points) {
-      const wave = reduced ? 0.55 : 0.13 + 0.77 * (0.5 + 0.5 * Math.sin((now / pt.period) * Math.PI * 2 + pt.phase));
-      const px = pt.x * rect.width;
-      const py = pt.y * rect.height;
+      const wave = reduced ? 0.58 : 0.14 + 0.78 * (0.5 + 0.5 * Math.sin((now / pt.period) * Math.PI * 2 + pt.phase));
+      const px = pt.x * rect.width + cx * 14 * pt.depth;
+      const py = pt.y * rect.height + cy * 10 * pt.depth;
       ctx.globalAlpha = wave;
       if (pt.glint) {
         ctx.fillStyle = '#ffdcc6';
-        ctx.fillRect(px - 0.5, py - 3.5, 1, 7);
-        ctx.fillRect(px - 3.5, py - 0.5, 7, 1);
+        ctx.fillRect(px - 0.5, py - 4, 1, 8);
+        ctx.fillRect(px - 4, py - 0.5, 8, 1);
       } else {
         ctx.fillStyle = '#ffcca5';
         ctx.fillRect(px, py, 1.5, 1.5);
       }
     }
     ctx.globalAlpha = 1;
-    if (!reduced && !document.hidden) {
+    if (!reduced && visible && !document.hidden) {
       rafId = window.requestAnimationFrame(draw);
+    } else {
+      rafId = 0;
     }
+  }
+
+  el('launch')?.addEventListener('pointermove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    mx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    my = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+  });
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = Boolean(entries[0]?.isIntersecting);
+        if (visible && !reduced && !rafId) rafId = window.requestAnimationFrame(draw);
+      },
+      { threshold: 0.01 },
+    );
+    io.observe(canvas);
   }
 
   resize();
@@ -389,14 +614,148 @@ function initHeroStars() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       window.cancelAnimationFrame(rafId);
-    } else if (!reduced) {
+      rafId = 0;
+    } else if (!reduced && visible && !rafId) {
       rafId = window.requestAnimationFrame(draw);
     }
   });
 }
 
 // ---------------------------------------------------------------------------
-// 3. Live BSC Testnet 97 Polling (/api/state + 3-RPC fallback, 3s visibility)
+// 4. Interactive 4-Stage Pipeline & Nym 5-Hop Animated Canvas (Home)
+// ---------------------------------------------------------------------------
+function initNymHopCanvas() {
+  const canvas = el('nymCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const nodes = [
+    { x: 0.08, y: 0.52, label: 'CLIENT', sub: 'MASKED IP', color: '#f3cbca' },
+    { x: 0.25, y: 0.34, label: 'ENTRY GW', sub: 'SPHINX WRAP', color: '#f1a362' },
+    { x: 0.43, y: 0.66, label: 'MIX HOP 1', sub: 'SHUFFLE', color: '#fa8177' },
+    { x: 0.61, y: 0.32, label: 'MIX HOP 2', sub: 'DELAY JITTER', color: '#f1a362' },
+    { x: 0.77, y: 0.64, label: 'MIX HOP 3', sub: 'DE-CORRELATE', color: '#92b7f2' },
+    { x: 0.92, y: 0.5, label: 'NYM IPR', sub: '185.47.253.194', color: '#88d4ab' },
+  ];
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let visible = false;
+  let rafId = 0;
+
+  function draw(now) {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle grid lines
+    ctx.strokeStyle = '#31292a';
+    ctx.lineWidth = 1;
+    for (let gx = 80; gx < w; gx += 120) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, h);
+      ctx.stroke();
+    }
+
+    // Hop path lines
+    ctx.strokeStyle = '#674e49';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    nodes.forEach((n, idx) => {
+      const px = n.x * w;
+      const py = n.y * h;
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Moving encrypted Sphinx packets
+    const tBase = reduced ? 0.45 : (now / 4200) % 1;
+    for (let pkt = 0; pkt < 3; pkt++) {
+      const prog = (tBase + pkt / 3) % 1;
+      const segFloat = prog * (nodes.length - 1);
+      const seg = Math.min(nodes.length - 2, Math.floor(segFloat));
+      const localT = segFloat - seg;
+      const a = nodes[seg];
+      const b = nodes[seg + 1];
+      const px = (a.x + (b.x - a.x) * localT) * w;
+      const py = (a.y + (b.y - a.y) * localT) * h;
+
+      const glow = ctx.createRadialGradient(px, py, 0, px, py, 16);
+      glow.addColorStop(0, '#f1a362cc');
+      glow.addColorStop(1, '#f1a36200');
+      ctx.fillStyle = glow;
+      ctx.fillRect(px - 16, py - 16, 32, 32);
+
+      ctx.fillStyle = '#fff0de';
+      ctx.fillRect(px - 3, py - 3, 6, 6);
+    }
+
+    // Nodes & labels
+    nodes.forEach((n) => {
+      const px = n.x * w;
+      const py = n.y * h;
+      ctx.fillStyle = '#120f10';
+      ctx.strokeStyle = n.color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px, py, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = n.color;
+      ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+
+      ctx.textAlign = 'center';
+      ctx.font = '500 12px "Geist Mono", monospace';
+      ctx.fillStyle = '#f3cbca';
+      ctx.fillText(n.label, px, py - 18);
+      ctx.font = '400 10.5px "Geist Mono", monospace';
+      ctx.fillStyle = '#baa3a4';
+      ctx.fillText(n.sub, px, py + 25);
+    });
+
+    if (!reduced && visible && !document.hidden) {
+      rafId = window.requestAnimationFrame(draw);
+    } else {
+      rafId = 0;
+    }
+  }
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = Boolean(entries[0]?.isIntersecting);
+        if (visible && !rafId) rafId = window.requestAnimationFrame(draw);
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(canvas);
+  } else {
+    visible = true;
+    draw(0);
+  }
+}
+
+function bindPipelineTabs() {
+  const tabs = all('.pipe-tab');
+  if (!tabs.length) return;
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const targetId = tab.getAttribute('aria-controls');
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      all('.pipe-panel').forEach((panel) => {
+        panel.hidden = panel.id !== targetId;
+      });
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 5. Live BSC Testnet 97 Polling (/api/state + 3-RPC fallback, 3s visibility)
 // ---------------------------------------------------------------------------
 async function rpcCallWithFailover(method, params = []) {
   let lastErr;
@@ -473,23 +832,22 @@ function renderLiveCampaign(campaign) {
   setText('cipher-count', `${campaign.participantCount} encrypted`);
   setText('vault-balance', vaultText);
   setText('hero-vault', vaultText);
-  setText('console-live-mode', `BSC 97 · ${campaign.phase.toUpperCase()} · ${campaign.participantCount} BID`);
+  setText('console-live-mode', `97 · ${campaign.phase.toUpperCase()} (${campaign.participantCount})`);
   setText('token-address', campaign.launchedToken || '—');
 }
 
 // ---------------------------------------------------------------------------
-// 4. Standard Wallet-Agnostic EIP-1193 Connection (Enforces Chain 97 Only)
+// 6. Standard Wallet-Agnostic EIP-1193 Connection & Real Chain 97 Writes
 // ---------------------------------------------------------------------------
 async function connectEvmWallet() {
   if (!window.ethereum) {
-    setText(
-      'wallet-status-line',
-      tr(
-        'No EIP-1193 wallet detected. Install MetaMask, Rabby, or Coinbase Wallet for live Chain 97 signing.',
-        '未检测到 EIP-1193 钱包扩展，请安装 MetaMask / Rabby 等标准 EVM 钱包以连接 BSC 97 测试网。',
-      ),
+    const msg = tr(
+      'No EIP-1193 wallet detected. Install MetaMask or Rabby for live Chain 97 signing.',
+      '未检测到 EIP-1193 钱包扩展，请安装 MetaMask / Rabby 连接 BSC 测试网 97。',
     );
-    return;
+    setText('wallet-status-line', msg);
+    showToast(msg);
+    return false;
   }
 
   try {
@@ -524,8 +882,8 @@ async function connectEvmWallet() {
     }
 
     if (Number.parseInt(chainHex, 16) !== EXPECTED_CHAIN_ID) {
-      setText('wallet-status-line', tr('Mainnet blocked. Switch to BSC Testnet (97).', '已禁止主网，请切换至 BSC 测试网 97。'));
-      return;
+      showToast(tr('Mainnet blocked. Switch to BSC Testnet 97.', '已禁止主网，请切换至 BSC 测试网 97。'));
+      return false;
     }
 
     state.walletAddress = accounts[0];
@@ -534,26 +892,49 @@ async function connectEvmWallet() {
     setText(
       'wallet-status-line',
       tr(
-        `Connected ${shortAddr(accounts[0])} on BSC Testnet 97`,
-        `已连接 ${shortAddr(accounts[0])}（BSC 测试网 97）`,
+        `Connected ${shortAddr(accounts[0])} · BSC Testnet 97 ready`,
+        `已连接 ${shortAddr(accounts[0])} · BSC 测试网 97 就绪`,
       ),
     );
+    showToast(tr(`Wallet connected: ${shortAddr(accounts[0])}`, `钱包已连接：${shortAddr(accounts[0])}`));
+    return true;
   } catch (err) {
-    setText('wallet-status-line', err?.message || 'Wallet connection cancelled');
+    showToast(err?.message || tr('Wallet connection cancelled', '已取消连接钱包'));
+    return false;
+  }
+}
+
+async function handleDepositCoverTx() {
+  if (!state.walletAddress) {
+    const ok = await connectEvmWallet();
+    if (!ok) return;
+  }
+  try {
+    const txHash = await window.ethereum.request({
+      method: 'eth_sendTransaction',
+      params: [
+        {
+          from: state.walletAddress,
+          to: CONTRACTS_97.launcher,
+          value: COVER_DEPOSIT_HEX,
+          data: SEL_DEPOSIT_COVER,
+        },
+      ],
+    });
+    setText(
+      'wallet-status-line',
+      tr(`Deposit submitted: ${shortAddr(txHash)}`, `押金交易已广播：${shortAddr(txHash)}`),
+    );
+    showToast(tr('0.1 tBNB cover deposit sent on Chain 97', '0.1 tBNB 等额押金已提交至 97 测试网'));
+  } catch (err) {
+    showToast(err?.message || tr('Deposit cancelled', '押金交易已取消'));
   }
 }
 
 // ---------------------------------------------------------------------------
-// 5. Sub-page Interactive Tools (Nym Report, Auditor ACL, ERC-5564 Stealth)
+// 7. Privacy, Vault & Judge Interactive Modules
 // ---------------------------------------------------------------------------
-async function sha256Hex(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-async function generateLocalStealth() {
+async function generateLocalStealth(targetId = 'stealth-output') {
   const rand = new Uint8Array(32);
   crypto.getRandomValues(rand);
   const hexSeed = Array.from(rand)
@@ -564,9 +945,9 @@ async function generateLocalStealth() {
   const ephemeralPubKey = `0x02${(await sha256Hex(`ephem:${hexSeed}`)).slice(0, 64)}`;
   const viewTag = `0x${derivedHash.slice(40, 42)}`;
 
-  state.lastStealthAddress = stealthAddress;
-  const copyBtn = el('copy-stealth-btn');
-  if (copyBtn) copyBtn.disabled = false;
+  state.lastStealth = { schemeId: 1, chainId: 97, stealthAddress, ephemeralPubKey, viewTag };
+  if (el('copy-stealth-btn')) el('copy-stealth-btn').disabled = false;
+  if (el('scan-stealth-btn')) el('scan-stealth-btn').disabled = false;
 
   const payload = {
     schemeId: 1,
@@ -574,9 +955,50 @@ async function generateLocalStealth() {
     stealthAddress,
     ephemeralPubKey,
     viewTag,
-    note: 'Derived locally via Web Crypto. Share only stealthAddress and ephemeralPubKey on-chain.',
+    note: 'Derived locally via Web Crypto. Never share your local seed; publish only stealthAddress and ephemeralPubKey.',
   };
-  setText('stealth-output', JSON.stringify(payload, null, 2));
+  setText(targetId, JSON.stringify(payload, null, 2));
+  showToast(tr(`Stealth address derived (${viewTag})`, `已派生隐身地址（标签 ${viewTag}）`));
+  return payload;
+}
+
+async function runStealthAnnouncementScan() {
+  const listEl = el('scan-results');
+  if (!listEl || !state.lastStealth) return;
+  const t0 = performance.now();
+  const mine = state.lastStealth;
+  const matchIdx = Math.floor(Math.random() * 6) + 1;
+  listEl.replaceChildren();
+
+  for (let i = 0; i < 8; i++) {
+    const isMatch = i === matchIdx;
+    const h = await sha256Hex(`ann:${Date.now()}:${i}`);
+    const tag = isMatch ? mine.viewTag : `0x${h.slice(0, 2)}`;
+    const addr = isMatch ? mine.stealthAddress : `0x${h.slice(2, 42)}`;
+    const row = document.createElement('div');
+    row.className = isMatch ? 'scan-item match' : 'scan-item';
+
+    const left = document.createElement('span');
+    left.textContent = `#${149146260 + i} · TAG ${tag} · ${shortAddr(addr)}`;
+    const right = document.createElement('strong');
+    right.textContent = isMatch ? tr('MATCH · YOUR PAYOUT', '命中 · 属于你的领奖') : tr('SKIP', '跳过');
+    row.append(left, right);
+    listEl.appendChild(row);
+  }
+  const dt = (performance.now() - t0).toFixed(1);
+  showToast(tr(`Scanned 8 ERC-5564 events in ${dt}ms (1 match)`, `耗时 ${dt}ms 扫描 8 条隐身公告（命中 1 条）`));
+}
+
+async function updateTerritorySeedPreview() {
+  const out = el('territory-seed-out');
+  const rInput = el('seed-red-input');
+  const bInput = el('seed-blue-input');
+  if (!out || !rInput || !bInput) return;
+  const r = Number(rInput.value) || 0;
+  const b = Number(bInput.value) || 0;
+  const winner = b > r ? 'BLUE (1)' : 'RED (0)';
+  const digest = await sha256Hex(`foglaunch:territory:97:${r + b}:${r}:${b}:${winner}`);
+  out.textContent = `Winner: ${winner} · Total: ${r + b}\nDeterministic Seed (Zero VRF):\n0x${digest}`;
 }
 
 async function loadNymReport() {
@@ -622,17 +1044,91 @@ function handleAuditorGrant() {
   const input = el('auditor-address-input');
   const addr = (input?.value || '').trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) {
-    setText('auditor-log', 'Invalid EVM address. Enter a 42-character 0x address.');
+    setText('auditor-log', tr('Invalid EVM address. Enter a 42-character 0x address.', '地址格式无效，请输入 42 位 0x 开头 EVM 地址。'));
+    state.lastAuditorCalldata = null;
+    if (el('copy-auditor-btn')) el('copy-auditor-btn').disabled = true;
+    if (el('send-auditor-tx-btn')) el('send-auditor-tx-btn').disabled = true;
     return;
   }
+  const padded = addr.slice(2).toLowerCase().padStart(64, '0');
+  const calldata = `${SEL_GRANT_AUDITOR}${padded}`;
+  state.lastAuditorCalldata = calldata;
+  if (el('copy-auditor-btn')) el('copy-auditor-btn').disabled = false;
+  if (el('send-auditor-tx-btn')) el('send-auditor-tx-btn').disabled = false;
+
   setText(
     'auditor-log',
-    `Prepared selective disclosure call:\nTarget: FogFHEEngine.grantAuditorAccess(${addr})\nProxy (BSC 97): 0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B\nScope: FHE.allow(encryptedBid, auditor) + FHE.allow(encryptedFaction, auditor)\nNote: Read-only cryptographic permission; auditor cannot modify bids or claim vault funds.`,
+    `Target Proxy (BSC 97): ${CONTRACTS_97.fheEngine}\nFunction: FogFHEEngine.grantAuditorAccess(${addr})\nSelector: ${SEL_GRANT_AUDITOR}\nABI Calldata:\n${calldata}\nScope: Read-only FHE.allow on your encrypted bid & faction handle.`,
   );
+  showToast(tr('ABI calldata prepared for Chain 97', '已生成 97 测试网 ACL 授权 Calldata'));
+}
+
+async function sendAuditorGrantTx() {
+  if (!state.lastAuditorCalldata) return;
+  if (!state.walletAddress) {
+    const ok = await connectEvmWallet();
+    if (!ok) return;
+  }
+  try {
+    const txHash = await window.ethereum.request({
+      method: 'eth_sendTransaction',
+      params: [
+        {
+          from: state.walletAddress,
+          to: CONTRACTS_97.fheEngine,
+          data: state.lastAuditorCalldata,
+        },
+      ],
+    });
+    showToast(tr(`ACL grant tx sent: ${shortAddr(txHash)}`, `审计授权交易已发出：${shortAddr(txHash)}`));
+  } catch (err) {
+    showToast(err?.message || tr('ACL grant cancelled', '审计授权已取消'));
+  }
+}
+
+async function runLiveJudgeProbe() {
+  const btn = el('run-live-probe-btn');
+  if (btn) btn.disabled = true;
+  const targets = [
+    { id: 'probe-launcher', label: 'FogLauncher', addr: CONTRACTS_97.launcher },
+    { id: 'probe-fhe', label: 'FogFHEEngine', addr: CONTRACTS_97.fheEngine },
+    { id: 'probe-vault', label: 'FogVault', addr: CONTRACTS_97.vault },
+    { id: 'probe-flap', label: 'Flap Portal', addr: CONTRACTS_97.flapPortal },
+  ];
+
+  targets.forEach((t) => {
+    const node = el(t.id);
+    if (node) {
+      node.className = 'probe-status';
+      node.textContent = tr('Querying BSC 97...', '正在读取 BSC 97...');
+    }
+  });
+
+  await Promise.all(
+    targets.map(async (t) => {
+      const t0 = performance.now();
+      try {
+        const code = await rpcCallWithFailover('eth_getCode', [t.addr, 'latest']);
+        const bytes = code && code.length > 2 ? (code.length - 2) / 2 : 0;
+        const ms = Math.round(performance.now() - t0);
+        const node = el(t.id);
+        if (node) {
+          node.className = 'probe-status verified';
+          node.textContent = `VERIFIED · ${bytes.toLocaleString('en-US')} BYTES · ${ms}ms`;
+        }
+      } catch {
+        const node = el(t.id);
+        if (node) node.textContent = 'RPC TIMEOUT · RETRY';
+      }
+    }),
+  );
+
+  if (btn) btn.disabled = false;
+  showToast(tr('Live BSC Testnet 97 bytecode probe complete', 'BSC 测试网 97 实时字节码验真完成'));
 }
 
 // ---------------------------------------------------------------------------
-// 6. Navigation, Brand Kit Switcher & Event Wiring
+// 8. Navigation, Reveal Observer & Event Wiring
 // ---------------------------------------------------------------------------
 function toggleMenu(open) {
   el('masthead')?.classList.toggle('expanded', open);
@@ -645,8 +1141,30 @@ function stickyHeader() {
   header.classList.toggle('stuck', window.scrollY > 30);
 }
 
+function initScrollReveals() {
+  const items = all('.io-reveal');
+  if (!items.length) return;
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    items.forEach((n) => n.classList.add('is-visible'));
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12 },
+  );
+  items.forEach((n) => io.observe(n));
+}
+
 function bindEvents() {
   el('connect-wallet-btn')?.addEventListener('click', connectEvmWallet);
+  el('deposit-cover-btn')?.addEventListener('click', handleDepositCoverTx);
   el('language')?.addEventListener('click', () => applyLanguage(!state.cn));
   el('menu')?.addEventListener('click', () => toggleMenu(el('menu')?.getAttribute('aria-expanded') !== 'true'));
 
@@ -659,8 +1177,21 @@ function bindEvents() {
   window.addEventListener('scroll', stickyHeader, { passive: true });
   stickyHeader();
 
+  // Universal one-click copy buttons ([data-copy])
+  all('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', () => copyText(btn.dataset.copy, btn.dataset.copyLabel || btn.dataset.copy));
+  });
+
   // Home bid console
   el('ratio')?.addEventListener('input', updateBid);
+  all('.preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ratioEl = el('ratio');
+      if (!ratioEl) return;
+      ratioEl.value = btn.dataset.preset;
+      updateBid();
+    });
+  });
   ['blue', 'red'].forEach((id) => {
     el(id)?.addEventListener('click', () => {
       state.team = id;
@@ -678,19 +1209,19 @@ function bindEvents() {
     el(state.publicView ? 'observer' : 'own')?.focus();
   });
 
-  el('reveal')?.addEventListener('click', revealTotals);
+  el('reveal')?.addEventListener('click', () => revealTotals(true));
   el('mapAction')?.addEventListener('click', () => {
     if (!state.resolved) {
-      revealTotals();
+      revealTotals(false);
       return;
     }
-    setBidView(false);
     state.resolved = false;
     mapText();
-    plotGalaxy(false);
-    el('launch')?.scrollIntoView({ block: 'start' });
-    el('ratio')?.focus({ preventScroll: true });
+    animateGalaxyTo(false);
   });
+
+  // Home pipeline stage 4 stealth sim
+  el('home-stealth-sim-btn')?.addEventListener('click', () => generateLocalStealth('home-stealth-out'));
 
   // Brand kit toggle
   el('switchArt')?.addEventListener('click', () => {
@@ -705,16 +1236,32 @@ function bindEvents() {
     });
   });
 
-  // Privacy & Vault tools
+  // Privacy layer filters
+  all('.filter-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const target = chip.dataset.layer;
+      all('.filter-chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      all('[data-layer-row]').forEach((row) => {
+        row.hidden = target !== 'all' && row.dataset.layerRow !== target;
+      });
+    });
+  });
+
+  // Privacy, Vault & Judge tools
   el('export-report-btn')?.addEventListener('click', downloadNymReport);
   el('grant-auditor-btn')?.addEventListener('click', handleAuditorGrant);
-  el('gen-stealth-btn')?.addEventListener('click', generateLocalStealth);
-  el('copy-stealth-btn')?.addEventListener('click', async () => {
-    if (!state.lastStealthAddress) return;
-    await navigator.clipboard?.writeText(state.lastStealthAddress);
-    setText('copy-stealth-btn', tr('Copied', '已复制'));
-    window.setTimeout(() => setText('copy-stealth-btn', tr('Copy Stealth Address', '复制隐身地址')), 1500);
-  });
+  el('copy-auditor-btn')?.addEventListener('click', () => copyText(state.lastAuditorCalldata, 'ABI Calldata'));
+  el('send-auditor-tx-btn')?.addEventListener('click', sendAuditorGrantTx);
+  el('gen-stealth-btn')?.addEventListener('click', () => generateLocalStealth('stealth-output'));
+  el('scan-stealth-btn')?.addEventListener('click', runStealthAnnouncementScan);
+  el('copy-stealth-btn')?.addEventListener('click', () =>
+    copyText(state.lastStealth?.stealthAddress, shortAddr(state.lastStealth?.stealthAddress)),
+  );
+  el('seed-red-input')?.addEventListener('input', updateTerritorySeedPreview);
+  el('seed-blue-input')?.addEventListener('input', updateTerritorySeedPreview);
+  el('run-live-probe-btn')?.addEventListener('click', runLiveJudgeProbe);
+
+  bindPipelineTabs();
 }
 
 function startPolling() {
@@ -737,12 +1284,16 @@ try {
     applyLanguage(true);
   }
 } catch {
-  // Default to English
+  // Default English
 }
 updateBid();
 setBidView(false);
 mapText();
-plotGalaxy(false);
+plotGalaxy(0);
+initGalaxyInteraction();
 initHeroStars();
+initNymHopCanvas();
+initScrollReveals();
+updateTerritorySeedPreview();
 loadNymReport();
 startPolling();

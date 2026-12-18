@@ -38,13 +38,16 @@
       <button class="menu" id="menu" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><i></i><i></i></button>
     </div>
   </header>
+  <div class="scroll-progress" aria-hidden="true"></div>
 
   <main id="main-content">
     <section class="subhero" id="top" aria-labelledby="privacy-title">
       <div class="subhero-visual">
-        <img src="/assets/hero-privacy.svg" alt="Three-layer privacy boundary schematic across Nym Mixnet, Zama FHEVM 97, and ERC-5564 Stealth" width="1200" height="320" fetchpriority="high">
+        <div class="subhero-img-clip">
+          <img src="/assets/hero-privacy.svg" alt="Three-layer privacy boundary schematic across Nym Mixnet, Zama FHEVM 97, and ERC-5564 Stealth" width="1200" height="320" fetchpriority="high">
+        </div>
         <div class="subhero-meta">
-          <span><i class="sq"></i> THREAT MODEL &amp; SELECTIVE DISCLOSURE · BSC TESTNET 97</span>
+          <span><i class="sq sq-pulse"></i> THREAT MODEL &amp; SELECTIVE DISCLOSURE · BSC TESTNET 97</span>
           <span>LIVE BLOCK <strong id="hero-block">—</strong></span>
         </div>
       </div>
@@ -53,56 +56,71 @@
       <h1 id="privacy-title" data-zh="每一层都诚实写清它隐藏了什么。">Every layer tells the truth about what it hides.</h1>
       <p class="lead" data-zh="FogLaunch 不夸大隐私承诺。每一层只隔离自己的威胁面，并公开链上或本地可复核的证据，标明什么保持保密、什么在结算时披露、什么元数据依然公开。">FogLaunch never overclaims privacy. Each layer isolates a distinct threat surface and publishes verifiable proof of what stays private, what discloses on settlement, and what metadata remains public on BSC Testnet 97.</p>
 
-      <div class="visual-frame">
+      <div class="visual-frame parallax-reveal io-reveal">
         <img src="/assets/visual-architecture.svg" alt="End-to-end architecture connecting Web Cockpit, Nym Mixnet, Zama FHEVM 97, FogLauncher, Flap Portal 97, FogVault, and ERC-5564" width="1100" height="300">
       </div>
     </section>
 
-    <section class="chapter" aria-labelledby="matrix-title">
-      <div class="eyebrow"><i class="sq"></i><span data-zh="三问矩阵">Three-question matrix</span></div>
-      <h2 id="matrix-title" data-zh="谁看不见，谁能验？">Who cannot see, and who can verify?</h2>
-      <div class="table-scroll">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Layer</th>
-              <th>What Stays Private</th>
-              <th>When &amp; Who Can See</th>
-              <th>Trustless Verification</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Nym Mixnet</strong></td>
-              <td>Client source IP and HTTP timing pattern between browser and relayer ingress.</td>
-              <td>Destination sees only the Nym IPR exit IP (verified <code>185.47.253.194</code>). Direct IP is SHA-256 redacted for comparison.</td>
-              <td>Four-part Nym Routing Report below (<code>sourceIpCheck.differ === true</code>, <code>appBypassHosts: []</code>).</td>
-            </tr>
-            <tr>
-              <td><strong>Zama FHEVM 97</strong></td>
-              <td>Per-participant bid percentage (<code>0–100</code>) and faction choice (<code>RED/BLUE</code>) stored as <code>euint64</code>.</td>
-              <td>Participant via FHE ACL; optional auditor via <code>grantAuditorAccess(auditor)</code>; public sees only 3 KMS-verified aggregates after close.</td>
-              <td>ZKPoK input proof on write + <code>FHE.checkSignatures</code> over <code>(totalBid, redScore, blueScore)</code> on settlement.</td>
-            </tr>
-            <tr>
-              <td><strong>ERC-5564 Stealth</strong></td>
-              <td>Link between a participant's funding wallet and their fresh token or tax receiving address.</td>
-              <td>Recipient scans announcements locally with view key. Public sees relayer tx, announcement event, and payout amount.</td>
-              <td>EIP-712 chain-97 voucher verification, one-time <code>claimId</code> nullifier, and fixed <code>claimBudget</code> cap.</td>
-            </tr>
-          </tbody>
-        </table>
+    <section class="chapter parallax-stage" aria-labelledby="matrix-title">
+      <div class="parallax-reveal io-reveal">
+        <div class="eyebrow"><i class="sq"></i><span data-zh="三问矩阵">Three-question matrix</span></div>
+        <h2 id="matrix-title" data-zh="谁看不见，谁能验？">Who cannot see, and who can verify?</h2>
+
+        <div class="filter-row" role="group" aria-label="Filter privacy layers">
+          <button type="button" class="filter-chip" data-layer="all" aria-pressed="true" data-zh="全部三层">All layers</button>
+          <button type="button" class="filter-chip" data-layer="nym" aria-pressed="false" data-zh="Nym 混合网络">Nym Mixnet</button>
+          <button type="button" class="filter-chip" data-layer="zama" aria-pressed="false" data-zh="Zama FHEVM 97">Zama FHEVM 97</button>
+          <button type="button" class="filter-chip" data-layer="stealth" aria-pressed="false" data-zh="ERC-5564 隐身地址">ERC-5564 Stealth</button>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-zh="隐私层">Layer</th>
+                <th data-zh="保持保密的内容">What Stays Private</th>
+                <th data-zh="何时由谁可见">When &amp; Who Can See</th>
+                <th data-zh="去信任验证机制">Trustless Verification</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-layer-row="nym">
+                <td><strong>Nym Mixnet</strong></td>
+                <td data-zh="浏览器与中继入口之间的客户端来源 IP 与 HTTP 时序特征。">Client source IP and HTTP timing pattern between browser and relayer ingress.</td>
+                <td data-zh="目标端仅见 Nym IPR 出口 IP（实测 185.47.253.194），直连 IP 仅作 SHA-256 脱敏比对。">Destination sees only the Nym IPR exit IP (verified <code>185.47.253.194</code>). Direct IP is SHA-256 redacted for comparison.</td>
+                <td data-zh="下方四段式 Nym 路由报告（sourceIpCheck.differ === true，appBypassHosts 为空）。">Four-part Nym Routing Report below (<code>sourceIpCheck.differ === true</code>, <code>appBypassHosts: []</code>).</td>
+              </tr>
+              <tr data-layer-row="zama">
+                <td><strong>Zama FHEVM 97</strong></td>
+                <td data-zh="每位参与者的出价比例（0–100）与阵营选择（红/蓝），全以 euint64 密文存链。">Per-participant bid percentage (<code>0–100</code>) and faction choice (<code>RED/BLUE</code>) stored as <code>euint64</code>.</td>
+                <td data-zh="参与者本人凭 FHE ACL 可读；可选调用 grantAuditorAccess 授权审计员；公开仅见 3 项 KMS 聚合结果。">Participant via FHE ACL; optional auditor via <code>grantAuditorAccess(auditor)</code>; public sees only 3 KMS-verified aggregates after close.</td>
+                <td data-zh="写入时校验 ZKPoK 证明，结算时调用 FHE.checkSignatures 校验三项总额签名。">ZKPoK input proof on write + <code>FHE.checkSignatures</code> over <code>(totalBid, redScore, blueScore)</code> on settlement.</td>
+              </tr>
+              <tr data-layer-row="stealth">
+                <td><strong>ERC-5564 Stealth</strong></td>
+                <td data-zh="押金主钱包与全新预留代币/税收领奖地址之间的资金链关联。">Link between a participant's funding wallet and their fresh token or tax receiving address.</td>
+                <td data-zh="收款人凭本地视图密钥扫描链上公告识别；公众仅见中继交易、公告事件与公开金额。">Recipient scans announcements locally with view key. Public sees relayer tx, announcement event, and payout amount.</td>
+                <td data-zh="链 97 EIP-712 凭证验签、一次性 bytes32 claimId 防重放与固定 claimBudget 上限。">EIP-712 chain-97 voucher verification, one-time <code>claimId</code> nullifier, and fixed <code>claimBudget</code> cap.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 
-    <section class="chapter" aria-labelledby="tools-title">
+    <section class="chapter parallax-stage" aria-labelledby="tools-title">
       <div class="eyebrow"><i class="sq"></i><span data-zh="实证与合规工具">Verification &amp; selective disclosure</span></div>
       <h2 id="tools-title" data-zh="实测报告与审计授权">Live proofs &amp; auditor ACL</h2>
       <div class="grid-2">
-        <article class="panel-card">
+        <article class="panel-card parallax-copy io-reveal">
           <span class="step-num"><i class="sq"></i> VERIFIED ARTIFACT / NYM MIXNET</span>
           <h3 data-zh="四段式 Nym 路由实测报告">Four-Part Nym Routing Report</h3>
-          <p>Generated live through Nym Mixnet on Node 24. Direct baseline IP is SHA-256 redacted while confirming zero application clearnet bypass.</p>
+          <p data-zh="基于 Node 24 与真实 Nym Mixnet 通道实测生成，直连 IP 已做 SHA-256 脱敏处理，应用层明网绕过次数为 0。">Generated live through Nym Mixnet on Node 24. Direct baseline IP is SHA-256 redacted while confirming zero application clearnet bypass.</p>
+          <div class="pill-row">
+            <span class="pill-badge pill-badge-ok">EXIT 185.47.253.194</span>
+            <span class="pill-badge pill-badge-ok">DIFFER: TRUE</span>
+            <span class="pill-badge">BYPASS: 0</span>
+          </div>
           <div class="action-row">
             <button class="btn primary" id="export-report-btn" type="button">
               <span data-zh="下载 JSON 报告">Download JSON report</span>
@@ -112,21 +130,27 @@
           <pre class="log-box" id="nym-report-pre" tabindex="0">Loading verified Nym Routing Report...</pre>
         </article>
 
-        <article class="panel-card">
+        <article class="panel-card parallax-media io-reveal">
           <span class="step-num"><i class="sq"></i> ZAMA FHE ACL / SELECTIVE DISCLOSURE</span>
           <h3 data-zh="审计员只读解密授权">Selective Auditor Disclosure</h3>
-          <p>Participants retain full ownership of their encrypted handles and may grant read-only FHE decryption access to a chosen auditor or hackathon judge via <code>FogFHEEngine.grantAuditorAccess(address)</code>.</p>
+          <p data-zh="参与者保留自身密文句柄的完整控制权，可随时通过 FogFHEEngine.grantAuditorAccess(address) 向指定评委或审计员授予只读 FHE 解密权限。">Participants retain full ownership of their encrypted handles and may grant read-only FHE decryption access to a chosen auditor or judge via <code>FogFHEEngine.grantAuditorAccess(address)</code>.</p>
           <div class="control-group">
-            <label class="control-label" for="auditor-address-input"><span>Auditor / Judge EVM Address</span><span>BSC 97</span></label>
+            <label class="control-label" for="auditor-address-input"><span data-zh="审计员 / 评委 EVM 地址">Auditor / Judge EVM Address</span><span>BSC 97</span></label>
             <input class="text-input" id="auditor-address-input" type="text" placeholder="0x0000000000000000000000000000000000000000" autocomplete="off">
           </div>
           <div class="action-row">
-            <button class="btn" id="grant-auditor-btn" type="button">
-              <span data-zh="生成 ACL 授权调用">Prepare auditor ACL grant</span>
+            <button class="btn primary" id="grant-auditor-btn" type="button">
+              <span data-zh="生成 ABI 调用数据">Prepare ABI calldata</span>
+            </button>
+            <button class="btn" id="copy-auditor-btn" type="button" disabled>
+              <span data-zh="复制 Calldata">Copy calldata</span>
+            </button>
+            <button class="btn" id="send-auditor-tx-btn" type="button" disabled>
+              <span data-zh="链上发送授权 (97)">Send live tx (97)</span>
               <svg class="icon" aria-hidden="true"><use href="#upRight"/></svg>
             </button>
           </div>
-          <div class="log-box" id="auditor-log" role="status" aria-live="polite">Enter a valid 0x EVM address to preview the exact FHE ACL call data and scope (read-only access to your encrypted bid and faction handle).</div>
+          <div class="log-box" id="auditor-log" role="status" aria-live="polite">Enter a valid 0x EVM address to generate exact ABI calldata (selector 0x9e1b83f3) for FogFHEEngine.grantAuditorAccess(address) on BSC Testnet 97.</div>
         </article>
       </div>
     </section>

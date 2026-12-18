@@ -41,6 +41,7 @@
       <button class="menu" id="menu" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><i></i><i></i></button>
     </div>
   </header>
+  <div class="scroll-progress" aria-hidden="true"></div>
 
   <main id="main-content">
     <section class="hero" id="launch" aria-labelledby="title">
@@ -49,13 +50,16 @@
         <img src="/assets/hero-panorama-landscape.webp" alt="Fog horizon over dark terrain with an amber launch beam rising at center" fetchpriority="high" width="1672" height="941">
       </picture>
       <canvas class="stars" id="stars" aria-hidden="true"></canvas>
+      <div class="hero-vignette" aria-hidden="true"></div>
 
       <div class="mainBlock">
-        <div class="device" aria-hidden="true">
-          <img src="/assets/foglaunch-symbol.svg" alt="" width="107" height="94">
+        <div class="hero-copy-layer">
+          <div class="device" aria-hidden="true">
+            <img src="/assets/foglaunch-symbol.svg" alt="" width="107" height="94">
+          </div>
+          <h1 id="title"><span data-zh="暗标认购，">Private bids.</span> <span data-zh="公开发射。">Public launch.</span></h1>
+          <p class="intro" data-zh="每人存入 0.1 tBNB，出价和阵营全程密文。&#10;结算时仅公开汇总总额与红蓝星域占比。">Everyone deposits 0.1 tBNB. Your bid and faction stay encrypted. Only the totals go public.</p>
         </div>
-        <h1 id="title"><span data-zh="暗标认购，">Private bids.</span> <span data-zh="公开发射。">Public launch.</span></h1>
-        <p class="intro" data-zh="每人存入 0.1 tBNB，出价和阵营加密。&#10;结算时只公布总额与两队得分。">Everyone deposits 0.1 tBNB. Your bid and faction stay encrypted. Only the totals go public.</p>
 
         <div class="console" id="bids">
           <div class="consoleBar">
@@ -64,10 +68,10 @@
                 <i class="sq"></i><span data-zh="我的出价">My bid</span>
               </button>
               <button class="tab" id="observer" type="button" role="tab" aria-selected="false" aria-controls="publicPanel" tabindex="-1">
-                <svg class="icon" aria-hidden="true"><use href="#sight"/></svg><span data-zh="链上可见">Public view</span>
+                <svg class="icon" aria-hidden="true"><use href="#sight"/></svg><span data-zh="科学家视角">Public view</span>
               </button>
             </div>
-            <span class="mode" id="console-live-mode">BSC 97 · LIVE</span>
+            <span class="mode"><i class="sq sq-pulse"></i><span id="console-live-mode">BSC 97 · LIVE</span></span>
           </div>
 
           <div class="surface">
@@ -83,6 +87,15 @@
                   <div class="returnline"><span id="refund">0.035</span> <span data-zh="tBNB 退回">tBNB back</span></div>
                 </div>
               </div>
+              <div class="preset-row">
+                <div class="preset-group" role="group" aria-label="Quick bid presets">
+                  <button type="button" class="preset-btn" data-preset="25" aria-pressed="false">25%</button>
+                  <button type="button" class="preset-btn" data-preset="50" aria-pressed="false">50%</button>
+                  <button type="button" class="preset-btn" data-preset="75" aria-pressed="false">75%</button>
+                  <button type="button" class="preset-btn" data-preset="100" aria-pressed="false">100%</button>
+                </div>
+                <span class="cipher-preview"><span data-zh="本地密文句柄">euint64 handle</span> <code id="cipher-preview-hex">0x...</code></span>
+              </div>
             </div>
 
             <div id="publicPanel" role="tabpanel" aria-labelledby="observer" hidden>
@@ -91,6 +104,11 @@
                 <div class="sealed">
                   <div><span data-zh="出价">Bid</span><span>• • • • • •</span></div>
                   <div><span data-zh="阵营">Faction</span><span>• • • • • •</span></div>
+                  <div><span data-zh="来源 IP">Source IP</span><span>185.47.253.194</span></div>
+                </div>
+                <div class="watcher-handle">
+                  <span data-zh="链上已存实测句柄">Live Chain 97 handle: <code>0xa7de2945...0500</code></span>
+                  <span data-zh="MEV / 科学家仅见等额押金">MEV bots see uniform 0.1 tBNB cover only</span>
                 </div>
               </div>
             </div>
@@ -103,10 +121,15 @@
               <div class="privateData" id="privateData" hidden>
                 <svg class="icon" aria-hidden="true"><use href="#pad"/></svg><span data-zh="仅押金公开">Deposit only</span>
               </div>
-              <button type="button" class="btn primary" id="reveal">
-                <span data-zh="揭晓阵营">Reveal totals</span>
-                <svg class="icon" aria-hidden="true"><use href="#down"/></svg>
-              </button>
+              <div class="operate-actions">
+                <button type="button" class="btn" id="deposit-cover-btn">
+                  <span data-zh="存入 0.1 tBNB">Deposit 0.1 tBNB</span>
+                </button>
+                <button type="button" class="btn primary" id="reveal">
+                  <span data-zh="揭晓星图">Reveal totals</span>
+                  <svg class="icon" aria-hidden="true"><use href="#down"/></svg>
+                </button>
+              </div>
             </div>
 
             <div class="consoleFoot">
@@ -123,11 +146,11 @@
       </div>
     </section>
 
-    <section class="chapter universe" id="constellation" aria-labelledby="mapTitle">
-      <div class="mapWords">
+    <section class="chapter universe parallax-stage" id="constellation" aria-labelledby="mapTitle">
+      <div class="mapWords parallax-copy io-reveal">
         <div class="eyebrow"><i class="sq"></i><span data-zh="阵营星图 / 实时测试网 97">Star map / Live BSC Testnet 97</span></div>
         <h2 id="mapTitle" aria-live="polite">Two sides.<br>One pool.</h2>
-        <p id="mapDesc">Add your bid to 59 sample bids. Reveal the totals to see which faction claims more of the sky.</p>
+        <p id="mapDesc">Add your bid to 59 sample bids. Reveal the totals to watch the fog condense into weighted constellations.</p>
 
         <dl class="totals" id="totals" hidden>
           <div><dt><i></i><span data-zh="红队">Red</span></dt><dd id="rSum"></dd></div>
@@ -143,25 +166,114 @@
         </div>
 
         <div class="action-row">
-          <button type="button" class="btn" id="mapAction">
+          <button type="button" class="btn primary" id="mapAction">
             <span id="mapActionText">Reveal totals</span>
             <svg class="icon" aria-hidden="true"><use href="#upRight"/></svg>
           </button>
           <a class="btn" href="/judge">
-            <span data-zh="查看链上凭证">Chain 97 proofs</span>
+            <span data-zh="链上验真">Chain 97 proofs</span>
             <svg class="icon" aria-hidden="true"><use href="#upRight"/></svg>
           </a>
         </div>
       </div>
 
-      <div class="skyMap" id="skyMap">
+      <div class="skyMap parallax-media io-reveal" id="skyMap">
         <canvas id="galaxy" width="1320" height="960" aria-hidden="true"></canvas>
-        <div class="mapLegend"><span>FL</span><i></i><span data-zh="60 笔认购">60 bids</span><i></i><span id="mapView" data-zh="密封中">Sealed</span></div>
+        <div class="mapLegend"><span>FL</span><i></i><span data-zh="60 笔认购">60 bids</span><i></i><span id="mapView" data-zh="密封中 · 移动鼠标扫描">Sealed · Move cursor to scan</span></div>
       </div>
     </section>
 
-    <section id="privacy" class="chapter process" aria-labelledby="processTitle">
-      <div class="info">
+    <section class="chapter parallax-stage" id="pipeline" aria-labelledby="pipeTitle">
+      <div class="pipeline-head parallax-reveal io-reveal">
+        <div>
+          <div class="eyebrow"><i class="sq"></i><span data-zh="四阶段全链路交互演示">Interactive four-stage privacy pipeline</span></div>
+          <h2 id="pipeTitle" data-zh="看迷雾如何逐层运转。">Watch the fog work end-to-end.</h2>
+        </div>
+        <a class="btn" href="/privacy"><span data-zh="查看完整威胁模型">Full threat model</span><svg class="icon" aria-hidden="true"><use href="#upRight"/></svg></a>
+      </div>
+
+      <div class="parallax-reveal io-reveal">
+        <div class="pipe-tabs" role="tablist" aria-label="Protocol stages">
+          <button type="button" class="pipe-tab" role="tab" aria-selected="true" aria-controls="pipe-nym">
+            <small>STAGE 01</small><span data-zh="Nym 混合网络路由">Nym Mixnet Hop</span>
+          </button>
+          <button type="button" class="pipe-tab" role="tab" aria-selected="false" aria-controls="pipe-fhe">
+            <small>STAGE 02</small><span data-zh="Zama 密文聚合">Zama FHEVM Sum</span>
+          </button>
+          <button type="button" class="pipe-tab" role="tab" aria-selected="false" aria-controls="pipe-flap">
+            <small>STAGE 03</small><span data-zh="Flap 一笔成池">Flap Pool Launch</span>
+          </button>
+          <button type="button" class="pipe-tab" role="tab" aria-selected="false" aria-controls="pipe-stealth">
+            <small>STAGE 04</small><span data-zh="ERC-5564 隐身领奖">ERC-5564 Stealth</span>
+          </button>
+        </div>
+
+        <div class="pipe-stage">
+          <div class="pipe-panel" id="pipe-nym" role="tabpanel">
+            <div>
+              <span class="step-num"><i class="sq"></i> VERIFIED EXIT IPR 185.47.253.194</span>
+              <h3 data-zh="五跳洋葱混合，隐藏来源 IP">Five-hop Sphinx routing hides origin IP</h3>
+              <p data-zh="出价与查询请求经 Nym Mixnet 封装混淆并随机抖动时延后由出口 IPR 转发，目标服务无法看到参与者的真实来源 IP，应用层零明网绕过。">Requests wrap inside Sphinx packets through three mixing hops before exiting at Nym IPR <code>185.47.253.194</code>, isolating network metadata with zero application clearnet bypass.</p>
+              <div class="pill-row">
+                <span class="pill-badge pill-badge-ok">SOURCE IP DIFFER: TRUE</span>
+                <span class="pill-badge">APP BYPASS HOSTS: 0</span>
+              </div>
+            </div>
+            <div class="pipe-canvas-wrap">
+              <canvas id="nymCanvas" width="960" height="420" aria-label="Animated five-hop Nym Mixnet routing visualization"></canvas>
+            </div>
+          </div>
+
+          <div class="pipe-panel" id="pipe-fhe" role="tabpanel" hidden>
+            <div>
+              <span class="step-num"><i class="sq"></i> ZAMA FHEVM · BSC TESTNET 97</span>
+              <h3 data-zh="同态密文求和，单笔永不公开">Homomorphic totals without single-bid leaks</h3>
+              <p data-zh="每位参与者都在链上存入完全相同的 0.1 tBNB，并提交 euint64 密文比例与阵营。合约在密文域清洗异常值并累加，结算经 KMS 验签仅公开 3 项汇总值。">Every bidder posts an identical 0.1 tBNB cover plus encrypted <code>euint64</code> handles. The engine sanitizes out-of-range inputs homomorphically and KMS releases only three aggregate totals.</p>
+              <div class="action-row">
+                <a class="btn" href="/judge"><span data-zh="查看实测交易 0x9b18...">Inspect live Zama tx</span><svg class="icon" aria-hidden="true"><use href="#upRight"/></svg></a>
+              </div>
+            </div>
+            <div class="fhe-matrix" aria-label="Comparison between MEV public view and FHE accumulator">
+              <div class="fhe-row fhe-row-head"><span>Bidder</span><span>Public / MEV Mempool View</span><span>FHEVM Homomorphic State</span></div>
+              <div class="fhe-row"><span>#01 LIVE</span><span>0.1 tBNB · <code>0xa7de...0500</code></span><span><code>encTotal += euint64(bid_1)</code></span></div>
+              <div class="fhe-row"><span>#02 SEALED</span><span>0.1 tBNB · <code>0x4c19...8e21</code></span><span><code>encRed += select(isRed, bid_2, 0)</code></span></div>
+              <div class="fhe-row"><span>#03 SEALED</span><span>0.1 tBNB · <code>0x9f04...31a7</code></span><span><code>encBlue += select(isBlue, bid_3, 0)</code></span></div>
+              <div class="fhe-row fhe-row-sum"><span>KMS OUT</span><span>Individual bids stay sealed forever</span><span>Disclose only (Total, Red, Blue)</span></div>
+            </div>
+          </div>
+
+          <div class="pipe-panel" id="pipe-flap" role="tabpanel" hidden>
+            <div>
+              <span class="step-num"><i class="sq"></i> FLAP POOL LAUNCH (PL-V1)</span>
+              <h3 data-zh="一笔交易成池、烧 LP、入驻 TokenDock">One-tx pool creation, LP burn &amp; TokenDock</h3>
+              <p data-zh="结算校验通过后，FogLauncher 单笔调用 Flap Portal 的 launchTaxTokenV2 自动建池、永久销毁 LP，并将预留份额对接至 TokenDockRouter，后续买卖税流入 FogVault。">Once KMS verifies totals, <code>FogLauncher</code> executes Flap's <code>launchTaxTokenV2</code> in one transaction, burns LP, docks reserves via <code>TokenDockRouter</code>, and routes tax fees to <code>FogVault</code>.</p>
+              <div class="action-row">
+                <a class="btn" href="/vault"><span data-zh="打开税收金库控制台">Open FogVault console</span><svg class="icon" aria-hidden="true"><use href="#upRight"/></svg></a>
+              </div>
+            </div>
+            <div class="visual-frame">
+              <img src="/assets/visual-flap-lifecycle.svg" alt="Three-phase Flap launch and FogVault lifecycle diagram" width="900" height="220">
+            </div>
+          </div>
+
+          <div class="pipe-panel" id="pipe-stealth" role="tabpanel" hidden>
+            <div>
+              <span class="step-num"><i class="sq"></i> ERC-5564 + EIP-712 CHAIN 97</span>
+              <h3 data-zh="全新零历史隐身地址断开资金关联">Fresh stealth payouts break wallet linkage</h3>
+              <p data-zh="领取预留代币或税收分红时，无需复用押金钱包：在浏览器本地用 Web Crypto 派生一次性隐身地址与视图标签，由 FogVault 凭链 97 EIP-712 凭证直接打款。">Claim reserve tokens and tax rewards to a fresh, zero-history stealth address derived locally via Web Crypto, verified by a one-time EIP-712 voucher on Chain 97.</p>
+              <div class="action-row">
+                <button type="button" class="btn primary" id="home-stealth-sim-btn"><span data-zh="立即本地派生隐身地址">Derive stealth address now</span><svg class="icon" aria-hidden="true"><use href="#upRight"/></svg></button>
+                <a class="btn" href="/vault"><span data-zh="进入扫描测试工具">Open scanner</span></a>
+              </div>
+            </div>
+            <pre class="log-box" id="home-stealth-out" tabindex="0">Click "Derive stealth address now" to generate a fresh ERC-5564 stealth address, ephemeral public key, and 1-byte view tag locally in your browser.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy" class="chapter process parallax-stage" aria-labelledby="processTitle">
+      <div class="info parallax-copy io-reveal">
         <div class="eyebrow"><i class="sq"></i><span data-zh="隐私机制">Under the hood</span></div>
         <h2 id="processTitle" data-zh="谁能看见什么？">Who sees what?</h2>
         <p data-zh="FogLaunch 运行在 BSC 测试网 97 的 UUPS 代理合约上，用 Zama FHEVM、Nym 混合网络与 ERC-5564 隐身地址把隐私边界写清在链上。">FogLaunch runs on live UUPS proxies on BSC Testnet 97, separating network privacy, ciphertext settlement, and stealth claims with verifiable boundaries.</p>
@@ -171,7 +283,7 @@
         </div>
       </div>
 
-      <div class="qa">
+      <div class="qa parallax-media io-reveal">
         <details open>
           <summary><span class="idx">01</span><span data-zh="等额押金">Equal deposits</span><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary>
           <div><p data-zh="每个地址提交相同的 0.1 tBNB 押金。链上可以看到付款地址、金额和时间，无法从押金直接读出认购比例。">Each address puts down 0.1 tBNB. A public observer can see the sender, amount and time. The deposit alone never reveals the bid size.</p></div>
@@ -191,9 +303,9 @@
       </div>
     </section>
 
-    <section id="brand" class="chapter assets" aria-labelledby="brandTitle">
-      <div class="eyebrow"><i class="sq"></i><span data-zh="品牌素材">Brand kit</span></div>
-      <div class="assetTop">
+    <section id="brand" class="chapter assets parallax-stage" aria-labelledby="brandTitle">
+      <div class="eyebrow"><i class="sq"></i><span data-zh="品牌素材与色板">Brand kit &amp; palette</span></div>
+      <div class="assetTop parallax-reveal io-reveal">
         <h2 id="brandTitle">FOG LAUNCH</h2>
         <div class="viewButtons">
           <button type="button" id="switchArt" class="btn">
@@ -203,12 +315,20 @@
         </div>
       </div>
 
-      <div class="brandSheet">
+      <div class="brandSheet parallax-media io-reveal">
         <div class="portrait">
           <img src="/assets/foglaunch-logo.png" id="logo" width="1000" height="1000" alt="FOG LAUNCH official amber F emblem">
           <img src="/assets/foglaunch-stacked.png" hidden id="logoWord" width="1000" height="1000" alt="FOG LAUNCH vertical lockup">
         </div>
         <img src="/assets/foglaunch-banner.jpg" id="banner" alt="FOG LAUNCH horizon banner" width="1500" height="500">
+      </div>
+
+      <div class="swatch-row parallax-reveal io-reveal" aria-label="Brand color tokens">
+        <button type="button" class="swatch-btn" data-copy="#0E0B0C" data-copy-label="Obsidian #0E0B0C"><span class="swatch-chip swatch-base"></span><span>#0E0B0C</span></button>
+        <button type="button" class="swatch-btn" data-copy="#F1A362" data-copy-label="Amber #F1A362"><span class="swatch-chip swatch-gold"></span><span>#F1A362</span></button>
+        <button type="button" class="swatch-btn" data-copy="#F3CBCA" data-copy-label="Blush #F3CBCA"><span class="swatch-chip swatch-blush"></span><span>#F3CBCA</span></button>
+        <button type="button" class="swatch-btn" data-copy="#FA8177" data-copy-label="Crimson #FA8177"><span class="swatch-chip swatch-red"></span><span>#FA8177</span></button>
+        <button type="button" class="swatch-btn" data-copy="#92B7F2" data-copy-label="Cobalt #92B7F2"><span class="swatch-chip swatch-blue"></span><span>#92B7F2</span></button>
       </div>
 
       <div class="assetLinks">
