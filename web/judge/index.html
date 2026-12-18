@@ -235,7 +235,97 @@
                     <a class="mini-btn" href="https://magenta-naval-penguin-822.mypinata.cloud/ipfs/bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu" target="_blank" rel="noopener noreferrer">Gateway 2 ↗</a>
                   </div>
                 </td>
-                <td class="good">HTTP 200 on both gateways</td>
+                  <td class="good">HTTP 200 on both gateways</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter parallax-stage" aria-labelledby="closed-loop-title">
+      <div class="eyebrow"><i class="sq"></i><span data-zh="实网完整闭环证据 · BSC Testnet 97">End-to-end live closed loop · BSC Testnet 97</span></div>
+      <h2 id="closed-loop-title" data-zh="第二轮全流程链上闭环（零模拟）">Round-2 Full On-Chain Closed Loop (Zero Mocks)</h2>
+      <p class="lead" data-zh="保留第一轮活跃竞价供评委实时交互的同时，已在 BSC Testnet 97 独立跑通整套闭环：16 笔等额 0.1 tBNB 掩护入金 → 真实 Zama FHEVM 密文出价 → Zama KMS 门限解密链上验签 → 单笔 Flap Pool Launch 发射 7777 税币与建池锁仓 → ERC-5564 隐身地址领取 FOG 与 tBNB。">While Round-1 stays live in active <code>Bidding</code> for judges to test <code>depositCover()</code>, Round-2 completed the full zero-mock lifecycle on BSC Testnet 97: 16 uniform 0.1 tBNB cover deposits → live Zama FHEVM encrypted bids → on-chain Zama KMS threshold decryption → atomic Flap Pool Launch (<code>7777</code> vanity token + PancakeSwap V2 pool + 200M TokenDock reserve) → ERC-5564 stealth FOG &amp; tBNB claims.</p>
+
+      <div class="panel-card io-reveal">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-zh="闭环阶段">Lifecycle Stage</th>
+                <th data-zh="链上地址 / 交易哈希">On-Chain Address / Tx Hash</th>
+                <th data-zh="实测结果">Verified Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Round-2 Proxies (UUPS v1.1.5)</td>
+                <td>
+                  <code>0xf0BE0eb1B73E057518F641629e5e4317e7a487EE</code>
+                  <div class="cell-actions">
+                    <button type="button" class="mini-btn" data-copy="0xf0BE0eb1B73E057518F641629e5e4317e7a487EE" data-copy-label="Round-2 FogLauncher">Copy</button>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/address/0xf0BE0eb1B73E057518F641629e5e4317e7a487EE" target="_blank" rel="noopener noreferrer">Launcher ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/address/0x60E49F902d0308c529C20E49B07F1DEc6B1c9e48" target="_blank" rel="noopener noreferrer">Vault ↗</a>
+                  </div>
+                </td>
+                <td class="good">16 × 0.1 tBNB = 1.6 tBNB escrowed</td>
+              </tr>
+              <tr>
+                <td>Zama FHE Encrypted Bids + Auditor ACL</td>
+                <td>
+                  <code>0xc4295415601c9788ee7ae60ee9ede2ca18022aa7ea9013521c894f140179c642</code>
+                  <div class="cell-actions">
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0xc4295415601c9788ee7ae60ee9ede2ca18022aa7ea9013521c894f140179c642" target="_blank" rel="noopener noreferrer">Bid #1 ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x8349a21d1e26497b44f3a1ebc2d183417ead40d551bb5f3b08e96b1cc78c93c5" target="_blank" rel="noopener noreferrer">Bid #2 ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0xd711519dc591d523431db72a57c9e861aacbc4ea2b827f6798c6f4e68c4ed2c8" target="_blank" rel="noopener noreferrer">Auditor ACL ↗</a>
+                  </div>
+                </td>
+                <td class="good">2 live ciphertexts + selective disclosure</td>
+              </tr>
+              <tr>
+                <td>Zama KMS Settlement (On-Chain Proof)</td>
+                <td>
+                  <code>0x5e0bdd82bf95ebd92290530f2a75a74aa0b22a26c1b789aaa5f65805bd374e3f</code>
+                  <div class="cell-actions">
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x5b0103f5cff3898636b92dc522e2149b329f336f59b0126ca5fb85a506b617f5" target="_blank" rel="noopener noreferrer">closeBidding ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x5e0bdd82bf95ebd92290530f2a75a74aa0b22a26c1b789aaa5f65805bd374e3f" target="_blank" rel="noopener noreferrer">finalizeSettlement ↗</a>
+                  </div>
+                </td>
+                <td class="good">RED 80 vs BLUE 55 · Fair 67% · KMS OK</td>
+              </tr>
+              <tr>
+                <td>Atomic Flap Pool Launch (<code>7777</code> FOG)</td>
+                <td>
+                  <code>0x9A755681ec5CCCfF0C75BE7f9699892988AE7777</code>
+                  <div class="cell-actions">
+                    <button type="button" class="mini-btn" data-copy="0x9A755681ec5CCCfF0C75BE7f9699892988AE7777" data-copy-label="Launched FOG Token">Copy</button>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/token/0x9A755681ec5CCCfF0C75BE7f9699892988AE7777" target="_blank" rel="noopener noreferrer">FOG Token ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/address/0x86B92f645bb23A5905Ecbe55b528AD8FF03ea74f" target="_blank" rel="noopener noreferrer">V2 Pool ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x8f17678fb1d1b046514fe9137330c196087c17ad477a430a5f569ebb086ac3fe" target="_blank" rel="noopener noreferrer">Launch Tx ↗</a>
+                  </div>
+                </td>
+                <td class="good">1.6 tBNB + 800M pool · 200M docked</td>
+              </tr>
+              <tr>
+                <td>ERC-5564 Stealth Reserve Claim</td>
+                <td>
+                  <code>0x7c52442f7eff996305e391cc0639a543cd63d6410d839a3567ccfc45eccfdb99</code>
+                  <div class="cell-actions">
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x7c52442f7eff996305e391cc0639a543cd63d6410d839a3567ccfc45eccfdb99" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
+                  </div>
+                </td>
+                <td class="good">10,000,000 FOG → stealth (tag 0xf7)</td>
+              </tr>
+              <tr>
+                <td>ERC-5564 Stealth Tax Claim</td>
+                <td>
+                  <code>0x63956f76df04e983e633a83893620491f008027fbcab2709ccb89f954f307127</code>
+                  <div class="cell-actions">
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x63956f76df04e983e633a83893620491f008027fbcab2709ccb89f954f307127" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
+                  </div>
+                </td>
+                <td class="good">0.02 tBNB → stealth (tag 0xa6)</td>
               </tr>
             </tbody>
           </table>

@@ -75,6 +75,19 @@ Standard meme and community token launches leak everything in the public mempool
 | **UUPS `v1.1.5` Upgrade (`FogFHEEngine`)** | Live 97 | `0xfa7e2fce5a65150ceac660b6a5fd09931bfb2f29da0eff4552f88fa14227eb7a` |
 | **UUPS `v1.1.5` Upgrade (`FogVault`)** | Live 97 | `0xd9ed97311d2d7fd55dbbb0082d1222f7802db1990254d75b0efaf2ace6c48df8` |
 
+### Round-2 Full End-to-End Closed Loop (Zero Mocks, BSC Testnet 97)
+
+While Round-1 (`0x1a230C...`) remains in active `Bidding` so judges can test live `depositCover()`, Round-2 (`0xf0BE0e...`) executed every single stage on BSC Testnet 97 (`evidence/phase-4/bsc-97-full-closed-loop.json`):
+
+| Stage | On-Chain Artifact / Tx Hash | Verified Outcome |
+|---|---|---|
+| **Round-2 UUPS `v1.1.5` Proxies** | Launcher `0xf0BE0eb1B73E057518F641629e5e4317e7a487EE` · FHE `0x5cd6e273C3E44bccCc43c7F48563dA016544Ea2F` · Vault `0x60E49F902d0308c529C20E49B07F1DEc6B1c9e48` | 16 × `0.1 tBNB` uniform cover (`1.6 tBNB` escrowed) |
+| **Zama FHE Encrypted Bids + Auditor ACL** | `0xc4295415601c9788ee7ae60ee9ede2ca18022aa7ea9013521c894f140179c642` · `0x8349a21d1e26497b44f3a1ebc2d183417ead40d551bb5f3b08e96b1cc78c93c5` · `0xd711519dc591d523431db72a57c9e861aacbc4ea2b827f6798c6f4e68c4ed2c8` | 2 live encrypted bids + selective compliance disclosure |
+| **Zama KMS Threshold Decryption & Settlement** | `0x5b0103f5cff3898636b92dc522e2149b329f336f59b0126ca5fb85a506b617f5` → `0x5e0bdd82bf95ebd92290530f2a75a74aa0b22a26c1b789aaa5f65805bd374e3f` | `totalBid=135`, `RED=80`, `BLUE=55`, `fairRate=67%`, KMS proof verified on-chain |
+| **Atomic Flap Pool Launch (`launchTaxTokenV2`)** | Tx `0x8f17678fb1d1b046514fe9137330c196087c17ad477a430a5f569ebb086ac3fe` · Token `0x9A755681ec5CCCfF0C75BE7f9699892988AE7777` · Pool `0x86B92f645bb23A5905Ecbe55b528AD8FF03ea74f` | `1.6 tBNB` + `800M FOG` V2 pool + LP burned + `200M FOG` docked in `TokenDockRouter` |
+| **ERC-5564 Stealth Reserve Claim** | `0x7c52442f7eff996305e391cc0639a543cd63d6410d839a3567ccfc45eccfdb99` | `10,000,000 FOG` → fresh stealth `0x8f6e6711...d432` (viewTag `0xf7`) |
+| **ERC-5564 Stealth Tax Claim** | `0x63956f76df04e983e633a83893620491f008027fbcab2709ccb89f954f307127` | `0.02 tBNB` → fresh stealth `0x48155deb...86dd` (viewTag `0xa6`) |
+
 See the complete audit & hardening report in [`docs/SECURITY-AUDIT.md`](docs/SECURITY-AUDIT.md).
 
 ## Verified BSC Testnet 97 Infrastructure
