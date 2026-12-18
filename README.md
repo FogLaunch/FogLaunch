@@ -3,9 +3,9 @@
 > **Privacy-Powered Flap Pool Launch & Tax Vault Mini App on BNB Smart Chain Testnet (Chain ID 97)**  
 > Built for the **BNB Chain Privacy Hackathon** (Flap Track + Zama FHEVM + Nym Mixnet + ERC-5564 Stealth Claims)
 
-- **Live Public Demo (Vercel):** https://foglaunchpad.tech
-- **Live Relayer & Chain-97 State API (Railway):** https://foglaunchpad.tech/health
-- **Multi-Page Routes:** `/` (Theatre & Dual-View Cockpit) · `/privacy` (Privacy Boundary & Nym Report) · `/vault` (FogVault & ERC-5564 Stealth Console) · `/judge` (60-Second Judge Verification Pack)
+- **Live Public Demo:** https://foglaunchpad.tech
+- **Live Chain-97 State & Relayer Health API:** https://foglaunchpad.tech/health
+- **Multi-Page Routes:** `/` (Sealed-Bid Console & Constellation) · `/privacy` (Privacy Boundary & Nym Report) · `/vault` (FogVault & ERC-5564 Stealth Scanner) · `/judge` (60-Second Judge Verification Pack)
 
 ---
 
@@ -73,8 +73,8 @@ Standard meme and community token launches leak everything in the public mempool
 | Flap Guardian (97) | `0x00004d58290854c5E9880F4b5B1993c6Ad8b0000` |
 | Zama ACL / Executor / KMS | `0x9Adac873Ae2f737AF011f0778305Cff0B220ac36` / `0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08` / `0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB` |
 | Zama `cUSDCMock` (ERC-7984) | `0xbD875FBC6048461f703691793049Da082CeF9e78` |
-| Flap Verified Metadata CID | `bafkreifpdn7jul3h72sv4laamwbmdudrzcm5jim3mebxfhscso26t7wlsq` |
-| Flap Verified Image CID | `bafkreiafgc36lr2kqsvjgp4sqecd3afw5bpbklzpi77botlo424wflj2pa` |
+| Flap Verified Metadata CID | `bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu` |
+| Flap Verified Image CID | `bafkreiak27kuoar6y5u4mugwkfj6pjhcyb62irgv4in3ioyg4cwwbsdl6e` |
 
 ---
 
@@ -84,7 +84,7 @@ Standard meme and community token launches leak everything in the public mempool
 # 1. Install Node dependencies
 pnpm install
 
-# 2. Run Foundry unit, adversarial, FHEVM KMS, and Flap launch/stealth-claim tests (8/8)
+# 2. Run Foundry unit, adversarial, UUPS upgrade, FHEVM KMS, and Flap launch/stealth-claim tests (9/9)
 forge test -vv --match-contract FogLaunchTest
 
 # 3. Run live BSC Testnet 97 fork test (verifies live Flap Portal, TokenDock, ScamWord gate, Zama contracts)

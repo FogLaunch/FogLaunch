@@ -6,7 +6,8 @@ export default async function handler(req, res) {
   }
 
   const url = new URL(req.url || '/api/state', 'https://foglaunchpad.tech');
-  const target = `${upstream}${url.pathname}${url.search}`;
+  const upstreamPath = url.pathname === '/api/health' ? '/health' : url.pathname;
+  const target = `${upstream}${upstreamPath}${url.search}`;
 
   const headers = { 'content-type': req.headers['content-type'] || 'application/json' };
   const init = {

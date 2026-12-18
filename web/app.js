@@ -42,7 +42,11 @@ const state = {
   nymReport: null,
 };
 
-const trans = all('[data-zh]').map((node) => [node, node.textContent, node.dataset.zh]);
+const trans = all('[data-zh]').map((node) => [
+  node,
+  Array.from(node.childNodes).map((c) => c.cloneNode(true)),
+  node.dataset.zh,
+]);
 
 function tr(en, zh) {
   return state.cn ? zh : en;
@@ -125,8 +129,12 @@ function applyLanguage(isCn) {
     // Ignore private mode storage restriction
   }
   document.documentElement.lang = state.cn ? 'zh-Hans' : 'en';
-  for (const [node, enText, zhText] of trans) {
-    node.textContent = state.cn ? zhText : enText;
+  for (const [node, enNodes, zhText] of trans) {
+    if (state.cn) {
+      node.textContent = zhText;
+    } else {
+      node.replaceChildren(...enNodes.map((c) => c.cloneNode(true)));
+    }
   }
   const ratio = el('ratio');
   if (ratio) ratio.setAttribute('aria-label', tr('Bid percentage', '出价比例'));
@@ -904,11 +912,20 @@ async function connectEvmWallet() {
   }
 }
 
-async function handleDepositCoverTx() {
+async function ensureTestnet97Ready() {
   if (!state.walletAddress) {
-    const ok = await connectEvmWallet();
-    if (!ok) return;
+    return connectEvmWallet();
   }
+  const chainHex = await window.ethereum.request({ method: 'eth_chainId' });
+  if (Number.parseInt(chainHex, 16) !== EXPECTED_CHAIN_ID) {
+    return connectEvmWallet();
+  }
+  return true;
+}
+
+async function handleDepositCoverTx() {
+  const ok = await ensureTestnet97Ready();
+  if (!ok) return;
   try {
     const txHash = await window.ethereum.request({
       method: 'eth_sendTransaction',
@@ -1065,10 +1082,8 @@ function handleAuditorGrant() {
 
 async function sendAuditorGrantTx() {
   if (!state.lastAuditorCalldata) return;
-  if (!state.walletAddress) {
-    const ok = await connectEvmWallet();
-    if (!ok) return;
-  }
+  const ok = await ensureTestnet97Ready();
+  if (!ok) return;
   try {
     const txHash = await window.ethereum.request({
       method: 'eth_sendTransaction',
