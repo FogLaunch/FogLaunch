@@ -73,7 +73,7 @@
     "fhe": "0xcb835ab3ca1c04078a930f8a689c3a9ea4a872e3",
     "vault": "0x90b6f366e4fc24a429bdc6b4ceff25c6c5198abc"
   },
-  "metadataCid": "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
+  "metadataCid": "bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu",
   "upgradeTransactions": [
     {
       "contract": "FogLauncher",

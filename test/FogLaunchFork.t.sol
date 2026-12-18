@@ -89,7 +89,7 @@ contract FogLaunchForkTest is Test {
                             announcer: address(announcer),
                             name: "FogLaunch",
                             symbol: "FOG",
-                            metadataCid: "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
+                            metadataCid: "bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu",
                             buyTaxBps: 200,
                             sellTaxBps: 200,
                             biddingDuration: 7 days,
@@ -129,7 +129,7 @@ contract FogLaunchForkTest is Test {
             address(launcherImpl),
             abi.encodeCall(
                 FogLauncher.setMetadataCid,
-                ("bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu")
+                ("bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu")
             )
         );
         liveFhe.upgradeToAndCall(address(fheImpl), "");

@@ -306,7 +306,7 @@ contract FogLaunchTest is FhevmTest {
                             announcer: address(announcer),
                             name: name_,
                             symbol: symbol_,
-                            metadataCid: "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
+                            metadataCid: "bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu",
                             buyTaxBps: buyTax_,
                             sellTaxBps: sellTax_,
                             biddingDuration: 1 hours,
@@ -709,7 +709,7 @@ contract FogLaunchTest is FhevmTest {
         IFlapPortal.CreateTaxTokenParams memory params = IFlapPortal.CreateTaxTokenParams({
             name: "FogLaunch",
             symbol: "FOG",
-            meta: "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
+            meta: "bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu",
             totalSupply: 1_000_000 ether,
             salt: bytes32(uint256(7777)),
             quoteToken: address(0),

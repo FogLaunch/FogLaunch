@@ -15,7 +15,7 @@ contract UpgradeFogLaunch97 is Script {
     address internal constant FHE_PROXY_97 = 0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B;
     address payable internal constant VAULT_PROXY_97 = payable(0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2);
 
-    string internal constant OFFICIAL_METADATA_CID = "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu";
+    string internal constant OFFICIAL_METADATA_CID = "bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu";
 
     function run() external {
         require(block.chainid == TESTNET_CHAIN_ID, "FogLaunch: BSC Testnet 97 only");

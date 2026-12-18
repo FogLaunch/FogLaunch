@@ -87,7 +87,7 @@ See the complete audit & hardening report in [`docs/SECURITY-AUDIT.md`](docs/SEC
 | Flap Guardian (97) | `0x00004d58290854c5E9880F4b5B1993c6Ad8b0000` |
 | Zama ACL / Executor / KMS | `0x9Adac873Ae2f737AF011f0778305Cff0B220ac36` / `0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08` / `0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB` |
 | Zama `cUSDCMock` (ERC-7984) | `0xbD875FBC6048461f703691793049Da082CeF9e78` |
-| Flap Verified Metadata CID | `bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu` |
+| Flap Verified Metadata CID | `bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu` |
 | Flap Verified Image CID | `bafkreiak27kuoar6y5u4mugwkfj6pjhcyb62irgv4in3ioyg4cwwbsdl6e` |
 
 ---

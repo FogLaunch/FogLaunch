@@ -1,15 +1,23 @@
 {
   "probe": "flap-gateway-readback",
   "status": "pass",
-  "metadataCid": "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
+  "metadataCid": "bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu",
   "imageCid": "bafkreiak27kuoar6y5u4mugwkfj6pjhcyb62irgv4in3ioyg4cwwbsdl6e",
+  "metadataFields": {
+    "name": "FogLaunch",
+    "symbol": "FOG",
+    "website": "https://foglaunchpad.tech",
+    "github": "https://github.com/FogLaunch/FogLaunch",
+    "creator": "0xA6aE2E0bb36017E0bCC526616fdCFe18c41Cd7aC"
+  },
+  "onchainSyncTx": "0x6b33da65908b3412eb11b65385a37775805ad912b3fac7200324084a379f9dac",
   "observations": [
     {
-      "url": "https://flap.mypinata.cloud/ipfs/bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
+      "url": "https://flap.mypinata.cloud/ipfs/bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu",
       "status": 200,
       "contentType": "application/json",
-      "bytes": 437,
-      "sha256": "97069781e27694091801e9bc548c0c66e4432d46e1d20c21b2ae92395262e825"
+      "bytes": 487,
+      "sha256": "e8a8577831dfa58df08e108e0f0240d0b44b5733be8f74b90b967db159244dc5"
     },
     {
       "url": "https://flap.mypinata.cloud/ipfs/bafkreiak27kuoar6y5u4mugwkfj6pjhcyb62irgv4in3ioyg4cwwbsdl6e",
@@ -19,11 +27,11 @@
       "sha256": "0ad7d547023ec769c650d65153e7a4e2c07da444d5e21bb43b06e0ad60c86bf1"
     },
     {
-      "url": "https://magenta-naval-penguin-822.mypinata.cloud/ipfs/bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
+      "url": "https://magenta-naval-penguin-822.mypinata.cloud/ipfs/bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu",
       "status": 200,
       "contentType": "application/json",
-      "bytes": 437,
-      "sha256": "97069781e27694091801e9bc548c0c66e4432d46e1d20c21b2ae92395262e825"
+      "bytes": 487,
+      "sha256": "e8a8577831dfa58df08e108e0f0240d0b44b5733be8f74b90b967db159244dc5"
     },
     {
       "url": "https://magenta-naval-penguin-822.mypinata.cloud/ipfs/bafkreiak27kuoar6y5u4mugwkfj6pjhcyb62irgv4in3ioyg4cwwbsdl6e",
