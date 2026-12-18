@@ -665,8 +665,8 @@ h1 span {
 .console {
   --edge: #674e49;
   --paper: #120f10eb;
-  width: min(720px, 72vw);
-  margin: clamp(24px, 4vh, 52px) auto 0;
+  width: min(1020px, 92vw);
+  margin: clamp(20px, 3.2vh, 42px) auto 0;
   text-align: left;
 }
 
@@ -2307,6 +2307,200 @@ html:lang(zh-Hans) {
   }
   footer > span {
     display: none;
+  }
+}
+
+/* =========================================================================
+   3D Interactive Privacy Modules (Hero Cipher Core, Trade Arena, Vault/Shield)
+   ========================================================================= */
+.console-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.92fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.console-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.cipher-stage {
+  position: relative;
+  border: 1px solid rgba(243, 203, 202, 0.16);
+  background: radial-gradient(circle at 50% 45%, rgba(241, 163, 98, 0.08), rgba(14, 11, 12, 0.94) 72%);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 276px;
+}
+
+.cipher-stage canvas,
+.arena-frame canvas,
+.reactor-canvas,
+.stage-3d-frame canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cipher-stage canvas:active,
+.arena-frame canvas:active,
+.reactor-canvas:active,
+.stage-3d-frame canvas:active {
+  cursor: grabbing;
+}
+
+.arena-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.arena-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.arena-lens-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--blush);
+  border: 1px solid var(--line);
+  background: rgba(18, 14, 15, 0.85);
+  padding: 8px 14px;
+}
+
+.arena-lens-bar input[type="range"] {
+  width: 140px;
+  accent-color: var(--gold);
+  cursor: ew-resize;
+}
+
+.arena-frame {
+  border: 1px solid var(--line);
+  background: #0e0b0c;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.arena-hud {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.arena-stat {
+  border: 1px solid var(--line);
+  background: rgba(18, 14, 15, 0.78);
+  padding: 14px 16px;
+}
+
+.arena-stat span {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(243, 203, 202, 0.62);
+  margin-bottom: 6px;
+}
+
+.arena-stat strong {
+  font-family: var(--mono);
+  font-size: 16px;
+  color: #fff4f2;
+}
+
+.arena-stat strong.good {
+  color: #7ce0b2;
+}
+
+.arena-stat strong.amber {
+  color: var(--gold);
+}
+
+.pipe-3d-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.reactor-frame {
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 50%, rgba(241, 163, 98, 0.06), rgba(14, 11, 12, 0.96) 75%);
+  overflow: hidden;
+}
+
+.stage-3d-card {
+  border: 1px solid var(--line);
+  background: rgba(18, 14, 15, 0.82);
+  padding: 20px;
+  margin-top: 22px;
+}
+
+.stage-3d-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.stage-3d-frame {
+  border: 1px solid rgba(243, 203, 202, 0.14);
+  background: radial-gradient(circle at 50% 50%, rgba(241, 163, 98, 0.08), #0e0b0c 72%);
+  overflow: hidden;
+}
+
+.stage-3d-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+@media (max-width: 900px) {
+  .console-split {
+    grid-template-columns: 1fr;
+  }
+  .cipher-stage {
+    min-height: 240px;
+  }
+  .arena-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .arena-hud,
+  .stage-3d-metrics {
+    grid-template-columns: 1fr;
+  }
+  .arena-lens-bar {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .arena-lens-bar input[type="range"] {
+    flex: 1;
+    width: auto;
   }
 }
 

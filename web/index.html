@@ -23,6 +23,7 @@
   <link rel="icon" href="/assets/foglaunch-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/fx-3d.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -88,60 +89,68 @@
           </div>
 
           <div class="surface">
-            <div id="ownPanel" role="tabpanel" aria-labelledby="own">
-              <div class="params">
-                <label for="ratio" class="ratio"><span id="percent">65</span><em>%</em></label>
-                <div class="bar">
-                  <progress class="barFill" id="ratioFill" value="65" max="100" aria-hidden="true"></progress>
-                  <input type="range" min="0" max="100" step="1" value="65" id="ratio" aria-label="Bid percentage">
+            <div class="console-split">
+              <div class="console-left">
+                <div id="ownPanel" role="tabpanel" aria-labelledby="own">
+                  <div class="params">
+                    <label for="ratio" class="ratio"><span id="percent">65</span><em>%</em></label>
+                    <div class="bar">
+                      <progress class="barFill" id="ratioFill" value="65" max="100" aria-hidden="true"></progress>
+                      <input type="range" min="0" max="100" step="1" value="65" id="ratio" aria-label="Bid percentage">
+                    </div>
+                    <div class="quotes">
+                      <div><b id="value">0.065</b> tBNB</div>
+                      <div class="returnline"><span id="refund">0.035</span> <span data-zh="tBNB 退回">tBNB back</span></div>
+                    </div>
+                  </div>
+                  <div class="preset-row">
+                    <div class="preset-group" role="group" aria-label="Quick bid presets">
+                      <button type="button" class="preset-btn" data-preset="25" aria-pressed="false">25%</button>
+                      <button type="button" class="preset-btn" data-preset="50" aria-pressed="false">50%</button>
+                      <button type="button" class="preset-btn" data-preset="75" aria-pressed="false">75%</button>
+                      <button type="button" class="preset-btn" data-preset="100" aria-pressed="false">100%</button>
+                    </div>
+                    <span class="cipher-preview"><span data-zh="本地密文句柄">euint64 handle</span> <code id="cipher-preview-hex">0x...</code></span>
+                  </div>
                 </div>
-                <div class="quotes">
-                  <div><b id="value">0.065</b> tBNB</div>
-                  <div class="returnline"><span id="refund">0.035</span> <span data-zh="tBNB 退回">tBNB back</span></div>
-                </div>
-              </div>
-              <div class="preset-row">
-                <div class="preset-group" role="group" aria-label="Quick bid presets">
-                  <button type="button" class="preset-btn" data-preset="25" aria-pressed="false">25%</button>
-                  <button type="button" class="preset-btn" data-preset="50" aria-pressed="false">50%</button>
-                  <button type="button" class="preset-btn" data-preset="75" aria-pressed="false">75%</button>
-                  <button type="button" class="preset-btn" data-preset="100" aria-pressed="false">100%</button>
-                </div>
-                <span class="cipher-preview"><span data-zh="本地密文句柄">euint64 handle</span> <code id="cipher-preview-hex">0x...</code></span>
-              </div>
-            </div>
 
-            <div id="publicPanel" role="tabpanel" aria-labelledby="observer" hidden>
-              <div class="watcher">
-                <div class="coverPrice"><span>0.1</span> tBNB</div>
-                <div class="sealed">
-                  <div><span data-zh="出价">Bid</span><span>• • • • • •</span></div>
-                  <div><span data-zh="阵营">Faction</span><span>• • • • • •</span></div>
-                  <div><span data-zh="来源 IP">Source IP</span><span>185.47.253.194</span></div>
+                <div id="publicPanel" role="tabpanel" aria-labelledby="observer" hidden>
+                  <div class="watcher">
+                    <div class="coverPrice"><span>0.1</span> tBNB</div>
+                    <div class="sealed">
+                      <div><span data-zh="出价">Bid</span><span>• • • • • •</span></div>
+                      <div><span data-zh="阵营">Faction</span><span>• • • • • •</span></div>
+                      <div><span data-zh="来源 IP">Source IP</span><span>185.47.253.194</span></div>
+                    </div>
+                    <div class="watcher-handle">
+                      <span><span data-zh="链上已存实测句柄：">Live Chain 97 handle:</span> <code>0xa7de2945...0500</code></span>
+                      <span data-zh="MEV / 科学家仅见等额押金">MEV bots see uniform 0.1 tBNB cover only</span>
+                    </div>
+                  </div>
                 </div>
-                <div class="watcher-handle">
-                  <span><span data-zh="链上已存实测句柄：">Live Chain 97 handle:</span> <code>0xa7de2945...0500</code></span>
-                  <span data-zh="MEV / 科学家仅见等额押金">MEV bots see uniform 0.1 tBNB cover only</span>
-                </div>
-              </div>
-            </div>
 
-            <div class="operate">
-              <div id="sides" class="sides" role="group" aria-label="Faction">
-                <button type="button" class="side" id="red" aria-pressed="true"><i></i><span data-zh="红队">Red</span></button>
-                <button type="button" class="side" id="blue" aria-pressed="false"><i></i><span data-zh="蓝队">Blue</span></button>
+                <div class="operate">
+                  <div id="sides" class="sides" role="group" aria-label="Faction">
+                    <button type="button" class="side" id="red" aria-pressed="true"><i></i><span data-zh="红队">Red</span></button>
+                    <button type="button" class="side" id="blue" aria-pressed="false"><i></i><span data-zh="蓝队">Blue</span></button>
+                  </div>
+                  <div class="privateData" id="privateData" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#pad"/></svg><span data-zh="仅押金公开">Deposit only</span>
+                  </div>
+                  <div class="operate-actions">
+                    <button type="button" class="btn" id="deposit-cover-btn">
+                      <span data-zh="存入 0.1 tBNB">Deposit 0.1 tBNB</span>
+                    </button>
+                    <button type="button" class="btn primary" id="reveal">
+                      <span data-zh="揭晓星图">Reveal totals</span>
+                      <svg class="icon" aria-hidden="true"><use href="#down"/></svg>
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div class="privateData" id="privateData" hidden>
-                <svg class="icon" aria-hidden="true"><use href="#pad"/></svg><span data-zh="仅押金公开">Deposit only</span>
-              </div>
-              <div class="operate-actions">
-                <button type="button" class="btn" id="deposit-cover-btn">
-                  <span data-zh="存入 0.1 tBNB">Deposit 0.1 tBNB</span>
-                </button>
-                <button type="button" class="btn primary" id="reveal">
-                  <span data-zh="揭晓星图">Reveal totals</span>
-                  <svg class="icon" aria-hidden="true"><use href="#down"/></svg>
-                </button>
+
+              <div class="cipher-stage">
+                <canvas id="cipher-core-3d" width="440" height="320" aria-label="Interactive 3D cipher core showing fixed 0.1 tBNB outer cover shell and sealed inner bid crystal"></canvas>
               </div>
             </div>
 
@@ -156,6 +165,41 @@
       <div class="footline">
         <span><i class="sq"></i>BSC Testnet · 97 · Block <span id="hero-block">—</span></span>
         <a href="#constellation"><span data-zh="探索星图">Explore the map</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+      </div>
+    </section>
+
+    <section class="chapter parallax-stage" id="arena" aria-labelledby="arenaTitle">
+      <div class="pipeline-head parallax-reveal io-reveal">
+        <div>
+          <div class="eyebrow"><i class="sq"></i><span data-zh="实时交互买卖沙盒 · 迷雾透视窗">Interactive buy/sell sandbox · Fog X-Ray lens</span></div>
+          <h2 id="arenaTitle" data-zh="科学家只见迷雾，你掌控真实深度。">Snipers see fog. You see real depth.</h2>
+        </div>
+      </div>
+      <p class="lead parallax-reveal io-reveal" data-zh="点击下方按钮发射散户暗标、大户鲸鱼单或发射后 2% 税率卖单，左右拖动画面中央的琥珀色迷雾分隔线，实时对比 MEV 科学家视角与本地真实买卖深度和 FogVault 税收流向。">Trigger sealed retail bids, multi-slot whale buys, or post-launch 2% tax sells below, then drag the glowing amber Fog Curtain horizontally to compare what MEV snipers see against true buy/sell depth and live tax streams into the 3D FogVault.</p>
+
+      <div class="arena-controls parallax-reveal io-reveal">
+        <div class="arena-btn-group">
+          <button type="button" class="btn primary" id="arena-btn-retail"><span data-zh="+ 散户暗标买入">+ Sealed Retail Buy</span></button>
+          <button type="button" class="btn" id="arena-btn-whale"><span data-zh="+ 大户鲸鱼 3× 暗标">+ Whale Sealed Buy (3×)</span></button>
+          <button type="button" class="btn" id="arena-btn-sell"><span data-zh="+ 模拟 2% 税率卖出">+ Simulate 2% Tax Sell</span></button>
+          <button type="button" class="btn" id="arena-btn-burst"><span data-zh="⚡ 连发 8 笔混合单">⚡ Burst 8 Mixed Orders</span></button>
+        </div>
+        <label class="arena-lens-bar" for="fogLens">
+          <span data-zh="迷雾透视">Fog Curtain</span>
+          <input type="range" id="fogLens" min="8" max="92" value="48" aria-label="Drag fog curtain between sniper view and private depth">
+          <span id="fogLensPct">48%</span>
+        </label>
+      </div>
+
+      <div class="arena-frame parallax-media io-reveal">
+        <canvas id="arenaCanvas" width="1320" height="540" aria-label="Interactive split-screen privacy trade simulator comparing blind MEV mempool against true buy/sell order depth and 3D FogVault tax inflow"></canvas>
+      </div>
+
+      <div class="arena-hud parallax-reveal io-reveal">
+        <div class="arena-stat"><span data-zh="累计暗标买量">Sealed Buy Volume</span><strong id="arena-buy-vol">1.600 tBNB</strong></div>
+        <div class="arena-stat"><span data-zh="发射后卖单成交">Post-Launch Sell Volume</span><strong id="arena-sell-vol">0.420 tBNB</strong></div>
+        <div class="arena-stat"><span data-zh="2% 税实时注入金库">2% Tax → 3D FogVault</span><strong class="amber" id="arena-tax-vault">0.0404 tBNB</strong></div>
+        <div class="arena-stat"><span data-zh="成功致盲 MEV 抢跑">MEV Front-Runs Blinded</span><strong class="good" id="arena-mev-blocked">16 / 16 (100%)</strong></div>
       </div>
     </section>
 
@@ -243,15 +287,21 @@
               <h3 data-zh="同态密文求和，单笔永不公开">Homomorphic totals without single-bid leaks</h3>
               <p data-zh="每位参与者都在链上存入完全相同的 0.1 tBNB，并提交 euint64 密文比例与阵营。合约在密文域清洗异常值并累加，结算经 KMS 验签仅公开 3 项汇总值。">Every bidder posts an identical 0.1 tBNB cover plus encrypted <code>euint64</code> handles. The engine sanitizes out-of-range inputs homomorphically and KMS releases only three aggregate totals.</p>
               <div class="action-row">
+                <button type="button" class="btn primary" id="fhe-inject-btn"><span data-zh="注入一笔密文出价">Inject encrypted bid</span></button>
                 <a class="btn" href="/judge"><span data-zh="查看实测交易 0x9b18...">Inspect live Zama tx</span><svg class="icon" aria-hidden="true"><use href="#upRight"/></svg></a>
               </div>
             </div>
-            <div class="fhe-matrix" aria-label="Comparison between MEV public view and FHE accumulator">
+            <div class="pipe-3d-stack">
+              <div class="reactor-frame">
+                <canvas class="reactor-canvas" id="fheCube3d" width="640" height="240" aria-label="Interactive 3D homomorphic FHE lattice cube summing encrypted bids"></canvas>
+              </div>
+              <div class="fhe-matrix" aria-label="Comparison between MEV public view and FHE accumulator">
               <div class="fhe-row fhe-row-head"><span>Bidder</span><span>Public / MEV Mempool View</span><span>FHEVM Homomorphic State</span></div>
               <div class="fhe-row"><span>#01 LIVE</span><span>0.1 tBNB · <code>0xa7de...0500</code></span><span><code>encTotal += euint64(bid_1)</code></span></div>
               <div class="fhe-row"><span>#02 SEALED</span><span>0.1 tBNB · <code>0x4c19...8e21</code></span><span><code>encRed += select(isRed, bid_2, 0)</code></span></div>
               <div class="fhe-row"><span>#03 SEALED</span><span>0.1 tBNB · <code>0x9f04...31a7</code></span><span><code>encBlue += select(isBlue, bid_3, 0)</code></span></div>
               <div class="fhe-row fhe-row-sum"><span>KMS OUT</span><span>Individual bids stay sealed forever</span><span>Disclose only (Total, Red, Blue)</span></div>
+              </div>
             </div>
           </div>
 
@@ -261,11 +311,12 @@
               <h3 data-zh="一笔交易成池、烧 LP、入驻 TokenDock">One-tx pool creation, LP burn &amp; TokenDock</h3>
               <p data-zh="结算校验通过后，FogLauncher 单笔调用 Flap Portal 的 launchTaxTokenV2 自动建池、永久销毁 LP，并将预留份额对接至 TokenDockRouter，后续买卖税流入 FogVault。">Once KMS verifies totals, <code>FogLauncher</code> executes Flap's <code>launchTaxTokenV2</code> in one transaction, burns LP, docks reserves via <code>TokenDockRouter</code>, and routes tax fees to <code>FogVault</code>.</p>
               <div class="action-row">
+                <button type="button" class="btn primary" id="flap-fire-btn"><span data-zh="模拟原子一笔成池">Fire atomic launch pulse</span></button>
                 <a class="btn" href="/vault"><span data-zh="打开税收金库控制台">Open FogVault console</span><svg class="icon" aria-hidden="true"><use href="#upRight"/></svg></a>
               </div>
             </div>
-            <div class="visual-frame">
-              <img src="/assets/visual-flap-lifecycle.svg" alt="Three-phase Flap launch and FogVault lifecycle diagram" width="900" height="220">
+            <div class="reactor-frame">
+              <canvas class="reactor-canvas" id="flapReactor3d" width="760" height="300" aria-label="Animated atomic Flap Pool Launch reactor showing pool liquidity, LP burn, and TokenDock reserve split"></canvas>
             </div>
           </div>
 
@@ -279,7 +330,12 @@
                 <a class="btn" href="/vault"><span data-zh="进入扫描测试工具">Open scanner</span></a>
               </div>
             </div>
-            <pre class="log-box" id="home-stealth-out" tabindex="0">Click "Derive stealth address now" to generate a fresh ERC-5564 stealth address, ephemeral public key, and 1-byte view tag locally in your browser.</pre>
+            <div class="pipe-3d-stack">
+              <div class="reactor-frame">
+                <canvas class="reactor-canvas" id="stealthBridge3d" width="720" height="220" aria-label="Animated ERC-5564 stealth identity severance bridge separating funding wallet from payout address"></canvas>
+              </div>
+              <pre class="log-box" id="home-stealth-out" tabindex="0">Click "Derive stealth address now" to generate a fresh ERC-5564 stealth address, ephemeral public key, and 1-byte view tag locally in your browser.</pre>
+            </div>
           </div>
         </div>
       </div>

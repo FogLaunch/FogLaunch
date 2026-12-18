@@ -19,6 +19,7 @@
   <link rel="icon" href="/assets/foglaunch-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/fx-3d.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -64,8 +65,24 @@
       <h1 id="vault-title" data-zh="发射成池，只是第一幕。">The launch is only the first scene.</h1>
       <p class="lead" data-zh="FogLauncher 通过 Flap 的 launchTaxTokenV2 一笔成池后，TokenDockRouter 通过 initializeDistribution 接收预留代币，后续买卖税持续注入 FogVault，并通过 EIP-712 凭证与 ERC-5564 隐身地址领取。全程零 VRF 依赖。">After <code>FogLauncher</code> triggers Flap's single-transaction <code>launchTaxTokenV2</code>, reserved supply enters Flap's <code>TokenDockRouter</code> via <code>initializeDistribution</code>, while ongoing buy and sell tax feeds <code>FogVault</code> under strict balance-delta accounting and fixed claim budgets. Zero VRF dependency.</p>
 
-      <div class="visual-frame parallax-reveal io-reveal">
-        <img src="/assets/visual-flap-lifecycle.svg" alt="Three-phase lifecycle from uniform 0.1 tBNB bidding through one-transaction Flap launch to continuous tax vault payouts" width="900" height="220">
+      <div class="stage-3d-card parallax-reveal io-reveal">
+        <div class="stage-3d-head">
+          <div>
+            <span class="step-num"><i class="sq"></i> INTERACTIVE 3D TAX VAULT CRYSTAL</span>
+            <h3 data-zh="实时模拟 2% 买卖税注入与隐身领奖光束">Simulate 2% Tax Inflow &amp; Stealth Claim Beam</h3>
+          </div>
+          <div class="action-row">
+            <button type="button" class="btn primary" id="vault3d-tax-btn"><span data-zh="+ 模拟 2% 税收注入">+ Simulate 2% Tax Inflow</span></button>
+            <button type="button" class="btn" id="vault3d-claim-btn"><span data-zh="⚡ 发射隐身领奖光束">⚡ Fire Stealth Claim</span></button>
+          </div>
+        </div>
+        <div class="stage-3d-frame">
+          <canvas id="vault3d" width="1100" height="360" aria-label="Interactive 3D FogVault crystal visualizing balance-delta tax inflow and ERC-5564 stealth payout beams"></canvas>
+        </div>
+        <div class="stage-3d-metrics">
+          <div class="arena-stat"><span data-zh="模拟金库实时余额">Simulated Vault Balance</span><strong class="amber" id="vault3d-bal">0.0300 tBNB</strong></div>
+          <div class="arena-stat"><span data-zh="模拟已隐身发放">Simulated Stealth Claimed</span><strong class="good" id="vault3d-claimed">0.0200 tBNB</strong></div>
+        </div>
       </div>
     </section>
 

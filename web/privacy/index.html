@@ -19,6 +19,7 @@
   <link rel="icon" href="/assets/foglaunch-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/fx-3d.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -65,8 +66,17 @@
       <h1 id="privacy-title" data-zh="每一层都诚实写清它隐藏了什么。">Every layer tells the truth about what it hides.</h1>
       <p class="lead" data-zh="FogLaunch 不夸大隐私承诺。每一层只隔离自己的威胁面，并公开链上或本地可复核的证据，标明什么保持保密、什么在结算时披露、什么元数据依然公开。">FogLaunch never overclaims privacy. Each layer isolates a distinct threat surface and publishes verifiable proof of what stays private, what discloses on settlement, and what metadata remains public on BSC Testnet 97.</p>
 
-      <div class="visual-frame parallax-reveal io-reveal">
-        <img src="/assets/visual-architecture.svg" alt="End-to-end architecture connecting Web Cockpit, Nym Mixnet, Zama FHEVM 97, FogLauncher, Flap Portal 97, FogVault, and ERC-5564" width="1100" height="300">
+      <div class="stage-3d-card parallax-reveal io-reveal">
+        <div class="stage-3d-head">
+          <div>
+            <span class="step-num"><i class="sq"></i> INTERACTIVE 3D THREAT SHIELDS</span>
+            <h3 data-zh="三层同心 3D 隐私护盾（支持拖拽与爆炸视图）">Concentric 3D Privacy Shields (Drag &amp; Explode)</h3>
+          </div>
+          <button type="button" class="btn" id="privacy3d-explode-btn"><span data-zh="展开 / 合拢 3D 护盾">Explode / Assemble 3D Layers</span></button>
+        </div>
+        <div class="stage-3d-frame">
+          <canvas id="privacy3d" width="1100" height="360" aria-label="Interactive 3D concentric privacy shields for Nym Mixnet, Zama FHEVM, and ERC-5564 stealth"></canvas>
+        </div>
       </div>
     </section>
 

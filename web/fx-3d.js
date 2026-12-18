@@ -1,0 +1,1176 @@
+/**
+ * FogLaunch Real-Time 3D & Interactive Privacy Physics Engine
+ * Zero external CDN dependencies · Strict CSP compliant (zero inline styles)
+ * Respects prefers-reduced-motion · 60fps pointer-reactive 3D canvases
+ */
+(() => {
+  'use strict';
+
+  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const COLORS = {
+    bg: '#0e0b0c',
+    panel: '#151012',
+    amber: '#f1a362',
+    amberSoft: 'rgba(241, 163, 98, 0.35)',
+    blush: '#f3cbca',
+    red: '#fa8177',
+    blue: '#92b7f2',
+    mint: '#7ce0b2',
+    muted: 'rgba(243, 203, 202, 0.45)',
+    grid: 'rgba(243, 203, 202, 0.08)',
+  };
+
+  // --- Shared 3D Math Helpers ---
+  function rotate3D(p, rx, ry, rz = 0) {
+    let [x, y, z] = p;
+    // Rotate Y
+    const cy = Math.cos(ry), sy = Math.sin(ry);
+    let nx = x * cy + z * sy;
+    let nz = -x * sy + z * cy;
+    x = nx; z = nz;
+    // Rotate X
+    const cx = Math.cos(rx), sx = Math.sin(rx);
+    let ny = y * cx - z * sx;
+    nz = y * sx + z * cx;
+    y = ny; z = nz;
+    // Rotate Z
+    if (rz) {
+      const cz = Math.cos(rz), sz = Math.sin(rz);
+      nx = x * cz - y * sz;
+      ny = x * sz + y * cz;
+      x = nx; y = ny;
+    }
+    return [x, y, z];
+  }
+
+  function project3D(p, cx, cy, fov, dist) {
+    const scale = fov / (dist + p[2]);
+    return { x: cx + p[0] * scale, y: cy + p[1] * scale, z: p[2], s: scale };
+  }
+
+  // Generate unit icosahedron vertices & edges
+  function makeIcosahedron() {
+    const t = (1 + Math.sqrt(5)) / 2;
+    const raw = [
+      [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0],
+      [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t],
+      [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1],
+    ].map(([x, y, z]) => {
+      const l = Math.hypot(x, y, z);
+      return [x / l, y / l, z / l];
+    });
+    const faces = [
+      [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+      [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+      [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+      [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1],
+    ];
+    const edgeSet = new Set();
+    const edges = [];
+    for (const [a, b, c] of faces) {
+      for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+        const key = u < v ? `${u}-${v}` : `${v}-${u}`;
+        if (!edgeSet.has(key)) {
+          edgeSet.add(key);
+          edges.push([u, v]);
+        }
+      }
+    }
+    return { verts: raw, faces, edges };
+  }
+
+  function makeOctahedron() {
+    const verts = [[1, 0, 0], [-1, 0, 0], [0, 1.35, 0], [0, -1.35, 0], [0, 0, 1], [0, 0, -1]];
+    const faces = [
+      [2, 0, 4], [2, 4, 1], [2, 1, 5], [2, 5, 0],
+      [3, 4, 0], [3, 1, 4], [3, 5, 1], [3, 0, 5],
+    ];
+    const edges = [
+      [2, 0], [2, 1], [2, 4], [2, 5],
+      [3, 0], [3, 1], [3, 4], [3, 5],
+      [0, 4], [4, 1], [1, 5], [5, 0],
+    ];
+    return { verts, faces, edges };
+  }
+
+  function makeCube() {
+    const verts = [];
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) verts.push([x, y, z]);
+    const edges = [
+      [0, 1], [2, 3], [4, 5], [6, 7],
+      [0, 2], [1, 3], [4, 6], [5, 7],
+      [0, 4], [1, 5], [2, 6], [3, 7],
+    ];
+    return { verts, edges };
+  }
+
+  function bindDragOrbit(canvas, state) {
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+    const onDown = (e) => {
+      dragging = true;
+      const pt = e.touches ? e.touches[0] : e;
+      lastX = pt.clientX;
+      lastY = pt.clientY;
+    };
+    const onMove = (e) => {
+      const pt = e.touches ? e.touches[0] : e;
+      if (dragging) {
+        const dx = pt.clientX - lastX;
+        const dy = pt.clientY - lastY;
+        state.velY = dx * 0.008;
+        state.velX = dy * 0.008;
+        state.ry += state.velY;
+        state.rx = Math.max(-1.2, Math.min(1.2, state.rx + state.velX));
+        lastX = pt.clientX;
+        lastY = pt.clientY;
+      } else if (!e.touches) {
+        const rect = canvas.getBoundingClientRect();
+        state.hoverX = ((pt.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+        state.hoverY = ((pt.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+      }
+    };
+    const onUp = () => { dragging = false; };
+    canvas.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
+  }
+
+  // =========================================================================
+  // 1. HERO 3D VOLUMETRIC CIPHER CORE (#cipher-core-3d)
+  // =========================================================================
+  function initHeroCipherCore() {
+    const canvas = document.getElementById('cipher-core-3d');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const ico = makeIcosahedron();
+    const oct = makeOctahedron();
+
+    const state = {
+      rx: 0.32,
+      ry: 0.6,
+      velX: 0,
+      velY: 0,
+      hoverX: 0,
+      hoverY: 0,
+      ratio: 65,
+      targetRatio: 65,
+      faction: 'red', // 'red' | 'blue'
+      observer: false,
+      fogBlend: 0,
+      pulses: [],
+      shards: Array.from({ length: 46 }, (_, i) => ({
+        theta: (i / 46) * Math.PI * 2,
+        phi: Math.acos(1 - 2 * ((i + 0.5) / 46)),
+        r: 1.32 + (i % 5) * 0.14,
+        speed: 0.25 + (i % 7) * 0.07,
+        size: 1.4 + (i % 3) * 0.9,
+      })),
+    };
+
+    bindDragOrbit(canvas, state);
+
+    function triggerPulse(color) {
+      state.pulses.push({ r: 18, maxR: 155, alpha: 0.95, color });
+    }
+
+    // Wire live DOM inputs
+    const ratioEl = document.getElementById('ratio');
+    const redBtn = document.getElementById('red');
+    const blueBtn = document.getElementById('blue');
+    const ownTab = document.getElementById('own');
+    const obsTab = document.getElementById('observer');
+    const depositBtn = document.getElementById('deposit-cover-btn');
+
+    const syncFromDom = (pulse = false) => {
+      if (ratioEl) state.targetRatio = Number(ratioEl.value || 65);
+      if (blueBtn && blueBtn.getAttribute('aria-pressed') === 'true') state.faction = 'blue';
+      else state.faction = 'red';
+      state.observer = obsTab ? obsTab.getAttribute('aria-selected') === 'true' : false;
+      if (pulse) {
+        triggerPulse(state.observer ? COLORS.amber : (state.faction === 'blue' ? COLORS.blue : COLORS.red));
+      }
+    };
+
+    if (ratioEl) ratioEl.addEventListener('input', () => syncFromDom(false));
+    document.querySelectorAll('.preset-btn').forEach((b) =>
+      b.addEventListener('click', () => setTimeout(() => syncFromDom(true), 10)),
+    );
+    if (redBtn) redBtn.addEventListener('click', () => setTimeout(() => syncFromDom(true), 10));
+    if (blueBtn) blueBtn.addEventListener('click', () => setTimeout(() => syncFromDom(true), 10));
+    if (ownTab) ownTab.addEventListener('click', () => setTimeout(() => syncFromDom(true), 10));
+    if (obsTab) obsTab.addEventListener('click', () => setTimeout(() => syncFromDom(true), 10));
+    if (depositBtn) depositBtn.addEventListener('click', () => {
+      triggerPulse(COLORS.amber);
+      triggerPulse(state.faction === 'blue' ? COLORS.blue : COLORS.red);
+    });
+
+    syncFromDom(false);
+
+    let t = 0;
+    function frame() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      ctx.clearRect(0, 0, w, h);
+
+      if (!REDUCED_MOTION) {
+        t += 0.014;
+        state.ry += 0.0055 + state.velY;
+        state.rx += state.velX;
+        state.velX *= 0.92;
+        state.velY *= 0.92;
+      }
+      state.ratio += (state.targetRatio - state.ratio) * 0.12;
+      const targetFog = state.observer ? 1 : 0;
+      state.fogBlend += (targetFog - state.fogBlend) * 0.1;
+
+      const coreHex = state.faction === 'blue' ? COLORS.blue : COLORS.red;
+      const coreRgb = state.faction === 'blue' ? '146,183,242' : '250,129,119';
+      const coverScale = 108;
+      const innerScale = 24 + (state.ratio / 100) * 66;
+      const rx = state.rx + state.hoverY * 0.22;
+      const ry = state.ry + state.hoverX * 0.25;
+
+      // Volumetric core ambient aura
+      const auraR = 138;
+      const aura = ctx.createRadialGradient(cx, cy, 8, cx, cy, auraR);
+      if (state.fogBlend > 0.5) {
+        aura.addColorStop(0, 'rgba(241, 163, 98, 0.24)');
+        aura.addColorStop(0.55, 'rgba(243, 203, 202, 0.07)');
+        aura.addColorStop(1, 'rgba(14, 11, 12, 0)');
+      } else {
+        aura.addColorStop(0, `rgba(${coreRgb}, ${0.22 + (state.ratio / 100) * 0.24})`);
+        aura.addColorStop(0.55, 'rgba(241, 163, 98, 0.08)');
+        aura.addColorStop(1, 'rgba(14, 11, 12, 0)');
+      }
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, w, h);
+
+      // Orbiting 3D Gyroscopic FHE Rings
+      for (let ring = 0; ring < 2; ring++) {
+        ctx.beginPath();
+        const rRad = ring === 0 ? 132 : 146;
+        for (let i = 0; i <= 64; i++) {
+          const a = (i / 64) * Math.PI * 2;
+          const pt = ring === 0
+            ? [Math.cos(a) * rRad, Math.sin(a) * rRad * 0.28, Math.sin(a) * rRad]
+            : [Math.cos(a) * rRad * 0.35, Math.sin(a) * rRad, Math.cos(a) * rRad];
+          const rot = rotate3D(pt, rx + ring * 0.6 + t * 0.2, ry - t * 0.35 * (ring ? -1 : 1));
+          const p2 = project3D(rot, cx, cy, 520, 420);
+          if (i === 0) ctx.moveTo(p2.x, p2.y);
+          else ctx.lineTo(p2.x, p2.y);
+        }
+        ctx.strokeStyle = ring === 0 ? 'rgba(241, 163, 98, 0.28)' : 'rgba(243, 203, 202, 0.16)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+
+      // Inner Glowing Bid Crystal (Octahedron scaled by bid ratio; hidden under fog in observer mode!)
+      const innerAlpha = Math.max(0.06, 1 - state.fogBlend * 0.92);
+      const octProj = oct.verts.map((v) => {
+        const scaled = [v[0] * innerScale, v[1] * innerScale, v[2] * innerScale];
+        return project3D(rotate3D(scaled, rx * 1.4 - t * 0.5, ry * 1.4 + t * 0.7), cx, cy, 520, 420);
+      });
+      // Depth-sorted shaded faces
+      const sortedFaces = oct.faces
+        .map((f) => ({ f, z: (octProj[f[0]].z + octProj[f[1]].z + octProj[f[2]].z) / 3 }))
+        .sort((a, b) => b.z - a.z);
+      for (const { f, z } of sortedFaces) {
+        const shade = Math.max(0.12, Math.min(0.7, (120 - z) / 240));
+        ctx.beginPath();
+        ctx.moveTo(octProj[f[0]].x, octProj[f[0]].y);
+        ctx.lineTo(octProj[f[1]].x, octProj[f[1]].y);
+        ctx.lineTo(octProj[f[2]].x, octProj[f[2]].y);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${coreRgb}, ${(shade * 0.55 * innerAlpha).toFixed(3)})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${coreRgb}, ${(0.85 * innerAlpha).toFixed(3)})`;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+      }
+
+      // Outer Rigid 0.1 tBNB Cover Shell (Geodesic Icosahedron — NEVER changes size!)
+      const icoProj = ico.verts.map((v) => {
+        const scaled = [v[0] * coverScale, v[1] * coverScale, v[2] * coverScale];
+        return project3D(rotate3D(scaled, rx, ry), cx, cy, 520, 420);
+      });
+      // Subtle frosted faces when Observer Fog Shroud is active
+      if (state.fogBlend > 0.04) {
+        const icoFaces = ico.faces
+          .map((f) => ({ f, z: (icoProj[f[0]].z + icoProj[f[1]].z + icoProj[f[2]].z) / 3 }))
+          .sort((a, b) => b.z - a.z);
+        for (const { f, z } of icoFaces) {
+          const depth = Math.max(0.08, Math.min(0.42, (130 - z) / 260));
+          ctx.beginPath();
+          ctx.moveTo(icoProj[f[0]].x, icoProj[f[0]].y);
+          ctx.lineTo(icoProj[f[1]].x, icoProj[f[1]].y);
+          ctx.lineTo(icoProj[f[2]].x, icoProj[f[2]].y);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(22, 17, 19, ${(depth * 2.1 * state.fogBlend).toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+      for (const [u, v] of ico.edges) {
+        const p1 = icoProj[u], p2 = icoProj[v];
+        const avgZ = (p1.z + p2.z) * 0.5;
+        const alpha = Math.max(0.14, Math.min(0.85, (140 - avgZ) / 240));
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = state.fogBlend > 0.5
+          ? `rgba(241, 163, 98, ${(alpha * 0.9).toFixed(3)})`
+          : `rgba(243, 203, 202, ${(alpha * 0.55).toFixed(3)})`;
+        ctx.lineWidth = avgZ < 0 ? 1.5 : 0.85;
+        ctx.stroke();
+      }
+      // Vertex pins
+      for (const p of icoProj) {
+        const a = Math.max(0.2, Math.min(0.95, (140 - p.z) / 220));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.z < 0 ? 2.4 : 1.4, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(241, 163, 98, ${a.toFixed(3)})`;
+        ctx.fill();
+      }
+
+      // Orbiting Ciphertext Shards
+      for (const s of state.shards) {
+        const a = s.theta + t * s.speed;
+        const rad = coverScale * (state.fogBlend > 0.5 ? 0.92 + (s.r - 1.32) * 0.4 : s.r);
+        const pt = [
+          Math.sin(s.phi) * Math.cos(a) * rad,
+          Math.cos(s.phi) * rad,
+          Math.sin(s.phi) * Math.sin(a) * rad,
+        ];
+        const p2 = project3D(rotate3D(pt, rx * 0.7, ry * 0.7), cx, cy, 520, 420);
+        const alpha = Math.max(0.12, Math.min(0.85, (160 - p2.z) / 280));
+        ctx.beginPath();
+        ctx.arc(p2.x, p2.y, s.size * p2.s * 0.8, 0, Math.PI * 2);
+        ctx.fillStyle = state.fogBlend > 0.5
+          ? `rgba(241, 163, 98, ${(alpha * 0.8).toFixed(3)})`
+          : `rgba(${coreRgb}, ${(alpha * 0.75).toFixed(3)})`;
+        ctx.fill();
+      }
+
+      // Shockwave Pulses
+      for (let i = state.pulses.length - 1; i >= 0; i--) {
+        const p = state.pulses[i];
+        p.r += 4.2;
+        p.alpha *= 0.93;
+        ctx.beginPath();
+        ctx.arc(cx, cy, p.r, 0, Math.PI * 2);
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = p.alpha;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        if (p.alpha < 0.03 || p.r > p.maxR) state.pulses.splice(i, 1);
+      }
+
+      // Crisp HUD Overlay inside 3D Viewport
+      ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(243, 203, 202, 0.65)';
+      ctx.textAlign = 'left';
+      ctx.fillText('OUTER SHELL · 0.100 tBNB FIXED', 14, 22);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = state.fogBlend > 0.5 ? COLORS.amber : coreHex;
+      ctx.fillText(
+        state.fogBlend > 0.5
+          ? 'FOG SHROUD · SEALED'
+          : `INNER CORE · ${Math.round(state.ratio)}% ${state.faction.toUpperCase()}`,
+        w - 14,
+        22,
+      );
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(243, 203, 202, 0.48)';
+      ctx.fillText(
+        state.fogBlend > 0.5
+          ? 'MEV SEES IDENTICAL 0.1 tBNB SHELL'
+          : 'DRAG TO ORBIT 3D CIPHER CORE',
+        cx,
+        h - 12,
+      );
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // =========================================================================
+  // 2. INTERACTIVE BUY/SELL & MEV FOG ARENA (#arenaCanvas)
+  // =========================================================================
+  function initPrivacyTradeArena() {
+    const canvas = document.getElementById('arenaCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const lensSlider = document.getElementById('fogLens');
+    const lensPct = document.getElementById('fogLensPct');
+    const statBuy = document.getElementById('arena-buy-vol');
+    const statSell = document.getElementById('arena-sell-vol');
+    const statTax = document.getElementById('arena-tax-vault');
+    const statBlocked = document.getElementById('arena-mev-blocked');
+
+    const arena = {
+      lens: 0.48,
+      draggingLens: false,
+      totalBuy: 1.60, // starts matching our real Round-2 BSC 97 closed loop!
+      totalSell: 0.42,
+      vaultTax: 0.0404,
+      mevBlocked: 16,
+      redVol: 0.96,
+      blueVol: 0.64,
+      radarAngle: 0,
+      orders: [],
+      taxSparks: [],
+      pricePoints: Array.from({ length: 40 }, (_, i) => 0.45 + Math.sin(i * 0.25) * 0.06 + i * 0.004),
+      vaultAngle: 0,
+    };
+
+    const seedOrders = [
+      { kind: 'buy', faction: 'red', realAmt: 0.080, cover: 0.100, label: 'WHALE BID', hash: '0xc429...c642' },
+      { kind: 'buy', faction: 'blue', realAmt: 0.055, cover: 0.100, label: 'SEALED BID', hash: '0x8349...c93c' },
+      { kind: 'buy', faction: 'red', realAmt: 0.095, cover: 0.100, label: 'WHALE BID', hash: '0xa7de...0500' },
+      { kind: 'sell', faction: 'tax', realAmt: 0.120, cover: 0.120, label: '2% TAX SELL', hash: '0x6395...7127' },
+      { kind: 'buy', faction: 'blue', realAmt: 0.032, cover: 0.100, label: 'RETAIL BID', hash: '0x4c19...8e21' },
+      { kind: 'buy', faction: 'red', realAmt: 0.074, cover: 0.100, label: 'SEALED BID', hash: '0x9f04...31a7' },
+    ];
+    seedOrders.forEach((o, i) => arena.orders.push({ ...o, age: 1, flash: 0, idx: i }));
+
+    function randomHash() {
+      const chars = '0123456789abcdef';
+      let a = '0x', b = '';
+      for (let i = 0; i < 4; i++) {
+        a += chars[Math.floor(Math.random() * 16)];
+        b += chars[Math.floor(Math.random() * 16)];
+      }
+      return `${a}...${b}`;
+    }
+
+    function updateHud() {
+      if (statBuy) statBuy.textContent = `${arena.totalBuy.toFixed(3)} tBNB`;
+      if (statSell) statSell.textContent = `${arena.totalSell.toFixed(3)} tBNB`;
+      if (statTax) statTax.textContent = `${arena.vaultTax.toFixed(4)} tBNB`;
+      if (statBlocked) statBlocked.textContent = `${arena.mevBlocked} / ${arena.mevBlocked} (100%)`;
+    }
+    updateHud();
+
+    function spawnOrder(type) {
+      let order;
+      if (type === 'retail') {
+        const faction = Math.random() > 0.45 ? 'red' : 'blue';
+        const realAmt = +(0.018 + Math.random() * 0.035).toFixed(3);
+        order = { kind: 'buy', faction, realAmt, cover: 0.100, label: 'SEALED RETAIL', hash: randomHash(), age: 0, flash: 1 };
+        arena.totalBuy += realAmt;
+        if (faction === 'red') arena.redVol += realAmt; else arena.blueVol += realAmt;
+        arena.mevBlocked += 1;
+        arena.pricePoints.push(Math.min(0.88, arena.pricePoints[arena.pricePoints.length - 1] + 0.015));
+      } else if (type === 'whale') {
+        const faction = Math.random() > 0.4 ? 'red' : 'blue';
+        const realAmt = +(0.082 + Math.random() * 0.018).toFixed(3);
+        order = { kind: 'buy', faction, realAmt, cover: 0.100, label: 'WHALE · SEALED', hash: randomHash(), age: 0, flash: 1 };
+        arena.totalBuy += realAmt;
+        if (faction === 'red') arena.redVol += realAmt; else arena.blueVol += realAmt;
+        arena.mevBlocked += 1;
+        arena.pricePoints.push(Math.min(0.92, arena.pricePoints[arena.pricePoints.length - 1] + 0.038));
+      } else {
+        const realAmt = +(0.09 + Math.random() * 0.16).toFixed(3);
+        const tax = +(realAmt * 0.02).toFixed(4);
+        order = { kind: 'sell', faction: 'tax', realAmt, cover: realAmt, tax, label: '2% TAX SELL', hash: randomHash(), age: 0, flash: 1 };
+        arena.totalSell += realAmt;
+        arena.vaultTax += tax;
+        arena.pricePoints.push(Math.max(0.22, arena.pricePoints[arena.pricePoints.length - 1] - 0.028));
+        // Launch glowing 2% tax sparks flying into the 3D FogVault prism!
+        for (let k = 0; k < 10; k++) {
+          arena.taxSparks.push({
+            p: 0,
+            speed: 0.016 + Math.random() * 0.012,
+            jitterY: (Math.random() - 0.5) * 70,
+            size: 2.2 + Math.random() * 2.2,
+          });
+        }
+      }
+      if (arena.pricePoints.length > 48) arena.pricePoints.shift();
+      arena.orders.unshift(order);
+      if (arena.orders.length > 7) arena.orders.pop();
+      updateHud();
+    }
+
+    document.getElementById('arena-btn-retail')?.addEventListener('click', () => spawnOrder('retail'));
+    document.getElementById('arena-btn-whale')?.addEventListener('click', () => {
+      spawnOrder('whale');
+      setTimeout(() => spawnOrder('whale'), 140);
+      setTimeout(() => spawnOrder('whale'), 280);
+    });
+    document.getElementById('arena-btn-sell')?.addEventListener('click', () => spawnOrder('sell'));
+    document.getElementById('arena-btn-burst')?.addEventListener('click', () => {
+      const seq = ['retail', 'whale', 'sell', 'retail', 'whale', 'retail', 'sell', 'whale'];
+      seq.forEach((kind, idx) => setTimeout(() => spawnOrder(kind), idx * 140));
+    });
+
+    if (lensSlider) {
+      lensSlider.addEventListener('input', () => {
+        arena.lens = Number(lensSlider.value) / 100;
+        if (lensPct) lensPct.textContent = `${Math.round(arena.lens * 100)}%`;
+      });
+    }
+
+    // Direct drag on canvas moves the X-ray Fog Curtain!
+    const updateLensFromPointer = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      const ratio = Math.max(0.08, Math.min(0.92, (pt.clientX - rect.left) / Math.max(1, rect.width)));
+      arena.lens = ratio;
+      if (lensSlider) lensSlider.value = String(Math.round(ratio * 100));
+      if (lensPct) lensPct.textContent = `${Math.round(ratio * 100)}%`;
+    };
+    canvas.addEventListener('pointerdown', (e) => { arena.draggingLens = true; updateLensFromPointer(e); });
+    window.addEventListener('pointermove', (e) => { if (arena.draggingLens) updateLensFromPointer(e); }, { passive: true });
+    window.addEventListener('pointerup', () => { arena.draggingLens = false; }, { passive: true });
+
+    const oct = makeOctahedron();
+
+    function drawPublicSide(w, h) {
+      // Background subtle dark grid
+      ctx.fillStyle = '#0e0b0c';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      for (let x = 40; x < w; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 40; y < h; y += 56) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // Header tag
+      ctx.font = '600 13px "Geist Mono", ui-monospace, monospace';
+      ctx.fillStyle = COLORS.amber;
+      ctx.textAlign = 'left';
+      ctx.fillText('PUBLIC MEMPOOL · WHAT MEV SNIPERS SEE', 28, 36);
+      ctx.fillStyle = 'rgba(243,203,202,0.52)';
+      ctx.font = '500 12px "Geist Mono", ui-monospace, monospace';
+      ctx.fillText('UNIFORM 0.100 tBNB COVER · ZERO BID LEAKAGE', 28, 56);
+
+      // Animated Blind MEV Radar (top-left area)
+      const rx = 140, ry = 165, rr = 72;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(241,163,98,0.22)';
+      ctx.lineWidth = 1.2;
+      for (const r of [24, 48, 72]) {
+        ctx.beginPath(); ctx.arc(rx, ry, r, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(rx - rr, ry); ctx.lineTo(rx + rr, ry);
+      ctx.moveTo(rx, ry - rr); ctx.lineTo(rx, ry + rr);
+      ctx.stroke();
+      // Sweep wedge
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.arc(rx, ry, rr, arena.radarAngle - 0.55, arena.radarAngle);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(241, 163, 98, 0.18)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx + Math.cos(arena.radarAngle) * rr, ry + Math.sin(arena.radarAngle) * rr);
+      ctx.strokeStyle = COLORS.amber;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = COLORS.amber;
+      ctx.textAlign = 'center';
+      ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
+      ctx.fillText('MEV RADAR · BLIND', rx, ry + rr + 22);
+      ctx.restore();
+
+      // Identical Redacted Cover Orderbook Bars
+      const listX = 260, listY = 92, rowH = 58, rowW = w - 300;
+      arena.orders.forEach((o, i) => {
+        const y = listY + i * rowH;
+        const barW = o.kind === 'sell' ? rowW * 0.42 : rowW * 0.55; // ALL BUYS LOOK 100% IDENTICAL WIDTH!
+        ctx.fillStyle = `rgba(241, 163, 98, ${(0.08 + o.flash * 0.18).toFixed(3)})`;
+        ctx.fillRect(listX, y, barW, 42);
+        ctx.strokeStyle = o.flash > 0.1 ? COLORS.amber : 'rgba(243,203,202,0.16)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(listX, y, rowW, 42);
+
+        ctx.font = '600 12px "Geist Mono", ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = COLORS.blush;
+        ctx.fillText(o.kind === 'sell' ? `POST-LAUNCH SELL · ${o.hash}` : `COVER 0.100 tBNB · ${o.hash}`, listX + 14, y + 18);
+        ctx.fillStyle = 'rgba(243,203,202,0.52)';
+        ctx.font = '500 11px "Geist Mono", ui-monospace, monospace';
+        ctx.fillText(o.kind === 'sell' ? '2% TAX → FOGVAULT (PUBLIC POOL)' : 'BID: •••••• · FACTION: •••••• · IP: NYM 185.47.253.194', listX + 14, y + 34);
+      });
+    }
+
+    function drawPrivateSide(w, h) {
+      // Rich dark velvet canvas with radial energy
+      const bg = ctx.createRadialGradient(w * 0.72, h * 0.35, 20, w * 0.72, h * 0.5, w * 0.65);
+      bg.addColorStop(0, '#1e1416');
+      bg.addColorStop(1, '#0e0b0c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.font = '600 13px "Geist Mono", ui-monospace, monospace';
+      ctx.fillStyle = COLORS.mint;
+      ctx.textAlign = 'right';
+      ctx.fillText('LOCAL ENCRYPTED TRUTH · TRUE BUY/SELL DEPTH & 2% TAX STREAM', w - 28, 36);
+      ctx.fillStyle = 'rgba(243,203,202,0.58)';
+      ctx.font = '500 12px "Geist Mono", ui-monospace, monospace';
+      ctx.fillText('VISIBLE ONLY TO YOUR SIGNER BEFORE KMS AGGREGATE REVEAL', w - 28, 56);
+
+      // True Variable-Size Buy/Sell Depth Bars
+      const listX = 260, listY = 92, rowH = 58, rowW = w - 530;
+      arena.orders.forEach((o, i) => {
+        const y = listY + i * rowH;
+        const norm = Math.min(1, o.realAmt / 0.16);
+        const barW = Math.max(48, rowW * norm);
+        const col = o.kind === 'sell' ? COLORS.amber : (o.faction === 'red' ? COLORS.red : COLORS.blue);
+        const rgb = o.kind === 'sell' ? '241,163,98' : (o.faction === 'red' ? '250,129,119' : '146,183,242');
+
+        const grad = ctx.createLinearGradient(listX, y, listX + barW, y);
+        grad.addColorStop(0, `rgba(${rgb}, ${(0.42 + o.flash * 0.35).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${rgb}, 0.08)`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(listX, y, barW, 42);
+        ctx.fillStyle = col;
+        ctx.fillRect(listX, y, 4, 42);
+        ctx.strokeStyle = `rgba(${rgb}, 0.35)`;
+        ctx.strokeRect(listX, y, rowW, 42);
+
+        ctx.font = '600 12px "Geist Mono", ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff4f2';
+        ctx.fillText(`${o.label} · ${o.realAmt.toFixed(3)} tBNB`, listX + 14, y + 18);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fff4f2';
+        ctx.fillText(
+          o.kind === 'sell'
+            ? `SELL ${o.realAmt.toFixed(3)} tBNB · +${(o.realAmt * 0.02).toFixed(4)} TAX`
+            : `${o.realAmt.toFixed(3)} tBNB · ${o.faction.toUpperCase()} (${Math.round(o.realAmt * 1000)}%)`,
+          listX + rowW - 14,
+          y + 18,
+        );
+        ctx.textAlign = 'left';
+        ctx.fillStyle = col;
+        ctx.font = '500 11px "Geist Mono", ui-monospace, monospace';
+        ctx.fillText(
+          o.kind === 'sell'
+            ? `2% TAX STREAMED: +${(o.realAmt * 0.02).toFixed(4)} tBNB → FOGVAULT`
+            : `TRUE RATIO: ${Math.round(o.realAmt * 1000)}% · FACTION: ${o.faction.toUpperCase()} · REFUND: ${(0.1 - o.realAmt).toFixed(3)} tBNB`,
+          listX + 14,
+          y + 34,
+        );
+        ctx.textAlign = 'right';
+        ctx.fillStyle = col;
+        ctx.fillText(
+          o.kind === 'sell' ? 'ROUTED → 3D FOGVAULT' : `COVER REFUND ${(0.1 - o.realAmt).toFixed(3)} tBNB`,
+          listX + rowW - 14,
+          y + 34,
+        );
+      });
+
+      // Right-Side Live 3D Mini FogVault Prism + Price Pulse Curve
+      const vx = w - 138, vy = 210;
+      const vGlow = ctx.createRadialGradient(vx, vy, 10, vx, vy, 98);
+      vGlow.addColorStop(0, 'rgba(241, 163, 98, 0.32)');
+      vGlow.addColorStop(1, 'rgba(14, 11, 12, 0)');
+      ctx.fillStyle = vGlow;
+      ctx.fillRect(vx - 110, vy - 110, 220, 220);
+
+      const octP = oct.verts.map((v) =>
+        project3D(rotate3D([v[0] * 48, v[1] * 48, v[2] * 48], 0.35, arena.vaultAngle), vx, vy, 400, 320),
+      );
+      for (const [u, v] of oct.edges) {
+        ctx.beginPath();
+        ctx.moveTo(octP[u].x, octP[u].y);
+        ctx.lineTo(octP[v].x, octP[v].y);
+        ctx.strokeStyle = COLORS.amber;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.textAlign = 'center';
+      ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
+      ctx.fillStyle = COLORS.amber;
+      ctx.fillText('3D FOGVAULT', vx, vy + 82);
+      ctx.fillStyle = '#fff4f2';
+      ctx.fillText(`${arena.vaultTax.toFixed(4)} tBNB`, vx, vy + 98);
+
+      // Live Red vs Blue Faction Tug-of-War Energy Bar
+      const barY = h - 54, barX = 260, barTotalW = w - 530;
+      const totalF = Math.max(0.01, arena.redVol + arena.blueVol);
+      const redShare = arena.redVol / totalF;
+      ctx.fillStyle = 'rgba(250,129,119,0.75)';
+      ctx.fillRect(barX, barY, barTotalW * redShare, 14);
+      ctx.fillStyle = 'rgba(146,183,242,0.75)';
+      ctx.fillRect(barX + barTotalW * redShare, barY, barTotalW * (1 - redShare), 14);
+      ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = COLORS.red;
+      ctx.fillText(`RED FACTION ${(redShare * 100).toFixed(1)}% (${arena.redVol.toFixed(2)} tBNB)`, barX, barY - 8);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = COLORS.blue;
+      ctx.fillText(`BLUE FACTION ${((1 - redShare) * 100).toFixed(1)}% (${arena.blueVol.toFixed(2)} tBNB)`, barX + barTotalW, barY - 8);
+
+      // Animated Mini Price Impact Sparkline (bottom-right)
+      const px = w - 235, py = 365, pw = 195, ph = 85;
+      ctx.strokeStyle = 'rgba(243,203,202,0.16)';
+      ctx.strokeRect(px, py, pw, ph);
+      ctx.beginPath();
+      arena.pricePoints.forEach((val, idx) => {
+        const x = px + (idx / Math.max(1, arena.pricePoints.length - 1)) * pw;
+        const y = py + ph - val * ph;
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = COLORS.mint;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '600 10px "Geist Mono", ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(243,203,202,0.62)';
+      ctx.textAlign = 'left';
+      ctx.fillText('POOL MOMENTUM (FLAP V2)', px, py - 8);
+
+      // Flying 2% Tax Sparks heading into 3D FogVault
+      for (let i = arena.taxSparks.length - 1; i >= 0; i--) {
+        const s = arena.taxSparks[i];
+        s.p += s.speed;
+        const sx = listX + rowW * 0.5;
+        const sy = listY + 40 + s.jitterY;
+        const cx1 = (sx + vx) * 0.5;
+        const cy1 = Math.min(sy, vy) - 85;
+        const inv = 1 - s.p;
+        const x = inv * inv * sx + 2 * inv * s.p * cx1 + s.p * s.p * vx;
+        const y = inv * inv * sy + 2 * inv * s.p * cy1 + s.p * s.p * vy;
+        ctx.beginPath();
+        ctx.arc(x, y, s.size, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.amber;
+        ctx.fill();
+        if (s.p >= 1) arena.taxSparks.splice(i, 1);
+      }
+    }
+
+    function frame() {
+      const w = canvas.width;
+      const h = canvas.height;
+      if (!REDUCED_MOTION) {
+        arena.radarAngle += 0.032;
+        arena.vaultAngle += 0.018;
+      }
+      for (const o of arena.orders) o.flash *= 0.92;
+
+      const splitX = Math.round(w * arena.lens);
+
+      // Clip Left: Public / MEV Sniper View
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, splitX, h);
+      ctx.clip();
+      drawPublicSide(w, h);
+      ctx.restore();
+
+      // Clip Right: Private Reality
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(splitX, 0, w - splitX, h);
+      ctx.clip();
+      drawPrivateSide(w, h);
+      ctx.restore();
+
+      // Glowing Laser X-Ray Fog Divider
+      const divGlow = ctx.createLinearGradient(splitX - 24, 0, splitX + 24, 0);
+      divGlow.addColorStop(0, 'rgba(241,163,98,0)');
+      divGlow.addColorStop(0.5, 'rgba(241,163,98,0.28)');
+      divGlow.addColorStop(1, 'rgba(241,163,98,0)');
+      ctx.fillStyle = divGlow;
+      ctx.fillRect(splitX - 24, 0, 48, h);
+
+      ctx.beginPath();
+      ctx.moveTo(splitX, 0);
+      ctx.lineTo(splitX, h);
+      ctx.strokeStyle = COLORS.amber;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Handle pill at center of divider
+      ctx.fillStyle = '#0e0b0c';
+      ctx.strokeStyle = COLORS.amber;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(splitX - 42, h * 0.5 - 18, 84, 36, 18);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = COLORS.amber;
+      ctx.font = '700 11px "Geist Mono", ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('◄ FOG ►', splitX, h * 0.5 + 4);
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // =========================================================================
+  // 3. PIPELINE 3D REACTORS (FHE Cube, Flap Atomic Launch, Stealth Bridge)
+  // =========================================================================
+  function initPipeline3D() {
+    // Stage 02: 3D Homomorphic FHE Lattice Cube
+    const fheCanvas = document.getElementById('fheCube3d');
+    if (fheCanvas) {
+      const ctx = fheCanvas.getContext('2d');
+      const cube = makeCube();
+      const st = { rx: 0.4, ry: 0.5, velX: 0, velY: 0, hoverX: 0, hoverY: 0, packets: [], count: 3 };
+      bindDragOrbit(fheCanvas, st);
+      document.getElementById('fhe-inject-btn')?.addEventListener('click', () => {
+        st.count += 1;
+        const side = Math.random() > 0.5 ? 'red' : 'blue';
+        st.packets.push({ p: 0, side, angle: Math.random() * Math.PI * 2 });
+      });
+      function drawFhe() {
+        const w = fheCanvas.width, h = fheCanvas.height, cx = w * 0.5, cy = h * 0.5;
+        ctx.clearRect(0, 0, w, h);
+        if (!REDUCED_MOTION) {
+          st.ry += 0.011 + st.velY; st.rx += 0.005 + st.velX;
+          st.velX *= 0.92; st.velY *= 0.92;
+        }
+        // Outer golden lattice cube + inner sealed cube
+        for (const [scale, col, lw] of [[78, COLORS.amber, 1.8], [44, COLORS.blush, 1.1]]) {
+          const pts = cube.verts.map((v) =>
+            project3D(rotate3D([v[0] * scale, v[1] * scale, v[2] * scale], st.rx, st.ry), cx, cy, 480, 380),
+          );
+          for (const [u, v] of cube.edges) {
+            ctx.beginPath(); ctx.moveTo(pts[u].x, pts[u].y); ctx.lineTo(pts[v].x, pts[v].y);
+            ctx.strokeStyle = col; ctx.globalAlpha = scale > 50 ? 0.85 : 0.45; ctx.lineWidth = lw; ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+        // Incoming encrypted packets fusing into the lattice
+        for (let i = st.packets.length - 1; i >= 0; i--) {
+          const pk = st.packets[i];
+          pk.p += 0.032;
+          const dist = (1 - pk.p) * 190;
+          const x = cx + Math.cos(pk.angle) * dist;
+          const y = cy + Math.sin(pk.angle) * dist * 0.65;
+          ctx.beginPath(); ctx.arc(x, y, 5 + (1 - pk.p) * 3, 0, Math.PI * 2);
+          ctx.fillStyle = pk.side === 'red' ? COLORS.red : COLORS.blue; ctx.fill();
+          if (pk.p >= 1) st.packets.splice(i, 1);
+        }
+        ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
+        ctx.fillStyle = COLORS.amber; ctx.textAlign = 'center';
+        ctx.fillText(`HOMOMORPHIC LATTICE · ${st.count} SEALED euint64 SUMMED`, cx, h - 14);
+        requestAnimationFrame(drawFhe);
+      }
+      requestAnimationFrame(drawFhe);
+    }
+
+    // Stage 03: 3D Atomic Flap Pool Launch Reactor
+    const flapCanvas = document.getElementById('flapReactor3d');
+    if (flapCanvas) {
+      const ctx = flapCanvas.getContext('2d');
+      let t = 0;
+      let burst = 0;
+      document.getElementById('flap-fire-btn')?.addEventListener('click', () => { burst = 1; });
+      function drawFlap() {
+        const w = flapCanvas.width, h = flapCanvas.height;
+        ctx.clearRect(0, 0, w, h);
+        if (!REDUCED_MOTION) t += 0.025;
+        burst *= 0.95;
+
+        const nodes = [
+          { x: w * 0.16, y: h * 0.5, r: 34, label: 'FOGLAUNCHER', sub: '1.6 tBNB', col: COLORS.blush },
+          { x: w * 0.48, y: h * 0.5, r: 46 + burst * 14, label: 'FLAP PORTAL', sub: 'launchTaxTokenV2', col: COLORS.amber },
+          { x: w * 0.82, y: h * 0.28, r: 34, label: 'V2 POOL + LP 🔥', sub: '800M FOG', col: COLORS.mint },
+          { x: w * 0.82, y: h * 0.72, r: 34, label: 'TOKENDOCK', sub: '200M FOG', col: COLORS.blue },
+        ];
+        const links = [[0, 1], [1, 2], [1, 3]];
+        for (const [a, b] of links) {
+          const n1 = nodes[a], n2 = nodes[b];
+          ctx.beginPath(); ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y);
+          ctx.strokeStyle = 'rgba(241,163,98,0.28)'; ctx.lineWidth = 2; ctx.stroke();
+          // Animated glowing flow packets
+          for (let k = 0; k < 3; k++) {
+            const p = (t * (0.45 + burst * 0.8) + k / 3) % 1;
+            const px = n1.x + (n2.x - n1.x) * p;
+            const py = n1.y + (n2.y - n1.y) * p;
+            ctx.beginPath(); ctx.arc(px, py, 3.6 + burst * 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = b === 2 ? COLORS.mint : (b === 3 ? COLORS.blue : COLORS.amber);
+            ctx.fill();
+          }
+        }
+        for (const n of nodes) {
+          ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          ctx.fillStyle = '#151012'; ctx.fill();
+          ctx.strokeStyle = n.col; ctx.lineWidth = 2; ctx.stroke();
+          ctx.font = '700 10px "Geist Mono", ui-monospace, monospace';
+          ctx.fillStyle = n.col; ctx.textAlign = 'center';
+          ctx.fillText(n.label, n.x, n.y - 2);
+          ctx.fillStyle = 'rgba(243,203,202,0.75)';
+          ctx.fillText(n.sub, n.x, n.y + 13);
+        }
+        requestAnimationFrame(drawFlap);
+      }
+      requestAnimationFrame(drawFlap);
+    }
+
+    // Stage 04: Stealth Identity Severance Bridge
+    const stealthCanvas = document.getElementById('stealthBridge3d');
+    if (stealthCanvas) {
+      const ctx = stealthCanvas.getContext('2d');
+      let t = 0;
+      let pulse = 0;
+      document.getElementById('home-stealth-sim-btn')?.addEventListener('click', () => { pulse = 1; });
+      function drawStealth() {
+        const w = stealthCanvas.width, h = stealthCanvas.height;
+        ctx.clearRect(0, 0, w, h);
+        if (!REDUCED_MOTION) t += 0.024;
+        pulse *= 0.94;
+
+        const lx = w * 0.18, rx = w * 0.82, cy = h * 0.5;
+        // Severed link in middle (dashed + X shield)
+        ctx.save();
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath(); ctx.moveTo(lx + 42, cy); ctx.lineTo(rx - 42, cy);
+        ctx.strokeStyle = 'rgba(250,129,119,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.restore();
+
+        // Stealth ECDH curved arc over the top
+        ctx.beginPath();
+        ctx.moveTo(lx, cy - 36);
+        ctx.quadraticCurveTo(w * 0.5, 22, rx, cy - 36);
+        ctx.strokeStyle = 'rgba(124,224,178,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+
+        // Moving EIP-712 stealth packet on upper arc
+        const p = (t * 0.35) % 1;
+        const inv = 1 - p;
+        const px = inv * inv * lx + 2 * inv * p * (w * 0.5) + p * p * rx;
+        const py = inv * inv * (cy - 36) + 2 * inv * p * 22 + p * p * (cy - 36);
+        ctx.beginPath(); ctx.arc(px, py, 5 + pulse * 3, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.mint; ctx.fill();
+
+        // Center ZERO-LINK badge
+        ctx.fillStyle = '#0e0b0c'; ctx.strokeStyle = COLORS.red; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(w * 0.5 - 64, cy - 15, 128, 30, 15); ctx.fill(); ctx.stroke();
+        ctx.font = '700 10px "Geist Mono", ui-monospace, monospace';
+        ctx.fillStyle = COLORS.red; ctx.textAlign = 'center';
+        ctx.fillText('ZERO WALLET LINK', w * 0.5, cy + 4);
+
+        // Left: Main Funding Wallet; Right: Fresh Zero-History Stealth Node
+        for (const [x, title, sub, col] of [
+          [lx, 'MAIN WALLET', '0.1 tBNB Cover', COLORS.blush],
+          [rx, 'STEALTH NODE', '0x... (Fresh)', COLORS.mint],
+        ]) {
+          ctx.beginPath(); ctx.arc(x, cy, 38 + (x === rx ? pulse * 10 : 0), 0, Math.PI * 2);
+          ctx.fillStyle = '#151012'; ctx.fill();
+          ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = col; ctx.fillText(title, x, cy - 2);
+          ctx.fillStyle = 'rgba(243,203,202,0.75)'; ctx.fillText(sub, x, cy + 14);
+        }
+        requestAnimationFrame(drawStealth);
+      }
+      requestAnimationFrame(drawStealth);
+    }
+  }
+
+  // =========================================================================
+  // 4. /vault — 3D INTERACTIVE STEALTH TAX VAULT CRYSTAL (#vault3d)
+  // =========================================================================
+  function initVaultCrystal3D() {
+    const canvas = document.getElementById('vault3d');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const oct = makeOctahedron();
+    const st = {
+      rx: 0.28, ry: 0.4, velX: 0, velY: 0, hoverX: 0, hoverY: 0,
+      fillLevel: 0.45,
+      simBalance: 0.030,
+      simClaimed: 0.020,
+      inflowSparks: [],
+      claimBeams: [],
+    };
+    bindDragOrbit(canvas, st);
+
+    const balLabel = document.getElementById('vault3d-bal');
+    const clmLabel = document.getElementById('vault3d-claimed');
+    const syncVaultHud = () => {
+      if (balLabel) balLabel.textContent = `${st.simBalance.toFixed(4)} tBNB`;
+      if (clmLabel) clmLabel.textContent = `${st.simClaimed.toFixed(4)} tBNB`;
+    };
+    syncVaultHud();
+
+    document.getElementById('vault3d-tax-btn')?.addEventListener('click', () => {
+      st.simBalance += 0.012;
+      st.fillLevel = Math.min(0.95, st.fillLevel + 0.12);
+      for (let i = 0; i < 14; i++) {
+        st.inflowSparks.push({ x: (Math.random() - 0.5) * 320, y: -170 - Math.random() * 60, vy: 2.8 + Math.random() * 2.5 });
+      }
+      syncVaultHud();
+    });
+
+    document.getElementById('vault3d-claim-btn')?.addEventListener('click', () => {
+      if (st.simBalance < 0.01) return;
+      st.simBalance = Math.max(0, st.simBalance - 0.01);
+      st.simClaimed += 0.01;
+      st.fillLevel = Math.max(0.15, st.fillLevel - 0.1);
+      st.claimBeams.push({ p: 0, angle: (Math.random() - 0.5) * 0.8 });
+      syncVaultHud();
+    });
+
+    function frame() {
+      const w = canvas.width, h = canvas.height, cx = w * 0.5, cy = h * 0.46;
+      ctx.clearRect(0, 0, w, h);
+      if (!REDUCED_MOTION) {
+        st.ry += 0.009 + st.velY; st.rx += st.velX;
+        st.velX *= 0.92; st.velY *= 0.92;
+      }
+
+      const glow = ctx.createRadialGradient(cx, cy, 12, cx, cy, 145);
+      glow.addColorStop(0, `rgba(241,163,98,${(0.18 + st.fillLevel * 0.25).toFixed(3)})`);
+      glow.addColorStop(1, 'rgba(14,11,12,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+
+      // Liquid energy core scaled by vault fillLevel
+      const innerR = 26 + st.fillLevel * 38;
+      const innerP = oct.verts.map((v) =>
+        project3D(rotate3D([v[0] * innerR, v[1] * innerR, v[2] * innerR], st.rx + st.hoverY * 0.2, -st.ry * 1.4), cx, cy, 520, 420),
+      );
+      for (const f of oct.faces) {
+        ctx.beginPath();
+        ctx.moveTo(innerP[f[0]].x, innerP[f[0]].y);
+        ctx.lineTo(innerP[f[1]].x, innerP[f[1]].y);
+        ctx.lineTo(innerP[f[2]].x, innerP[f[2]].y);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(241, 163, 98, 0.26)';
+        ctx.fill();
+      }
+
+      // Outer Armored Vault Crystal
+      const outerP = oct.verts.map((v) =>
+        project3D(rotate3D([v[0] * 86, v[1] * 86, v[2] * 86], st.rx + st.hoverY * 0.2, st.ry + st.hoverX * 0.2), cx, cy, 520, 420),
+      );
+      for (const [u, v] of oct.edges) {
+        ctx.beginPath(); ctx.moveTo(outerP[u].x, outerP[u].y); ctx.lineTo(outerP[v].x, outerP[v].y);
+        ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+
+      // Inflow 2% tax sparks raining into crystal
+      for (let i = st.inflowSparks.length - 1; i >= 0; i--) {
+        const sp = st.inflowSparks[i];
+        sp.y += sp.vy;
+        sp.x *= 0.96;
+        ctx.beginPath(); ctx.arc(cx + sp.x, cy + sp.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.amber; ctx.fill();
+        if (sp.y >= 0) st.inflowSparks.splice(i, 1);
+      }
+
+      // Outbound ERC-5564 Stealth Claim Beams
+      for (let i = st.claimBeams.length - 1; i >= 0; i--) {
+        const bm = st.claimBeams[i];
+        bm.p += 0.03;
+        const tx = cx + Math.cos(bm.angle) * bm.p * 260;
+        const ty = cy + Math.sin(bm.angle) * bm.p * 120;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty);
+        ctx.strokeStyle = COLORS.mint; ctx.globalAlpha = 1 - bm.p; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.beginPath(); ctx.arc(tx, ty, 6, 0, Math.PI * 2); ctx.fillStyle = COLORS.mint; ctx.fill();
+        ctx.globalAlpha = 1;
+        if (bm.p >= 1) st.claimBeams.splice(i, 1);
+      }
+
+      ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(243,203,202,0.55)'; ctx.textAlign = 'center';
+      ctx.fillText('DRAG TO ROTATE 3D FOGVAULT · BALANCE-DELTA ACCOUNTING', cx, h - 14);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // =========================================================================
+  // 5. /privacy — 3D CONCENTRIC PRIVACY SHIELD (#privacy3d)
+  // =========================================================================
+  function initPrivacyShield3D() {
+    const canvas = document.getElementById('privacy3d');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const st = { rx: 0.35, ry: 0.5, velX: 0, velY: 0, hoverX: 0, hoverY: 0, exploded: false, explodeLerp: 0, activeLayer: 'all' };
+    bindDragOrbit(canvas, st);
+
+    document.getElementById('privacy3d-explode-btn')?.addEventListener('click', () => {
+      st.exploded = !st.exploded;
+    });
+    document.querySelectorAll('.filter-chip[data-layer]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        st.activeLayer = chip.getAttribute('data-layer') || 'all';
+        st.exploded = st.activeLayer !== 'all';
+      });
+    });
+
+    const layers = [
+      { id: 'nym', r: 106, col: COLORS.blue, label: '01 NYM 5-HOP MIXNET', speed: 0.4 },
+      { id: 'zama', r: 80, col: COLORS.amber, label: '02 ZAMA FHEVM 97', speed: -0.6 },
+      { id: 'stealth', r: 54, col: COLORS.mint, label: '03 ERC-5564 STEALTH', speed: 0.85 },
+    ];
+    let t = 0;
+
+    function frame() {
+      const w = canvas.width, h = canvas.height, cx = w * 0.5, cy = h * 0.44;
+      ctx.clearRect(0, 0, w, h);
+      if (!REDUCED_MOTION) {
+        t += 0.015;
+        st.ry += 0.006 + st.velY; st.rx += st.velX;
+        st.velX *= 0.92; st.velY *= 0.92;
+      }
+      st.explodeLerp += ((st.exploded ? 1 : 0) - st.explodeLerp) * 0.09;
+
+      layers.forEach((layer, idx) => {
+        const isFocus = st.activeLayer === 'all' || st.activeLayer === layer.id;
+        const offsetX = (idx - 1) * 185 * st.explodeLerp;
+        const lcx = cx + offsetX;
+        const alpha = isFocus ? 0.92 : 0.22;
+
+        // Draw 3 orthogonal 3D rings per shield sphere
+        for (let axis = 0; axis < 3; axis++) {
+          ctx.beginPath();
+          for (let i = 0; i <= 48; i++) {
+            const a = (i / 48) * Math.PI * 2;
+            let pt;
+            if (axis === 0) pt = [Math.cos(a) * layer.r, Math.sin(a) * layer.r, 0];
+            else if (axis === 1) pt = [Math.cos(a) * layer.r, 0, Math.sin(a) * layer.r];
+            else pt = [0, Math.cos(a) * layer.r, Math.sin(a) * layer.r];
+            const rot = rotate3D(pt, st.rx + t * layer.speed * 0.3, st.ry + t * layer.speed);
+            const p2 = project3D(rot, lcx, cy, 560, 460);
+            if (i === 0) ctx.moveTo(p2.x, p2.y); else ctx.lineTo(p2.x, p2.y);
+          }
+          ctx.strokeStyle = layer.col;
+          ctx.globalAlpha = alpha * (axis === 0 ? 0.95 : 0.45);
+          ctx.lineWidth = isFocus ? 1.8 : 1.0;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        if (st.explodeLerp > 0.35 || isFocus) {
+          ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
+          ctx.fillStyle = layer.col;
+          ctx.textAlign = 'center';
+          ctx.globalAlpha = isFocus ? 0.95 : 0.3;
+          ctx.fillText(layer.label, lcx, st.explodeLerp > 0.35 ? cy + layer.r + 28 : 26 + idx * 18);
+          ctx.globalAlpha = 1;
+        }
+      });
+
+      ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(243,203,202,0.52)'; ctx.textAlign = 'center';
+      ctx.fillText('DRAG TO INSPECT 3D PRIVACY SHIELDS · CLICK FILTER CHIPS TO EXPLODE VIEW', cx, h - 14);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // Boot all 3D modules cleanly
+  initHeroCipherCore();
+  initPrivacyTradeArena();
+  initPipeline3D();
+  initVaultCrystal3D();
+  initPrivacyShield3D();
+})();
