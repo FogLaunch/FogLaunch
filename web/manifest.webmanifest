@@ -1,0 +1,13 @@
+{
+  "name": "FOG LAUNCH",
+  "short_name": "FogLaunch",
+  "description": "Privacy-powered sealed-bid Flap Pool Launch and Tax Vault on BSC Testnet 97.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0e0b0c",
+  "theme_color": "#0e0b0c",
+  "icons": [
+    { "src": "/assets/foglaunch-favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/assets/foglaunch-logo.png", "sizes": "1000x1000", "type": "image/png" }
+  ]
+}

@@ -10,9 +10,9 @@
     "vault": "0xac794cde2dbbd391c811dda3e32aa137117bc6f2"
   },
   "implementations": {
-    "launcher": "0x7FbC29B6890f1872DBd8106Cb9eE780287330e19",
-    "fhe": "0x6Bc4E6A2B6eFD689401AaDa843d2Cc8aA5D32bC2",
-    "vault": "0x9c844FABC42C9af5BCF04F4174B98C34C3153E78"
+    "launcher": "0xb2c6c8c93f95fde6cb35e7597b9491ef657c99fa",
+    "fhe": "0x345c5209a28d0744b401cba94a1a6c00c97a9606",
+    "vault": "0x55ee4d23db65d5da66d673c24fe8d8c035a667a3"
   },
   "announcer": "0x83f96715910f4fc5aad9f9e1719e9a28411eec98",
   "transactions": [
@@ -66,8 +66,8 @@
       "explorerUrl": "https://testnet.bscscan.com/tx/0x7a5f3dfd37318274a7dd76219d0bb14be0b6e2924e499438c8ca613561352975"
     }
   ],
-  "version": "1.1.0",
-  "upgradedAt": "2026-12-18T07:46:36.474Z",
+  "version": "1.1.1",
+  "upgradedAt": "2026-12-18T07:54:02.345Z",
   "implementationsV1_0": {
     "launcher": "0x27b748ec687e60de7aeea4decb12f46757505b5e",
     "fhe": "0xcb835ab3ca1c04078a930f8a689c3a9ea4a872e3",
@@ -77,18 +77,21 @@
   "upgradeTransactions": [
     {
       "contract": "FogLauncher",
-      "impl": "0x7FbC29B6890f1872DBd8106Cb9eE780287330e19",
-      "hash": "0x498eec1806755274503d41174beeb98551933975cd17822edc596e0b1ae14548"
+      "version": "1.1.1",
+      "impl": "0xb2c6c8c93f95fde6cb35e7597b9491ef657c99fa",
+      "hash": "0xfaad72aa834d4d6c9cbfbf56b5ea841aa7b426fbf0e0ffdd858d13427232efd6"
     },
     {
       "contract": "FogFHEEngine",
-      "impl": "0x6Bc4E6A2B6eFD689401AaDa843d2Cc8aA5D32bC2",
-      "hash": "0x1544474dff90862cda130bab62c73144e0af1431019f0549116ef66abc6d2706"
+      "version": "1.1.1",
+      "impl": "0x345c5209a28d0744b401cba94a1a6c00c97a9606",
+      "hash": "0x76995b137bd9cb774ed013f5eeaf7781672ab8e6955e9dd7b48d389c9414c0e2"
     },
     {
       "contract": "FogVault",
-      "impl": "0x9c844FABC42C9af5BCF04F4174B98C34C3153E78",
-      "hash": "0xd1bf0dc310d7db1ab121b765a97fe1534eb5b54e94fd98bf5242c4319f947d0d"
+      "version": "1.1.1",
+      "impl": "0x55ee4d23db65d5da66d673c24fe8d8c035a667a3",
+      "hash": "0xc1e26b96e5705b6a0a55966000ca8f8306d881e746160b87a61f54cddbbbd223"
     }
   ]
 }

@@ -6,7 +6,7 @@
 2. `https://foglaunchpad.tech/privacy`
 3. `https://foglaunchpad.tech/vault`
 4. `https://foglaunchpad.tech/judge`
-5. Terminal window ready with `forge test --match-contract FogLaunchTest` (9/9 pass) and `FogLaunchForkTest` (1/1 pass)
+5. Terminal window ready with `forge test --match-contract FogLaunchTest` (16/16 pass) and `FogLaunchForkTest` (1/1 pass)
 
 ---
 
@@ -28,6 +28,6 @@
   "After settlement, `FogLauncher` invokes Flap's `launchTaxTokenV2` in one transaction—seeding liquidity, burning LP, and docking reserves into `TokenDockRouter`. Ongoing buy and sell tax feeds `FogVault` under balance-delta accounting, paying fixed-budget rewards to fresh ERC-5564 stealth addresses via domain-bound EIP-712 chain-97 vouchers, with permissionless 100% timeout refunds if a campaign ever expires."
 
 ### 1:55–2:45 | Live 60-Second Chain 97 Verification & Close (Tab 4 `/judge` → Terminal)
-- **Visual:** On `/judge`, click **Run live Chain 97 probe** to verify live bytecode sizes and latencies across all 4 deployed BSC 97 contracts (`FogLauncher`, `FogFHEEngine`, `FogVault`, `Flap Portal`), scroll past the live Zama FHEVM bid tx (`0x9b18...85de`) and stealth payout tx (`0xe73c...777b`), show the official amber `F` logo read back HTTP 200 from Flap's IPFS gateway, and flash the terminal (`9/9` unit/KMS/UUPS tests + `1/1` live BSC 97 fork test).
+- **Visual:** On `/judge`, click **Run live Chain 97 probe** to verify live bytecode sizes and `v1.1.1` versions across all 4 deployed BSC 97 contracts (`FogLauncher`, `FogFHEEngine`, `FogVault`, `Flap Portal`), scroll past the live Zama FHEVM bid tx (`0x9b18...85de`) and stealth payout tx (`0xe73c...777b`), show the official amber `F` logo read back HTTP 200 from Flap's IPFS gateway, and flash the terminal (`16/16` unit/adversarial/KMS/UUPS tests + `1/1` live BSC 97 fork test).
 - **Narration:**  
   "Every single claim is live and verifiable on BSC Testnet 97 right now at `foglaunchpad.tech`—private bids, public launch, and stealth post-launch rewards."

@@ -175,7 +175,7 @@ contract FogLauncher is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.1.0";
+        return "1.1.1";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
@@ -269,7 +269,8 @@ contract FogLauncher is UUPSBase {
         if (params.buyTaxRate > MAX_TAX_BPS || params.sellTaxRate > MAX_TAX_BPS) revert InvalidTax();
         if (params.buyTaxRate < MIN_TAX_BPS && params.sellTaxRate < MIN_TAX_BPS) revert InvalidTax();
         if (
-            keccak256(bytes(params.name)) != keccak256(bytes(tokenName))
+            params.quoteToken != address(0)
+                || keccak256(bytes(params.name)) != keccak256(bytes(tokenName))
                 || keccak256(bytes(params.symbol)) != keccak256(bytes(tokenSymbol))
                 || keccak256(bytes(params.meta)) != keccak256(bytes(metadataCid))
                 || params.buyTaxRate != buyTaxBps || params.sellTaxRate != sellTaxBps

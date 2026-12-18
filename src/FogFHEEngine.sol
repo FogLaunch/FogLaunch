@@ -102,7 +102,7 @@ contract FogFHEEngine is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.1.0";
+        return "1.1.1";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}

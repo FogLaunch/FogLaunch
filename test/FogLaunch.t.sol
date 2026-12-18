@@ -316,9 +316,9 @@ contract FogLaunchTest is FhevmTest {
         vm.deal(alice, 1 ether);
         vm.prank(alice);
         launcher.depositCover{value: 0.1 ether}();
-        assertEq(launcher.version(), "1.1.0");
-        assertEq(launcher.vault().version(), "1.1.0");
-        assertEq(launcher.fhe().version(), "1.1.0");
+        assertEq(launcher.version(), "1.1.1");
+        assertEq(launcher.vault().version(), "1.1.1");
+        assertEq(launcher.fhe().version(), "1.1.1");
 
         FogLauncherV2 newLauncherImpl = new FogLauncherV2();
         FogVaultV2 newVaultImpl = new FogVaultV2();
@@ -869,5 +869,66 @@ contract FogLaunchTest is FhevmTest {
         assertTrue(badVault.reentered());
         assertFalse(badVault.reenterSucceeded());
         assertEq(vault.claimed(), 0.05 ether);
+    }
+
+    function test_launchOnFlapRejectsNonNativeQuoteToken() public {
+        FogFHEEngine fhe = launcher.fhe();
+        FogVault vault = launcher.vault();
+        vm.deal(alice, 1 ether);
+        (externalEuint64 aBid, externalEuint64 aSide, bytes memory aProof) = _encryptBid(alice, address(fhe), 60, 0);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(aBid, aSide, aProof);
+        vm.stopPrank();
+
+        launcher.closeBidding();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory proof) = publicDecrypt(handles);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), proof);
+
+        IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](0);
+        address[] memory emptyExempt = new address[](0);
+        IFlapPortal.CreateTaxTokenParams memory badQuote = IFlapPortal.CreateTaxTokenParams({
+            name: "FogLaunch",
+            symbol: "FOG",
+            meta: launcher.metadataCid(),
+            totalSupply: 1_000_000 ether,
+            salt: bytes32(uint256(7777)),
+            quoteToken: address(0x1234),
+            dexId: 0,
+            poolQuote: 0.06 ether,
+            poolToken: 500_000 ether,
+            buyTaxRate: 200,
+            sellTaxRate: 200,
+            taxDuration: 30 days,
+            antiFarmerDuration: 1 days,
+            feeConfigs: fees,
+            antiSniperMode: 0,
+            exemptWindow: 0,
+            exemptAddrs: emptyExempt,
+            creatorBuyQuote: 0,
+            extensionID: bytes32(0),
+            extensionData: "",
+            commissionReceiver: address(0)
+        });
+        IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: address(vault),
+            amount: uint128(500_000 ether),
+            configData: ""
+        });
+        IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(badQuote, dist, cBuy);
+    }
+
+    function test_vaultRejectsSelfRecipientClaimInflation() public {
+        FogVault vault = launcher.vault();
+        vm.deal(address(vault), 0.1 ether);
+        vm.expectRevert(FogVault.ZeroAddress.selector);
+        vault.claimTaxDirect(keccak256("self-claim"), payable(address(vault)), 0.05 ether, "", "");
     }
 }

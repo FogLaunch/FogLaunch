@@ -6,6 +6,16 @@
   <meta name="theme-color" content="#0e0b0c">
   <meta name="foglaunch-api" content="">
   <meta name="description" content="60-second hackathon judge verification pack for FogLaunch on BSC Testnet 97: live browser bytecode probe, UUPS proxies, real Zama FHEVM and stealth tx receipts.">
+  <link rel="canonical" href="https://foglaunchpad.tech/judge">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FOG LAUNCH">
+  <meta property="og:title" content="60-Second Judge Verification — FOG LAUNCH">
+  <meta property="og:description" content="Verify live BSC Testnet 97 UUPS proxies, Zama FHEVM encrypted bids, ERC-5564 stealth payouts, Nym routing proofs, and Flap IPFS metadata in 60 seconds.">
+  <meta property="og:url" content="https://foglaunchpad.tech/judge">
+  <meta property="og:image" content="https://foglaunchpad.tech/assets/foglaunch-banner.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://foglaunchpad.tech/assets/foglaunch-banner.jpg">
   <title>60-Second Judge Verification — FOG LAUNCH</title>
   <link rel="icon" href="/assets/foglaunch-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
@@ -110,7 +120,7 @@
                     <a class="mini-btn" href="https://testnet.bscscan.com/address/0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
-                <td class="good">Live on chain 97 (v1.1.0 · UUPS)</td>
+                <td class="good">Live on chain 97 (v1.1.1 · UUPS)</td>
               </tr>
               <tr>
                 <td>FogFHEEngine (UUPS Proxy)</td>
@@ -121,7 +131,7 @@
                     <a class="mini-btn" href="https://testnet.bscscan.com/address/0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
-                <td class="good">Live on chain 97 (v1.1.0 · UUPS)</td>
+                <td class="good">Live on chain 97 (v1.1.1 · UUPS)</td>
               </tr>
               <tr>
                 <td>FogVault (UUPS Proxy)</td>
@@ -132,7 +142,7 @@
                     <a class="mini-btn" href="https://testnet.bscscan.com/address/0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
-                <td class="good">Live on chain 97 (v1.1.0 · UUPS)</td>
+                <td class="good">Live on chain 97 (v1.1.1 · UUPS)</td>
               </tr>
               <tr>
                 <td>ERC5564Announcer</td>
@@ -179,12 +189,12 @@
                 <td class="good">Block 149146261 · Verified</td>
               </tr>
               <tr>
-                <td>Live UUPS v1.1.0 Upgrade Tx (Launcher + CID)</td>
+                <td>Live UUPS v1.1.1 Upgrade Tx (Launcher + CID)</td>
                 <td>
-                  <code>0x498eec1806755274503d41174beeb98551933975cd17822edc596e0b1ae14548</code>
+                  <code>0xfaad72aa834d4d6c9cbfbf56b5ea841aa7b426fbf0e0ffdd858d13427232efd6</code>
                   <div class="cell-actions">
-                    <button type="button" class="mini-btn" data-copy="0x498eec1806755274503d41174beeb98551933975cd17822edc596e0b1ae14548" data-copy-label="UUPS Upgrade Tx">Copy</button>
-                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x498eec1806755274503d41174beeb98551933975cd17822edc596e0b1ae14548" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
+                    <button type="button" class="mini-btn" data-copy="0xfaad72aa834d4d6c9cbfbf56b5ea841aa7b426fbf0e0ffdd858d13427232efd6" data-copy-label="UUPS v1.1.1 Upgrade Tx">Copy</button>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0xfaad72aa834d4d6c9cbfbf56b5ea841aa7b426fbf0e0ffdd858d13427232efd6" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
                 <td class="good">State preserved · Verified</td>
@@ -228,7 +238,7 @@ node --test server/test.mjs</pre>
               <span data-zh="一键复制验证命令">Copy verification commands</span>
             </button>
           </div>
-          <p data-zh="涵盖 14 项合约对抗单测（含重入锁、2300-gas 接收、参数防篡改、超时退款与 UUPS 保态升级）、BSC 97 实网分叉测试与 4 项中继鉴权测试。">Covers 14 adversarial Foundry tests (reentrancy lock, 2300-gas receive, launch param locking, late-bid blocking, UUPS upgrade), 1 live BSC 97 fork test, and 4 authenticated relayer tests.</p>
+          <p data-zh="涵盖 16 项合约对抗单测（含重入锁、2300-gas 接收、非原生 quote 拦截、自打款防膨胀、参数防篡改、超时退款与 UUPS 保态升级）、BSC 97 实网分叉测试与 4 项中继鉴权测试。">Covers 16 adversarial Foundry tests (reentrancy lock, 2300-gas receive, native-quote lock, self-claim protection, launch param locking, late-bid blocking, UUPS upgrade), 1 live BSC 97 fork test, and 4 authenticated relayer tests.</p>
         </article>
 
         <article class="panel-card parallax-media io-reveal">

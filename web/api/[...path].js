@@ -1,4 +1,4 @@
-const ALLOWED_READ_PATHS = new Set(['/api/state', '/api/routing-report', '/api/evidence', '/api/health']);
+const ALLOWED_READ_PATHS = new Set(['/health', '/api/state', '/api/routing-report', '/api/evidence', '/api/health']);
 
 export default async function handler(req, res) {
   const upstream = (process.env.FOGLAUNCH_UPSTREAM_API || '').trim().replace(/\/$/, '');
@@ -18,7 +18,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const upstreamPath = url.pathname === '/api/health' ? '/health' : url.pathname;
+  const upstreamPath = url.pathname === '/api/health' || url.pathname === '/health' ? '/health' : url.pathname;
   const target = `${upstream}${upstreamPath}${url.search}`;
 
   try {

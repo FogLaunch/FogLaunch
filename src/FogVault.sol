@@ -88,7 +88,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.1.0";
+        return "1.1.1";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
@@ -202,7 +202,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
         bytes calldata stealthMetadata
     ) internal nonReentrant {
         _syncRevenue();
-        if (stealthRecipient == address(0)) revert ZeroAddress();
+        if (stealthRecipient == address(0) || stealthRecipient == address(this)) revert ZeroAddress();
         if (claimUsed[claimId]) revert AlreadyClaimed();
         if (amount == 0) revert NothingToClaim();
         if (claimed + amount > claimBudget || amount > address(this).balance) revert ExceedsBudget();
@@ -236,7 +236,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
             deadline,
             signature
         );
-        if (stealthRecipient == address(0)) revert ZeroAddress();
+        if (stealthRecipient == address(0) || stealthRecipient == address(this)) revert ZeroAddress();
         if (claimUsed[claimId]) revert AlreadyClaimed();
         if (!distributionInitialized || amount == 0) revert NothingToClaim();
         if (totalReserveClaimed + amount > totalReserveAllocated) revert ExceedsBudget();
