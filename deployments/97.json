@@ -1,0 +1,69 @@
+{
+  "network": "bsc-testnet-97",
+  "chainId": 97,
+  "deployedAt": "2026-12-18T06:31:55.732Z",
+  "deployer": "0xa6ae2e0bb36017e0bcc526616fdcfe18c41cd7ac",
+  "uupsUpgradeable": true,
+  "proxies": {
+    "launcher": "0x1a230c54f7eee104e34aa24f2313aa555a7c3d90",
+    "fhe": "0xb3596273ad2ebb7755ff11f3da6ecff10c346f0b",
+    "vault": "0xac794cde2dbbd391c811dda3e32aa137117bc6f2"
+  },
+  "implementations": {
+    "launcher": "0x27b748ec687e60de7aeea4decb12f46757505b5e",
+    "fhe": "0xcb835ab3ca1c04078a930f8a689c3a9ea4a872e3",
+    "vault": "0x90b6f366e4fc24a429bdc6b4ceff25c6c5198abc"
+  },
+  "announcer": "0x83f96715910f4fc5aad9f9e1719e9a28411eec98",
+  "transactions": [
+    {
+      "index": 0,
+      "contractName": "ERC5564Announcer",
+      "address": "0x83f96715910f4fc5aad9f9e1719e9a28411eec98",
+      "hash": "0xafd81d05c9bb654e3486efc89b2eba6fc9b311f51240db10e91169de049af39c",
+      "explorerUrl": "https://testnet.bscscan.com/tx/0xafd81d05c9bb654e3486efc89b2eba6fc9b311f51240db10e91169de049af39c"
+    },
+    {
+      "index": 1,
+      "contractName": "FogLauncher",
+      "address": "0x27b748ec687e60de7aeea4decb12f46757505b5e",
+      "hash": "0x82a62c0c8ff12ece15e27c478749b3a1dacf20dcd6c476105885ee79898cb08f",
+      "explorerUrl": "https://testnet.bscscan.com/tx/0x82a62c0c8ff12ece15e27c478749b3a1dacf20dcd6c476105885ee79898cb08f"
+    },
+    {
+      "index": 2,
+      "contractName": "FogFHEEngine",
+      "address": "0xcb835ab3ca1c04078a930f8a689c3a9ea4a872e3",
+      "hash": "0x6b706f1fef944e8e745b073afad57a84a00ab4c3234263fbad4c542e2b622084",
+      "explorerUrl": "https://testnet.bscscan.com/tx/0x6b706f1fef944e8e745b073afad57a84a00ab4c3234263fbad4c542e2b622084"
+    },
+    {
+      "index": 3,
+      "contractName": "FogVault",
+      "address": "0x90b6f366e4fc24a429bdc6b4ceff25c6c5198abc",
+      "hash": "0x4e606619dd2826eae7433ff2cc2763dc812df01e53bcfa9e62462b5597543f48",
+      "explorerUrl": "https://testnet.bscscan.com/tx/0x4e606619dd2826eae7433ff2cc2763dc812df01e53bcfa9e62462b5597543f48"
+    },
+    {
+      "index": 4,
+      "contractName": "ERC1967Proxy",
+      "address": "0xb3596273ad2ebb7755ff11f3da6ecff10c346f0b",
+      "hash": "0x8fb9a60f0fd19d8f81ce27c7667b53df3d8f3682256e9b6e2016f7c124ada0d8",
+      "explorerUrl": "https://testnet.bscscan.com/tx/0x8fb9a60f0fd19d8f81ce27c7667b53df3d8f3682256e9b6e2016f7c124ada0d8"
+    },
+    {
+      "index": 5,
+      "contractName": "ERC1967Proxy",
+      "address": "0xac794cde2dbbd391c811dda3e32aa137117bc6f2",
+      "hash": "0x4a64c3c364b73aae306c037143b8d80691f8bdd11fae0babebfad860913342a0",
+      "explorerUrl": "https://testnet.bscscan.com/tx/0x4a64c3c364b73aae306c037143b8d80691f8bdd11fae0babebfad860913342a0"
+    },
+    {
+      "index": 6,
+      "contractName": "ERC1967Proxy",
+      "address": "0x1a230c54f7eee104e34aa24f2313aa555a7c3d90",
+      "hash": "0x7a5f3dfd37318274a7dd76219d0bb14be0b6e2924e499438c8ca613561352975",
+      "explorerUrl": "https://testnet.bscscan.com/tx/0x7a5f3dfd37318274a7dd76219d0bb14be0b6e2924e499438c8ca613561352975"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+[smolmix] starting tunnel...
+this new storage will not use any encryption
+attempting to load cryptographic keys...
+Websocket to "wss://stake-11.turquoiselab.io:9001/" is now open!
+finished registration with gateway 6dgRjcCjdP4Qhiau79TEUyJrSxXd7E6s9ZVEhfWQeQXc
+attempting to load cryptographic keys...
+attempting to load cryptographic keys...
+Websocket to "wss://stake-11.turquoiselab.io:9001/" is now open!
+[smolmix] no IPR specified, auto-discovering...
+[smolmix] auto-discovered 642 IPR candidate(s); preferred v1.46.0: 5jhJ7zS96GRP4Q1PjEcQe3FDVsdvRJGEkJXYkoPyveTt.B5YJVfHkVrWb3uvb7bn3VSQaw367USf75REpcehk4oCp@3zCuNxoVyJztyBVTP73wLMyuwXWKxqMYJqFn2tGp7VqW
+[smolmix] connecting to IPR 5jhJ7zS96GRP4Q1PjEcQe3FDVsdvRJGEkJXYkoPyveTt.B5YJVfHkVrWb3uvb7bn3VSQaw367USf75REpcehk4oCp@3zCuNxoVyJztyBVTP73wLMyuwXWKxqMYJqFn2tGp7VqW...
+[ipr] sending connect handshake...
+[smolmix] IPR connected: 5jhJ7zS96GRP4Q1PjEcQe3FDVsdvRJGEkJXYkoPyveTt.B5YJVfHkVrWb3uvb7bn3VSQaw367USf75REpcehk4oCp@3zCuNxoVyJztyBVTP73wLMyuwXWKxqMYJqFn2tGp7VqW (in 2.03357s)
+[smolmix] tunnel ready
+{
+  "report": "nym-routing-report",
+  "status": "pass",
+  "generatedAt": "2026-12-18T04:36:31.846Z",
+  "node": "v24.18.0",
+  "outboundFlows": [
+    {
+      "flow": "api.ipify source IP check",
+      "route": "mixnet"
+    },
+    {
+      "flow": "api.ipify direct baseline",
+      "route": "clearnet",
+      "reason": "redacted baseline comparison"
+    },
+    {
+      "flow": "Nym topology and gateway",
+      "route": "clearnet",
+      "reason": "required by the tunnel itself"
+    }
+  ],
+  "sourceIpCheck": {
+    "mixnetIp": "185.47.253.194",
+    "directIpSha256": "3c6b8f0e7d1a382bbf8b41269d01a54743667d5bf9e60edc7b941094a0781888",
+    "mixnetIpSha256": "c77f0c212734fbf64537ea753fa7a0768928c93b720415fe3e13cb301445c39c",
+    "differ": true
+  },
+  "bypassCheck": {
+    "setupHosts": [
+      "validator.nymtech.net",
+      "stake-11.turquoiselab.io"
+    ],
+    "appBypassHosts": [],
+    "pass": true
+  },
+  "latency": {
+    "mixnetMs": [
+      5571,
+      1061,
+      1146
+    ],
+    "directMs": [
+      517,
+      262,
+      268
+    ]
+  },
+  "elapsedMs": 21247,
+  "privacy": "The direct IP is hashed. Nym hides the request source from the destination through the IPR, while the destination still sees the IPR address."
+}
+[smolmix] tunnel shut down

@@ -1,0 +1,16 @@
+.git/
+node_modules/
+lib/
+out/
+cache/
+broadcast/
+__pycache__/
+.env
+.env.*
+!.env.example
+
+# Local development-only files (managed block)
+/AGENTS.md
+/CLAUDE.md
+/docs/PROJECT.md
+# End local development-only files

@@ -1,0 +1,36 @@
+{
+  "probe": "flap-gateway-readback",
+  "status": "pass",
+  "metadataCid": "bafkreifpdn7jul3h72sv4laamwbmdudrzcm5jim3mebxfhscso26t7wlsq",
+  "imageCid": "bafkreiafgc36lr2kqsvjgp4sqecd3afw5bpbklzpi77botlo424wflj2pa",
+  "observations": [
+    {
+      "url": "https://flap.mypinata.cloud/ipfs/bafkreifpdn7jul3h72sv4laamwbmdudrzcm5jim3mebxfhscso26t7wlsq",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 308,
+      "sha256": "af1b7e9a2f67fea55e2c006582c1d071c899d4a19b6103729e4293b5e9fecb94"
+    },
+    {
+      "url": "https://flap.mypinata.cloud/ipfs/bafkreiafgc36lr2kqsvjgp4sqecd3afw5bpbklzpi77botlo424wflj2pa",
+      "status": 200,
+      "contentType": "image/svg+xml",
+      "bytes": 886,
+      "sha256": "0530b7e5c74a84aa933f9281043d80b6e85e152f2f47fe174d6ee6b962ad3a78"
+    },
+    {
+      "url": "https://magenta-naval-penguin-822.mypinata.cloud/ipfs/bafkreifpdn7jul3h72sv4laamwbmdudrzcm5jim3mebxfhscso26t7wlsq",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 308,
+      "sha256": "af1b7e9a2f67fea55e2c006582c1d071c899d4a19b6103729e4293b5e9fecb94"
+    },
+    {
+      "url": "https://magenta-naval-penguin-822.mypinata.cloud/ipfs/bafkreiafgc36lr2kqsvjgp4sqecd3afw5bpbklzpi77botlo424wflj2pa",
+      "status": 200,
+      "contentType": "image/svg+xml",
+      "bytes": 886,
+      "sha256": "0530b7e5c74a84aa933f9281043d80b6e85e152f2f47fe174d6ee6b962ad3a78"
+    }
+  ]
+}

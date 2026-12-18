@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0e0b0c">
+  <meta name="foglaunch-api" content="">
+  <meta name="description" content="FogVault tax and reserve console: Flap Pool Launch Token Dock integration, live BSC Testnet 97 vault balance, and client-side ERC-5564 stealth address toolkit.">
+  <title>FogVault &amp; Stealth Claims — FOG LAUNCH</title>
+  <link rel="icon" href="/assets/foglaunch-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <svg class="svg-sprite" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="upRight" viewBox="0 0 20 20"><path d="M4 16 16 4M4 4h12v12"/></symbol>
+    <symbol id="down" viewBox="0 0 20 20"><path d="M10 2v16m-7-7 7 7 7-7"/></symbol>
+  </svg>
+
+  <header class="masthead solid" id="masthead">
+    <a class="brand" href="/" aria-label="FOG LAUNCH">
+      <img src="/assets/foglaunch-lockup.svg" alt="FOG LAUNCH" width="189" height="24">
+    </a>
+    <nav class="links" id="links" aria-label="Primary navigation">
+      <a href="/" data-zh="认购">Launch</a>
+      <a href="/privacy" data-zh="隐私">Privacy</a>
+      <a href="/vault" aria-current="page" data-zh="金库">Vault</a>
+      <a href="/judge" data-zh="评委验证">Judge 60s</a>
+    </nav>
+    <div class="tools">
+      <button class="language" type="button" aria-label="切换中文" id="language" lang="zh-Hans">中文</button>
+      <button type="button" class="btn app" id="connect-wallet-btn">
+        <span id="wallet-label" data-zh="连接钱包">Connect wallet</span>
+        <svg class="icon" aria-hidden="true"><use href="#upRight"/></svg>
+      </button>
+      <button class="menu" id="menu" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><i></i><i></i></button>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="subhero" id="top" aria-labelledby="vault-title">
+      <div class="subhero-visual">
+        <img src="/assets/hero-vault.svg" alt="Flow from Flap Portal launchTaxTokenV2 through TokenDockRouter into FogVault and ERC-5564 stealth payouts" width="1200" height="320" fetchpriority="high">
+        <div class="subhero-meta">
+          <span><i class="sq"></i> FLAP POOL LAUNCH (PL-V1) TOKEN DOCK + BALANCE-DELTA TAX VAULT</span>
+          <span>LIVE BLOCK <strong id="hero-block">—</strong></span>
+        </div>
+      </div>
+
+      <div class="eyebrow"><i class="sq"></i><span data-zh="税收金库 / 003">The tax vault / 003</span></div>
+      <h1 id="vault-title" data-zh="发射成池，只是第一幕。">The launch is only the first scene.</h1>
+      <p class="lead" data-zh="FogLauncher 通过 Flap 的 launchTaxTokenV2 一笔成池后，预留代币进入 TokenDockRouter，后续买卖税持续注入 FogVault，并通过 EIP-712 凭证与 ERC-5564 隐身地址领取。全程零 VRF 依赖。">After <code>FogLauncher</code> triggers Flap's single-transaction <code>launchTaxTokenV2</code>, reserved supply enters Flap's <code>TokenDockRouter</code> via <code>initializeDistribution</code>, while ongoing buy and sell tax feeds <code>FogVault</code> under strict balance-delta accounting and fixed claim budgets. Zero VRF dependency.</p>
+
+      <div class="visual-frame">
+        <img src="/assets/visual-flap-lifecycle.svg" alt="Three-phase lifecycle from uniform 0.1 tBNB bidding through one-transaction Flap launch to continuous tax vault payouts" width="900" height="220">
+      </div>
+    </section>
+
+    <section class="chapter" aria-labelledby="stealth-title">
+      <div class="eyebrow"><i class="sq"></i><span data-zh="隐身领奖与风控规则">Stealth claims &amp; vault invariants</span></div>
+      <h2 id="stealth-title" data-zh="本地派生一次性隐身地址">Derive a fresh stealth address locally</h2>
+
+      <div class="grid-2">
+        <article class="panel-card">
+          <span class="step-num"><i class="sq"></i> ERC-5564 / CLIENT-SIDE STEALTH TOOLKIT</span>
+          <h3 data-zh="生成隐身收款地址">Generate Fresh Stealth Address</h3>
+          <p>Derive a single-use stealth receive address and ephemeral view tag locally in your browser using Web Crypto before requesting a reserve token or tax reward claim.</p>
+          <div class="visual-frame">
+            <img src="/assets/visual-stealth-flow.svg" alt="Four-step ERC-5564 stealth derivation, EIP-712 voucher, vault payout, and local announcement scan" width="900" height="220">
+          </div>
+          <div class="action-row">
+            <button class="btn primary" id="gen-stealth-btn" type="button">
+              <span data-zh="生成隐身地址">Generate stealth address</span>
+              <svg class="icon" aria-hidden="true"><use href="#upRight"/></svg>
+            </button>
+            <button class="btn" id="copy-stealth-btn" type="button" disabled>
+              <span data-zh="复制隐身地址">Copy stealth address</span>
+            </button>
+          </div>
+          <pre class="log-box" id="stealth-output" tabindex="0">Click "Generate stealth address" to derive a fresh ephemeral stealth address, view tag, and ERC-5564 announcement payload locally.</pre>
+        </article>
+
+        <article class="panel-card">
+          <span class="step-num"><i class="sq"></i> DETERMINISTIC TERRITORY / ZERO VRF</span>
+          <h3 data-zh="金库参数与链上实时余额">Vault Rules &amp; Live Chain 97 Balance</h3>
+          <dl class="metric-list">
+            <div><dt>FogVault Proxy (97)</dt><dd>0xaC794Cde...117bC6F2</dd></div>
+            <div><dt>Flap TokenDockRouter (97)</dt><dd>0x000048E8...31a0000</dd></div>
+            <div><dt>Tax Range Enforced</dt><dd>100–1,000 bps (min one side)</dd></div>
+            <div><dt>Claim Authorization</dt><dd>EIP-712 Chain 97 Voucher</dd></div>
+            <div><dt>Replay Protection</dt><dd>One-Time bytes32 claimId</dd></div>
+            <div><dt>Timeout Refund</dt><dd class="good">Permissionless 100% 0.1 tBNB</dd></div>
+            <div><dt>Vault Live Balance</dt><dd class="good" id="vault-balance">—</dd></div>
+            <div><dt>Verified Stealth Tx (97)</dt><dd>0xe73c9904...76d777b</dd></div>
+          </dl>
+          <div class="log-box">Territory seed formula (zero VRF):
+keccak256(abi.encode(launchBlockHash, disclosedTotalBid, disclosedRedScore, disclosedBlueScore, disclosedWinningFaction))</div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand" href="/" aria-label="FOG LAUNCH">
+      <img src="/assets/foglaunch-lockup.svg" alt="FOG LAUNCH" width="147" height="19">
+    </a>
+    <span>© 2026 FOG LAUNCH · <span id="footer-block">BLOCK —</span></span>
+    <a href="#top"><span data-zh="返回顶部">Back to top</span> <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+  </footer>
+</body>
+</html>

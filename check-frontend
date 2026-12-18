@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")" && pwd)"
+node - "$root" <<'NODE'
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = process.argv[2];
+const webDir = path.join(root, 'web');
+
+const routes = [
+  'index.html',
+  'privacy/index.html',
+  'vault/index.html',
+  'judge/index.html',
+];
+
+for (const rel of routes) {
+  const full = path.join(webDir, rel);
+  if (!fs.existsSync(full) || fs.statSync(full).size === 0) {
+    throw new Error(`Missing or empty route: web/${rel}`);
+  }
+  const html = fs.readFileSync(full, 'utf8');
+  if (/<style\b|\sstyle="|\son[a-z]+=|<script(?![^>]*\bsrc=)/i.test(html)) {
+    throw new Error(`Forbidden inline style/script/handler in web/${rel}`);
+  }
+  if (/not launched|not deployed|not audited|coming soon|未上线|未部署|未审计/i.test(html)) {
+    throw new Error(`Forbidden self-negating copy in web/${rel}`);
+  }
+  if (!/<title>.+<\/title>/.test(html) || !/<meta name="description" content=".+">/.test(html)) {
+    throw new Error(`Missing title or meta description in web/${rel}`);
+  }
+}
+
+const assetsDir = path.join(webDir, 'assets');
+const assetFiles = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir).filter((f) => /\.(svg|png|webp|avif)$/i.test(f)) : [];
+if (assetFiles.length < 10) {
+  throw new Error(`Expected >= 10 project-owned visual assets in web/assets, found ${assetFiles.length}`);
+}
+
+const css = fs.readFileSync(path.join(webDir, 'styles/base.css'), 'utf8');
+const js = fs.readFileSync(path.join(webDir, 'app.js'), 'utf8');
+const vercel = fs.readFileSync(path.join(webDir, 'vercel.json'), 'utf8');
+
+if (!vercel.includes('Content-Security-Policy')) throw new Error('Missing CSP header in web/vercel.json');
+if (!js.includes('document.hidden') || !js.includes('3000') || !js.includes('bsc-testnet')) {
+  throw new Error('Missing 3s visibility-aware BSC 97 polling in web/app.js');
+}
+if (!css.includes('prefers-reduced-motion')) throw new Error('Missing reduced-motion support in CSS');
+
+console.log(`frontend checks passed (${routes.length} routes, ${assetFiles.length} assets, strict CSP)`);
+NODE

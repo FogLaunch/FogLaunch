@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0e0b0c">
+  <meta name="foglaunch-api" content="">
+  <meta name="description" content="FogLaunch privacy boundary specification: Nym Mixnet four-part routing report, Zama FHEVM selective auditor ACL, and ERC-5564 stealth claim guarantees.">
+  <title>Privacy Boundary &amp; Nym Report — FOG LAUNCH</title>
+  <link rel="icon" href="/assets/foglaunch-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <svg class="svg-sprite" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="upRight" viewBox="0 0 20 20"><path d="M4 16 16 4M4 4h12v12"/></symbol>
+    <symbol id="down" viewBox="0 0 20 20"><path d="M10 2v16m-7-7 7 7 7-7"/></symbol>
+    <symbol id="dl" viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3"/></symbol>
+  </svg>
+
+  <header class="masthead solid" id="masthead">
+    <a class="brand" href="/" aria-label="FOG LAUNCH">
+      <img src="/assets/foglaunch-lockup.svg" alt="FOG LAUNCH" width="189" height="24">
+    </a>
+    <nav class="links" id="links" aria-label="Primary navigation">
+      <a href="/" data-zh="认购">Launch</a>
+      <a href="/privacy" aria-current="page" data-zh="隐私">Privacy</a>
+      <a href="/vault" data-zh="金库">Vault</a>
+      <a href="/judge" data-zh="评委验证">Judge 60s</a>
+    </nav>
+    <div class="tools">
+      <button class="language" type="button" aria-label="切换中文" id="language" lang="zh-Hans">中文</button>
+      <button type="button" class="btn app" id="connect-wallet-btn">
+        <span id="wallet-label" data-zh="连接钱包">Connect wallet</span>
+        <svg class="icon" aria-hidden="true"><use href="#upRight"/></svg>
+      </button>
+      <button class="menu" id="menu" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><i></i><i></i></button>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="subhero" id="top" aria-labelledby="privacy-title">
+      <div class="subhero-visual">
+        <img src="/assets/hero-privacy.svg" alt="Three-layer privacy boundary schematic across Nym Mixnet, Zama FHEVM 97, and ERC-5564 Stealth" width="1200" height="320" fetchpriority="high">
+        <div class="subhero-meta">
+          <span><i class="sq"></i> THREAT MODEL &amp; SELECTIVE DISCLOSURE · BSC TESTNET 97</span>
+          <span>LIVE BLOCK <strong id="hero-block">—</strong></span>
+        </div>
+      </div>
+
+      <div class="eyebrow"><i class="sq"></i><span data-zh="隐私边界 / 002">Privacy boundary / 002</span></div>
+      <h1 id="privacy-title" data-zh="每一层都诚实写清它隐藏了什么。">Every layer tells the truth about what it hides.</h1>
+      <p class="lead" data-zh="FogLaunch 不夸大隐私承诺。每一层只隔离自己的威胁面，并公开链上或本地可复核的证据，标明什么保持保密、什么在结算时披露、什么元数据依然公开。">FogLaunch never overclaims privacy. Each layer isolates a distinct threat surface and publishes verifiable proof of what stays private, what discloses on settlement, and what metadata remains public on BSC Testnet 97.</p>
+
+      <div class="visual-frame">
+        <img src="/assets/visual-architecture.svg" alt="End-to-end architecture connecting Web Cockpit, Nym Mixnet, Zama FHEVM 97, FogLauncher, Flap Portal 97, FogVault, and ERC-5564" width="1100" height="300">
+      </div>
+    </section>
+
+    <section class="chapter" aria-labelledby="matrix-title">
+      <div class="eyebrow"><i class="sq"></i><span data-zh="三问矩阵">Three-question matrix</span></div>
+      <h2 id="matrix-title" data-zh="谁看不见，谁能验？">Who cannot see, and who can verify?</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>What Stays Private</th>
+              <th>When &amp; Who Can See</th>
+              <th>Trustless Verification</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Nym Mixnet</strong></td>
+              <td>Client source IP and HTTP timing pattern between browser and relayer ingress.</td>
+              <td>Destination sees only the Nym IPR exit IP (verified <code>185.47.253.194</code>). Direct IP is SHA-256 redacted for comparison.</td>
+              <td>Four-part Nym Routing Report below (<code>sourceIpCheck.differ === true</code>, <code>appBypassHosts: []</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Zama FHEVM 97</strong></td>
+              <td>Per-participant bid percentage (<code>0–100</code>) and faction choice (<code>RED/BLUE</code>) stored as <code>euint64</code>.</td>
+              <td>Participant via FHE ACL; optional auditor via <code>grantAuditorAccess(auditor)</code>; public sees only 3 KMS-verified aggregates after close.</td>
+              <td>ZKPoK input proof on write + <code>FHE.checkSignatures</code> over <code>(totalBid, redScore, blueScore)</code> on settlement.</td>
+            </tr>
+            <tr>
+              <td><strong>ERC-5564 Stealth</strong></td>
+              <td>Link between a participant's funding wallet and their fresh token or tax receiving address.</td>
+              <td>Recipient scans announcements locally with view key. Public sees relayer tx, announcement event, and payout amount.</td>
+              <td>EIP-712 chain-97 voucher verification, one-time <code>claimId</code> nullifier, and fixed <code>claimBudget</code> cap.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="chapter" aria-labelledby="tools-title">
+      <div class="eyebrow"><i class="sq"></i><span data-zh="实证与合规工具">Verification &amp; selective disclosure</span></div>
+      <h2 id="tools-title" data-zh="实测报告与审计授权">Live proofs &amp; auditor ACL</h2>
+      <div class="grid-2">
+        <article class="panel-card">
+          <span class="step-num"><i class="sq"></i> VERIFIED ARTIFACT / NYM MIXNET</span>
+          <h3 data-zh="四段式 Nym 路由实测报告">Four-Part Nym Routing Report</h3>
+          <p>Generated live through Nym Mixnet on Node 24. Direct baseline IP is SHA-256 redacted while confirming zero application clearnet bypass.</p>
+          <div class="action-row">
+            <button class="btn primary" id="export-report-btn" type="button">
+              <span data-zh="下载 JSON 报告">Download JSON report</span>
+              <svg class="icon" aria-hidden="true"><use href="#dl"/></svg>
+            </button>
+          </div>
+          <pre class="log-box" id="nym-report-pre" tabindex="0">Loading verified Nym Routing Report...</pre>
+        </article>
+
+        <article class="panel-card">
+          <span class="step-num"><i class="sq"></i> ZAMA FHE ACL / SELECTIVE DISCLOSURE</span>
+          <h3 data-zh="审计员只读解密授权">Selective Auditor Disclosure</h3>
+          <p>Participants retain full ownership of their encrypted handles and may grant read-only FHE decryption access to a chosen auditor or hackathon judge via <code>FogFHEEngine.grantAuditorAccess(address)</code>.</p>
+          <div class="control-group">
+            <label class="control-label" for="auditor-address-input"><span>Auditor / Judge EVM Address</span><span>BSC 97</span></label>
+            <input class="text-input" id="auditor-address-input" type="text" placeholder="0x0000000000000000000000000000000000000000" autocomplete="off">
+          </div>
+          <div class="action-row">
+            <button class="btn" id="grant-auditor-btn" type="button">
+              <span data-zh="生成 ACL 授权调用">Prepare auditor ACL grant</span>
+              <svg class="icon" aria-hidden="true"><use href="#upRight"/></svg>
+            </button>
+          </div>
+          <div class="log-box" id="auditor-log" role="status" aria-live="polite">Enter a valid 0x EVM address to preview the exact FHE ACL call data and scope (read-only access to your encrypted bid and faction handle).</div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand" href="/" aria-label="FOG LAUNCH">
+      <img src="/assets/foglaunch-lockup.svg" alt="FOG LAUNCH" width="147" height="19">
+    </a>
+    <span>© 2026 FOG LAUNCH · <span id="footer-block">BLOCK —</span></span>
+    <a href="#top"><span data-zh="返回顶部">Back to top</span> <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+  </footer>
+</body>
+</html>

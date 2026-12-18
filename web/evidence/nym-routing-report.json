@@ -1,0 +1,50 @@
+{
+  "report": "nym-routing-report",
+  "status": "pass",
+  "generatedAt": "2026-12-18T04:36:31.846Z",
+  "node": "v24.18.0",
+  "outboundFlows": [
+    {
+      "flow": "api.ipify source IP check",
+      "route": "mixnet"
+    },
+    {
+      "flow": "api.ipify direct baseline",
+      "route": "clearnet",
+      "reason": "redacted baseline comparison"
+    },
+    {
+      "flow": "Nym topology and gateway",
+      "route": "clearnet",
+      "reason": "required by the tunnel itself"
+    }
+  ],
+  "sourceIpCheck": {
+    "mixnetIp": "185.47.253.194",
+    "directIpSha256": "3c6b8f0e7d1a382bbf8b41269d01a54743667d5bf9e60edc7b941094a0781888",
+    "mixnetIpSha256": "c77f0c212734fbf64537ea753fa7a0768928c93b720415fe3e13cb301445c39c",
+    "differ": true
+  },
+  "bypassCheck": {
+    "setupHosts": [
+      "validator.nymtech.net",
+      "stake-11.turquoiselab.io"
+    ],
+    "appBypassHosts": [],
+    "pass": true
+  },
+  "latency": {
+    "mixnetMs": [
+      5571,
+      1061,
+      1146
+    ],
+    "directMs": [
+      517,
+      262,
+      268
+    ]
+  },
+  "elapsedMs": 21247,
+  "privacy": "The direct IP is hashed. Nym hides the request source from the destination through the IPR, while the destination still sees the IPR address."
+}

@@ -1,0 +1,76 @@
+{
+  "network": "bsc-testnet-97",
+  "chainId": 97,
+  "rpcUrl": "https://bsc-testnet.bnbchain.org",
+  "deployer": "0xA6aE2E0bb36017E0bCC526616fdCFe18c41Cd7aC",
+  "executedAt": "2026-12-18T06:32:29.609Z",
+  "proxies": {
+    "launcher": "0x1a230c54f7eee104e34aa24f2313aa555a7c3d90",
+    "fhe": "0xb3596273ad2ebb7755ff11f3da6ecff10c346f0b",
+    "vault": "0xac794cde2dbbd391c811dda3e32aa137117bc6f2"
+  },
+  "implementations": {
+    "launcher": "0x27b748ec687e60de7aeea4decb12f46757505b5e",
+    "fhe": "0xcb835ab3ca1c04078a930f8a689c3a9ea4a872e3",
+    "vault": "0x90b6f366e4fc24a429bdc6b4ceff25c6c5198abc"
+  },
+  "uupsChecks": {
+    "launcher": {
+      "version": "1.0.0",
+      "implementation": "0x27B748eC687E60De7AEeA4DecB12F46757505B5E"
+    },
+    "fhe": {
+      "version": "1.0.0",
+      "implementation": "0xCb835Ab3cA1C04078a930F8a689c3a9ea4A872E3"
+    },
+    "vault": {
+      "version": "1.0.0",
+      "implementation": "0x90b6f366e4Fc24a429BdC6B4cefF25c6C5198abC"
+    }
+  },
+  "transactions": [
+    {
+      "label": "depositCover(0.1 tBNB)",
+      "hash": "0x689324a42b05ddde22817ec72c687e830f69c6433e3c1891866d13801cb65a20",
+      "blockNumber": "149146240",
+      "gasUsed": "76783",
+      "elapsedMs": 4820,
+      "explorerUrl": "https://testnet.bscscan.com/tx/0x689324a42b05ddde22817ec72c687e830f69c6433e3c1891866d13801cb65a20"
+    },
+    {
+      "label": "fundFogVault(0.05 tBNB test tax)",
+      "hash": "0x0fecb733bf2210d71c61c86c08467f554f3fa93e72d91355e77cc1b94d2890b3",
+      "blockNumber": "149146250",
+      "gasUsed": "71556",
+      "elapsedMs": 4729,
+      "explorerUrl": "https://testnet.bscscan.com/tx/0x0fecb733bf2210d71c61c86c08467f554f3fa93e72d91355e77cc1b94d2890b3"
+    },
+    {
+      "label": "FogVault.claimTaxWithVoucher(0.02 tBNB -> ERC-5564 stealth)",
+      "hash": "0xe73c99042705ca973042fe2877ca788cfbeca6829d39b08886a445b9076d777b",
+      "blockNumber": "149146261",
+      "gasUsed": "135745",
+      "elapsedMs": 4704,
+      "explorerUrl": "https://testnet.bscscan.com/tx/0xe73c99042705ca973042fe2877ca788cfbeca6829d39b08886a445b9076d777b"
+    }
+  ],
+  "zamaLiveWrite": {
+    "status": "recorded_error",
+    "error": "@zama-fhe/sdk exports: ACL_TOPICS, AclPausedError, AclTopics, BalanceCheckUnavailableError, BaseSigner, ChainMismatchError, ChromeSessionStorage, ConfigurationError, Decryption, DecryptionFailedError, DefaultRegistryAddresses, DelegationContractIsSelfError, DelegationCooldownError, DelegationDelegateCannotBeWildcardError, DelegationDelegateEqualsContractError, DelegationExpirationTooSoonError, DelegationExpiredError, DelegationExpiryUnchangedError, DelegationNotFoundError, DelegationNotPropagatedError, DelegationSelfNotAllowedError, Delegations, ERC1363_INTERFACE_ID, ERC20ReadFailedError, ERC7984_INTERFACE_ID, ERC7984_WRAPPER_INTERFACE_ID, EncryptOffloadUnavailableError, EncryptionFailedError, HcuBlockLimitExceededError, HcuTransactionLimitExceededError, IndexedDBStorage, InsufficientAllowanceError, InsufficientConfidentialBalanceError, InsufficientERC20BalanceError, InvalidTransportKeyPairError, KeyWrappingError, MAX_UINT64, MemoryStorage, MutableWalletAccountStore, NoCiphertextError, NotEntitledError, Offline, PermitCheckUnavailableError, Permits, PreparedPermitChainMismatchError, PreparedPermitExpiredError, RelayerRequestFailedError, RevokedKmsContextError, RpcRateLimitError, SignerNotConfiguredError, SignerRequiredError, SigningFailedError, SigningRejectedError, TOKEN_TOPICS, Token, Topics, TransactionOutcomeUnknownError, TransactionRevertedError, TransportKeyPairChangedError, TransportKeyPairExpiredError, UnshieldAlreadyFinalizedError, UnwrapNotMinedError, VaultBatchNotDispatchedError, VaultBatcherPausedError, VaultBatcherReadFailedError, VaultJoinUnconfirmedError, WILDCARD_CONTRACT, WalletAccountNotReadyError, WalletNotConnectedError, WrappedToken, WrappersRegistry, ZERO_ENCRYPTED_VALUE, ZamaError, ZamaErrorCode, ZamaSDK, ZamaSDKEvents, allowanceContract, anvil, approveContract, balanceOfContract, bscTestnet, chains, chromeSessionStorage, cleartext, confidentialBalanceOfContract, confidentialTotalSupplyContract, confidentialTransferAndCallContract, confidentialTransferContract, confidentialTransferFromAndCallContract, confidentialTransferFromContract, createConfig, createWalletAccountStore, decimalsContract, decodeAclEvent, decodeAclEvents, decodeConfidentialTransfer, decodeDelegatedForUserDecryption, decodeOnChainEvent, decodeOnChainEvents, decodeRevokedDelegationForUserDecryption, decodeUnwrapFinalized, decodeUnwrapRequested, decodeWrap, delegateForUserDecryptionContract, finalizeUnwrapContract, findDelegatedForUserDecryption, findRevokedDelegationForUserDecryption, findUnwrapRequested, findWrap, getConfidentialTokenAddressContract, getDelegationExpiryContract, getTokenAddressContract, getTokenPairContract, getTokenPairsContract, getTokenPairsLengthContract, getTokenPairsSliceContract, hardhat, hoodi, indexedDBStorage, inferredTotalSupplyContract, isConfidentialTokenContract, isConfidentialTokenValidContract, isConfidentialWrapperContract, isEncryptedValueZero, isHandleDelegatedContract, isOperatorContract, isRetryable, mainnet, matchZamaError, memoryStorage, nameContract, parsePreparedPermit, persistAllowedContract, polygon, polygonAmoy, rateContract, retryAfterSeconds, revokeDelegationContract, sepolia, setOperatorContract, supportsInterfaceContract, symbolContract, transferAndCallContract, underlyingContract, unwrapAmountContract, unwrapContract, unwrapFromBalanceContract, unwrapRequesterContract, wrapContract"
+  },
+  "stealthClaim": {
+    "claimId": "0xddb6a55bd968ca2f8798731a6002330f351f78a8faa46289e44732321adfebed",
+    "stealthAddress": "0x83b5d574a51af31b72835472b7a665d290b1c967",
+    "stealthBalanceTbnb": "0.02",
+    "vaultTotalClaimedTbnb": "0.02",
+    "tx": {
+      "label": "FogVault.claimTaxWithVoucher(0.02 tBNB -> ERC-5564 stealth)",
+      "hash": "0xe73c99042705ca973042fe2877ca788cfbeca6829d39b08886a445b9076d777b",
+      "blockNumber": "149146261",
+      "gasUsed": "135745",
+      "elapsedMs": 4704,
+      "explorerUrl": "https://testnet.bscscan.com/tx/0xe73c99042705ca973042fe2877ca788cfbeca6829d39b08886a445b9076d777b"
+    }
+  },
+  "deployerRemainingTbnb": "8.8488836787"
+}

@@ -1,0 +1,635 @@
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+pragma solidity ^0.8.27;
+
+import {Test} from "forge-std/Test.sol";
+import {FHE, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
+import {FheType} from "@fhevm/host-contracts/contracts/shared/FheType.sol";
+import {FhevmTest} from "forge-fhevm/src/FhevmTest.sol";
+import {ERC5564Announcer} from "../src/ERC5564Announcer.sol";
+import {FogFHEEngine} from "../src/FogFHEEngine.sol";
+import {FogLauncher} from "../src/FogLauncher.sol";
+import {FogVault} from "../src/FogVault.sol";
+import {IFlapPortal, IFlapScamWordChecker, IFlapStrategy, IFlapTokenDock} from "../src/flap/IFlapPoolLaunch.sol";
+import {ERC1967Proxy} from "../src/upgrade/ERC1967Proxy.sol";
+import {UUPSBase} from "../src/upgrade/UUPSBase.sol";
+
+contract FogLauncherV2 is FogLauncher {
+    function version() external pure override returns (string memory) {
+        return "2.0.0";
+    }
+}
+
+contract FogVaultV2 is FogVault {
+    function version() external pure override returns (string memory) {
+        return "2.0.0";
+    }
+}
+
+contract FogFHEEngineV2 is FogFHEEngine {
+    function version() external pure override returns (string memory) {
+        return "2.0.0";
+    }
+}
+
+contract MockERC20 {
+    string public name;
+    string public symbol;
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+
+    constructor(string memory name_, string memory symbol_, address to, uint256 supply) {
+        name = name_;
+        symbol = symbol_;
+        balanceOf[to] = supply;
+    }
+
+    function approve(address spender, uint256 value) external returns (bool) {
+        allowance[msg.sender][spender] = value;
+        return true;
+    }
+
+    function transfer(address to, uint256 value) external returns (bool) {
+        require(balanceOf[msg.sender] >= value, "bal");
+        balanceOf[msg.sender] -= value;
+        balanceOf[to] += value;
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 value) external returns (bool) {
+        require(balanceOf[from] >= value, "bal");
+        require(allowance[from][msg.sender] >= value, "allow");
+        allowance[from][msg.sender] -= value;
+        balanceOf[from] -= value;
+        balanceOf[to] += value;
+        return true;
+    }
+}
+
+contract MockTokenDock is IFlapTokenDock {
+    mapping(address => mapping(address => uint256)) public override balanceOf;
+    mapping(address => uint256) public override totalReserved;
+
+    function deposit(address token, uint256 amount) external override {
+        require(MockERC20(token).transferFrom(msg.sender, address(this), amount), "dock deposit");
+        balanceOf[token][msg.sender] += amount;
+        totalReserved[token] += amount;
+    }
+
+    function withdraw(address token, uint256 amount, address to) external override {
+        require(balanceOf[token][msg.sender] >= amount, "dock bal");
+        balanceOf[token][msg.sender] -= amount;
+        totalReserved[token] -= amount;
+        require(MockERC20(token).transfer(to, amount), "dock withdraw");
+    }
+}
+
+contract MockScamWordChecker is IFlapScamWordChecker {
+    function isScamWord(string calldata name_, string calldata symbol_)
+        external
+        pure
+        override
+        returns (bool nameBad, bool symbolBad)
+    {
+        bytes32 nh = keccak256(bytes(name_));
+        bytes32 sh = keccak256(bytes(symbol_));
+        nameBad = (nh == keccak256("Tether") || nh == keccak256("USDT"));
+        symbolBad = (sh == keccak256("USDT") || sh == keccak256("BTC"));
+    }
+}
+
+contract MockFlapPortal {
+    address public lastToken;
+    address public lastPool;
+    uint256 public lastQuoteValue;
+
+    function launchTaxTokenV2(
+        IFlapPortal.CreateTaxTokenParams calldata p,
+        IFlapPortal.Distribution calldata distribution,
+        IFlapPortal.CreatorBuyParams calldata
+    ) external payable returns (address token, address pool) {
+        require(msg.value == p.poolQuote + p.creatorBuyQuote, "bad native value");
+        lastQuoteValue = msg.value;
+        MockERC20 deployed = new MockERC20(p.name, p.symbol, address(this), p.totalSupply);
+        token = address(deployed);
+        pool = address(0x000000000000000000000000000000000000bEEF);
+        lastToken = token;
+        lastPool = pool;
+
+        if (distribution.target == IFlapPortal.DistributionTarget.EXPLICIT && distribution.amount > 0) {
+            deployed.approve(distribution.strategy, distribution.amount);
+            IFlapStrategy(distribution.strategy)
+                .initializeDistribution(token, distribution.amount, distribution.configData, p.salt);
+        }
+    }
+}
+
+contract FogLaunchTest is FhevmTest {
+    FogLauncher internal launcher;
+    FogLauncher internal launcherImpl;
+    FogFHEEngine internal fheImpl;
+    FogVault internal vaultImpl;
+    ERC5564Announcer internal announcer;
+    MockFlapPortal internal mockPortal;
+    MockTokenDock internal mockDock;
+    MockScamWordChecker internal mockScam;
+
+    uint256 internal constant RELAYER_PK = 0xB0B1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF1234567890AB;
+    address internal relayer;
+    address internal guardian = address(0x4D58);
+    address internal alice = address(0xA11CE);
+    address internal bob = address(0xB0B);
+    address internal attacker = address(0xBAD);
+    address internal auditor = address(0xA0D17);
+    address internal stealthAlice = address(0x57EA171);
+
+    function setUp() public override {
+        super.setUp();
+        relayer = vm.addr(RELAYER_PK);
+        mockPortal = new MockFlapPortal();
+        mockDock = new MockTokenDock();
+        mockScam = new MockScamWordChecker();
+        announcer = new ERC5564Announcer();
+        launcherImpl = new FogLauncher();
+        fheImpl = new FogFHEEngine();
+        vaultImpl = new FogVault();
+        launcher = _deploySuite("FogLaunch", "FOG", 200, 200);
+    }
+
+    function _deploySuite(string memory name_, string memory symbol_, uint16 buyTax_, uint16 sellTax_)
+        internal
+        returns (FogLauncher)
+    {
+        uint64 n = vm.getNonce(address(this));
+        address predictedLauncher = vm.computeCreateAddress(address(this), n + 2);
+
+        address fheProxy = address(
+            new ERC1967Proxy(
+                address(fheImpl),
+                abi.encodeCall(
+                    FogFHEEngine.initialize,
+                    (address(this), predictedLauncher, guardian, address(_acl), address(_executor), address(_kmsVerifier))
+                )
+            )
+        );
+        address vaultProxy = address(
+            new ERC1967Proxy(
+                address(vaultImpl),
+                abi.encodeCall(
+                    FogVault.initialize,
+                    (
+                        predictedLauncher,
+                        address(this),
+                        relayer,
+                        address(mockPortal),
+                        guardian,
+                        address(mockDock),
+                        address(announcer),
+                        2 ether
+                    )
+                )
+            )
+        );
+        address launcherProxy = address(
+            new ERC1967Proxy(
+                address(launcherImpl),
+                abi.encodeCall(
+                    FogLauncher.initialize,
+                    (
+                        FogLauncher.InitParams({
+                            owner: address(this),
+                            relayer: relayer,
+                            guardian: guardian,
+                            flapPortal: address(mockPortal),
+                            scamWordChecker: address(mockScam),
+                            fheProxy: fheProxy,
+                            vaultProxy: vaultProxy,
+                            announcer: address(announcer),
+                            name: name_,
+                            symbol: symbol_,
+                            metadataCid: "bafkreifpdn7jul3h72sv4laamwbmdudrzcm5jim3mebxfhscso26t7wlsq",
+                            buyTaxBps: buyTax_,
+                            sellTaxBps: sellTax_,
+                            biddingDuration: 1 hours,
+                            launchGraceDuration: 1 hours
+                        })
+                    )
+                )
+            )
+        );
+        assertEq(launcherProxy, predictedLauncher);
+        return FogLauncher(payable(launcherProxy));
+    }
+
+    function _signVoucher(FogVault vault, bytes32 structHash) internal view returns (bytes memory) {
+        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", vault.domainSeparator(), structHash));
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(RELAYER_PK, digest);
+        return abi.encodePacked(r, s, v);
+    }
+
+    function _encryptBid(address user, address engineAddr, uint256 pct, uint256 faction)
+        internal
+        returns (externalEuint64 bidExt, externalEuint64 factionExt, bytes memory proof)
+    {
+        uint256[] memory values = new uint256[](2);
+        values[0] = pct;
+        values[1] = faction;
+        FheType[] memory types = new FheType[](2);
+        types[0] = FheType.Uint64;
+        types[1] = FheType.Uint64;
+        (bytes32[] memory handles, bytes memory inputProof) = encrypt(values, types, user, engineAddr);
+        return (externalEuint64.wrap(handles[0]), externalEuint64.wrap(handles[1]), inputProof);
+    }
+
+    function test_uupsUpgradePreservesStateAndBlocksUnauthorized() public {
+        address fheAddr = address(launcher.fhe());
+        address vaultAddr = address(launcher.vault());
+        // Raw implementations cannot be initialized directly
+        vm.expectRevert(UUPSBase.AlreadyInitialized.selector);
+        launcherImpl.initialize(
+            FogLauncher.InitParams({
+                owner: address(this),
+                relayer: relayer,
+                guardian: guardian,
+                flapPortal: address(mockPortal),
+                scamWordChecker: address(mockScam),
+                fheProxy: fheAddr,
+                vaultProxy: vaultAddr,
+                announcer: address(announcer),
+                name: "FogLaunch",
+                symbol: "FOG",
+                metadataCid: "cid",
+                buyTaxBps: 200,
+                sellTaxBps: 200,
+                biddingDuration: 1 hours,
+                launchGraceDuration: 1 hours
+            })
+        );
+
+        // Deposit state before upgrade
+        vm.deal(alice, 1 ether);
+        vm.prank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        assertEq(launcher.version(), "1.0.0");
+        assertEq(launcher.vault().version(), "1.0.0");
+        assertEq(launcher.fhe().version(), "1.0.0");
+
+        FogLauncherV2 newLauncherImpl = new FogLauncherV2();
+        FogVaultV2 newVaultImpl = new FogVaultV2();
+        FogFHEEngineV2 newFheImpl = new FogFHEEngineV2();
+
+        // Unauthorized attacker cannot upgrade any of the 3 proxies
+        FogVault v = launcher.vault();
+        FogFHEEngine f = launcher.fhe();
+        vm.startPrank(attacker);
+        vm.expectRevert(FogLauncher.Unauthorized.selector);
+        launcher.upgradeToAndCall(address(newLauncherImpl), "");
+        vm.expectRevert(FogVault.Unauthorized.selector);
+        v.upgradeToAndCall(address(newVaultImpl), "");
+        vm.expectRevert(FogFHEEngine.Unauthorized.selector);
+        f.upgradeToAndCall(address(newFheImpl), "");
+        vm.stopPrank();
+
+        // Owner upgrades all 3 UUPS proxies seamlessly while preserving state
+        launcher.upgradeToAndCall(address(newLauncherImpl), "");
+        v.upgradeToAndCall(address(newVaultImpl), "");
+        f.upgradeToAndCall(address(newFheImpl), "");
+
+        assertEq(launcher.version(), "2.0.0");
+        assertEq(v.version(), "2.0.0");
+        assertEq(f.version(), "2.0.0");
+        assertEq(launcher.totalDeposits(), 0.1 ether);
+        assertTrue(launcher.hasDeposit(alice));
+        assertEq(launcher.tokenSymbol(), "FOG");
+    }
+
+    function test_constructorRejectsMainnetChain56() public {
+        address fheAddr = address(launcher.fhe());
+        address vaultAddr = address(launcher.vault());
+        vm.chainId(56);
+        bytes memory initData = abi.encodeCall(
+            FogLauncher.initialize,
+            (
+                FogLauncher.InitParams({
+                    owner: address(this),
+                    relayer: relayer,
+                    guardian: guardian,
+                    flapPortal: address(mockPortal),
+                    scamWordChecker: address(mockScam),
+                    fheProxy: fheAddr,
+                    vaultProxy: vaultAddr,
+                    announcer: address(announcer),
+                    name: "FogLaunch",
+                    symbol: "FOG",
+                    metadataCid: "cid",
+                    buyTaxBps: 200,
+                    sellTaxBps: 200,
+                    biddingDuration: 1 hours,
+                    launchGraceDuration: 1 hours
+                })
+            )
+        );
+        vm.expectRevert(FogLauncher.WrongChain.selector);
+        new ERC1967Proxy(address(launcherImpl), initData);
+    }
+
+    function test_constructorValidatesTaxLowerAndUpperBounds() public {
+        address fheAddr = address(launcher.fhe());
+        address vaultAddr = address(launcher.vault());
+        bytes memory lowTaxInit = abi.encodeCall(
+            FogLauncher.initialize,
+            (
+                FogLauncher.InitParams({
+                    owner: address(this),
+                    relayer: relayer,
+                    guardian: guardian,
+                    flapPortal: address(mockPortal),
+                    scamWordChecker: address(mockScam),
+                    fheProxy: fheAddr,
+                    vaultProxy: vaultAddr,
+                    announcer: address(announcer),
+                    name: "FogLaunch",
+                    symbol: "FOG",
+                    metadataCid: "cid",
+                    buyTaxBps: 50,
+                    sellTaxBps: 50,
+                    biddingDuration: 1 hours,
+                    launchGraceDuration: 1 hours
+                })
+            )
+        );
+        vm.expectRevert(FogLauncher.InvalidTax.selector);
+        new ERC1967Proxy(address(launcherImpl), lowTaxInit);
+
+        bytes memory highTaxInit = abi.encodeCall(
+            FogLauncher.initialize,
+            (
+                FogLauncher.InitParams({
+                    owner: address(this),
+                    relayer: relayer,
+                    guardian: guardian,
+                    flapPortal: address(mockPortal),
+                    scamWordChecker: address(mockScam),
+                    fheProxy: fheAddr,
+                    vaultProxy: vaultAddr,
+                    announcer: address(announcer),
+                    name: "FogLaunch",
+                    symbol: "FOG",
+                    metadataCid: "cid",
+                    buyTaxBps: 200,
+                    sellTaxBps: 1500,
+                    biddingDuration: 1 hours,
+                    launchGraceDuration: 1 hours
+                })
+            )
+        );
+        vm.expectRevert(FogLauncher.InvalidTax.selector);
+        new ERC1967Proxy(address(launcherImpl), highTaxInit);
+    }
+
+    function test_constructorRejectsScamWordNameOrSymbol() public {
+        address fheAddr = address(launcher.fhe());
+        address vaultAddr = address(launcher.vault());
+        bytes memory scamInit = abi.encodeCall(
+            FogLauncher.initialize,
+            (
+                FogLauncher.InitParams({
+                    owner: address(this),
+                    relayer: relayer,
+                    guardian: guardian,
+                    flapPortal: address(mockPortal),
+                    scamWordChecker: address(mockScam),
+                    fheProxy: fheAddr,
+                    vaultProxy: vaultAddr,
+                    announcer: address(announcer),
+                    name: "FogLaunch",
+                    symbol: "USDT",
+                    metadataCid: "cid",
+                    buyTaxBps: 200,
+                    sellTaxBps: 200,
+                    biddingDuration: 1 hours,
+                    launchGraceDuration: 1 hours
+                })
+            )
+        );
+        vm.expectRevert(FogLauncher.BlacklistedNameOrSymbol.selector);
+        new ERC1967Proxy(address(launcherImpl), scamInit);
+    }
+
+    function test_unauthorizedAttackerCannotGriefOrCloseOrDrain() public {
+        vm.deal(alice, 1 ether);
+        vm.prank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+
+        FogVault v = launcher.vault();
+        vm.startPrank(attacker);
+        vm.expectRevert(FogLauncher.Unauthorized.selector);
+        launcher.startRefunds();
+
+        vm.expectRevert(FogLauncher.Unauthorized.selector);
+        launcher.closeBidding();
+
+        vm.expectRevert(FogVault.Unauthorized.selector);
+        v.claimTaxDirect(keccak256("steal"), payable(attacker), 0.1 ether, "", "");
+        vm.stopPrank();
+    }
+
+    function test_permissionlessTimeoutRefundGuaranteesFullRecovery() public {
+        vm.deal(alice, 1 ether);
+        vm.deal(bob, 1 ether);
+        vm.prank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        vm.prank(bob);
+        launcher.depositCover{value: 0.1 ether}();
+
+        vm.prank(alice);
+        vm.expectRevert(FogLauncher.DeadlineNotReached.selector);
+        launcher.enableTimeoutRefunds();
+
+        vm.warp(launcher.launchDeadline() + 1);
+        vm.prank(alice);
+        launcher.enableTimeoutRefunds();
+
+        uint256 aliceBefore = alice.balance;
+        vm.prank(alice);
+        launcher.refund();
+        assertEq(alice.balance, aliceBefore + 0.1 ether);
+
+        vm.prank(alice);
+        vm.expectRevert(FogLauncher.NotDeposited.selector);
+        launcher.refund();
+
+        uint256 bobBefore = bob.balance;
+        vm.prank(bob);
+        launcher.refund();
+        assertEq(bob.balance, bobBefore + 0.1 ether);
+        assertEq(launcher.totalDeposits(), 0);
+    }
+
+    function test_outOfRangeBidCannotRigFactionScores() public {
+        vm.deal(alice, 1 ether);
+        vm.deal(attacker, 1 ether);
+
+        FogFHEEngine fhe = launcher.fhe();
+        (externalEuint64 badBid, externalEuint64 badFaction, bytes memory badProof) =
+            _encryptBid(attacker, address(fhe), 999_999, 0);
+        vm.prank(attacker);
+        vm.expectRevert(FogFHEEngine.DepositRequired.selector);
+        fhe.submitBid(badBid, badFaction, badProof);
+
+        vm.startPrank(attacker);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(badBid, badFaction, badProof);
+        vm.stopPrank();
+
+        (externalEuint64 validBid, externalEuint64 validFaction, bytes memory validProof) =
+            _encryptBid(alice, address(fhe), 35, 1);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(validBid, validFaction, validProof);
+        vm.stopPrank();
+
+        assertEq(decrypt(fhe.encryptedTotalBid()), 35);
+        assertEq(decrypt(fhe.encryptedRedScore()), 0);
+        assertEq(decrypt(fhe.encryptedBlueScore()), 35);
+    }
+
+    function test_selectiveDisclosureAuditorAccess() public {
+        vm.deal(alice, 1 ether);
+        FogFHEEngine fhe = launcher.fhe();
+        (externalEuint64 bidExt, externalEuint64 sideExt, bytes memory proof) = _encryptBid(alice, address(fhe), 60, 0);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(bidExt, sideExt, proof);
+        vm.stopPrank();
+
+        vm.prank(attacker);
+        vm.expectRevert(FogFHEEngine.CallerNotParticipant.selector);
+        fhe.grantAuditorAccess(auditor);
+
+        vm.prank(alice);
+        vm.expectEmit(true, true, false, false);
+        emit FogFHEEngine.AuditorAccessGranted(alice, auditor);
+        fhe.grantAuditorAccess(auditor);
+    }
+
+    function test_endToEndEncryptedBidSettlementFlapLaunchAndStealthClaims() public {
+        vm.deal(alice, 1 ether);
+        vm.deal(bob, 1 ether);
+        FogFHEEngine fhe = launcher.fhe();
+        FogVault vault = launcher.vault();
+
+        (externalEuint64 aBid, externalEuint64 aSide, bytes memory aProof) = _encryptBid(alice, address(fhe), 80, 0);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(aBid, aSide, aProof);
+        vm.stopPrank();
+
+        (externalEuint64 bBid, externalEuint64 bSide, bytes memory bProof) = _encryptBid(bob, address(fhe), 30, 1);
+        vm.startPrank(bob);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(bBid, bSide, bProof);
+        vm.stopPrank();
+
+        launcher.closeBidding();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory decryptionProof) = publicDecrypt(handles);
+        uint64 totalBid = uint64(clearVals[0]);
+        uint64 redScore = uint64(clearVals[1]);
+        uint64 blueScore = uint64(clearVals[2]);
+        assertEq(totalBid, 110);
+        assertEq(redScore, 80);
+        assertEq(blueScore, 30);
+
+        vm.expectRevert(FogFHEEngine.InvalidPublicDecryption.selector);
+        launcher.finalizeSettlement(110, 90, 30, decryptionProof);
+
+        vm.expectRevert();
+        launcher.finalizeSettlement(110, 30, 80, decryptionProof);
+
+        launcher.finalizeSettlement(totalBid, redScore, blueScore, decryptionProof);
+        assertEq(uint8(launcher.phase()), uint8(FogLauncher.Phase.Settled));
+        assertEq(fhe.disclosedWinningFaction(), 0);
+        assertEq(fhe.disclosedFairRate(), 55);
+
+        IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](1);
+        fees[0] = IFlapPortal.FeeConfig({
+            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 10000, configData: abi.encode(address(vault))
+        });
+        address[] memory emptyExempt = new address[](0);
+        IFlapPortal.CreateTaxTokenParams memory params = IFlapPortal.CreateTaxTokenParams({
+            name: "FogLaunch",
+            symbol: "FOG",
+            meta: "bafkreifpdn7jul3h72sv4laamwbmdudrzcm5jim3mebxfhscso26t7wlsq",
+            totalSupply: 1_000_000 ether,
+            salt: bytes32(uint256(7777)),
+            quoteToken: address(0),
+            dexId: 0,
+            poolQuote: 0.11 ether,
+            poolToken: 500_000 ether,
+            buyTaxRate: 200,
+            sellTaxRate: 200,
+            taxDuration: 30 days,
+            antiFarmerDuration: 1 days,
+            feeConfigs: fees,
+            antiSniperMode: 0,
+            exemptWindow: 0,
+            exemptAddrs: emptyExempt,
+            creatorBuyQuote: 0,
+            extensionID: bytes32(0),
+            extensionData: "",
+            commissionReceiver: address(0)
+        });
+        IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: address(vault),
+            amount: uint128(500_000 ether),
+            configData: ""
+        });
+        IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
+
+        (address token, address pool) = launcher.launchOnFlap(params, dist, cBuy);
+        assertTrue(token != address(0));
+        assertTrue(pool != address(0));
+        assertEq(mockPortal.lastQuoteValue(), 0.11 ether);
+        assertEq(vault.reserveBalance(), 500_000 ether);
+        assertTrue(vault.reserveDocked());
+
+        bytes32 reserveClaimId = keccak256("alice-reserve-1");
+        uint256 deadline = block.timestamp + 10 minutes;
+        bytes32 reserveHash = keccak256(
+            abi.encode(vault.RESERVE_CLAIM_TYPEHASH(), reserveClaimId, stealthAlice, 100_000 ether, deadline)
+        );
+        bytes memory reserveSig = _signVoucher(vault, reserveHash);
+
+        vm.expectEmit(true, true, true, true, address(launcher.announcer()));
+        emit ERC5564Announcer.Announcement(1, stealthAlice, address(vault), hex"02abcd", hex"01");
+        vault.claimReserveWithVoucher(
+            reserveClaimId, stealthAlice, 100_000 ether, deadline, reserveSig, hex"02abcd", hex"01"
+        );
+        assertEq(MockERC20(token).balanceOf(stealthAlice), 100_000 ether);
+
+        vm.deal(address(this), 1 ether);
+        (bool ok,) = address(vault).call{value: 0.5 ether}("");
+        assertTrue(ok);
+
+        bytes32 taxClaimId = keccak256("alice-tax-epoch-1");
+        bytes32 taxHash =
+            keccak256(abi.encode(vault.TAX_CLAIM_TYPEHASH(), taxClaimId, stealthAlice, 0.25 ether, deadline));
+        bytes memory taxSig = _signVoucher(vault, taxHash);
+
+        uint256 stealthBefore = stealthAlice.balance;
+        vault.claimTaxWithVoucher(
+            taxClaimId, payable(stealthAlice), 0.25 ether, deadline, taxSig, hex"03ef01", hex"02"
+        );
+        assertEq(stealthAlice.balance, stealthBefore + 0.25 ether);
+        assertEq(vault.claimed(), 0.25 ether);
+
+        FogLauncher.CampaignState memory state = launcher.getCampaignState();
+        assertEq(uint8(state.phase), uint8(FogLauncher.Phase.Launched));
+        assertEq(state.launchedToken, token);
+        assertEq(state.vaultBalance, 0.25 ether);
+    }
+}

@@ -1,0 +1,18 @@
+{
+  "status": "pass",
+  "chainId": 97,
+  "fheProxy": "0xb3596273ad2ebb7755ff11f3da6ecff10c346f0b",
+  "participant": "0xA6aE2E0bb36017E0bCC526616fdCFe18c41Cd7aC",
+  "encryptMs": 13524,
+  "txMs": 4859,
+  "hash": "0x9b1834e1e98fd526b80b07a65b7a393640d43b80a67f27d7f7d3c65b186485de",
+  "blockNumber": "149146578",
+  "gasUsed": "827606",
+  "explorerUrl": "https://testnet.bscscan.com/tx/0x9b1834e1e98fd526b80b07a65b7a393640d43b80a67f27d7f7d3c65b186485de",
+  "onChainState": {
+    "hasSubmitted": true,
+    "participantCount": "1",
+    "encryptedTotalBidHandle": "0xa7de2945cdab576d7de0d531b2496f90bfdb4ad504ff00000000000000610500",
+    "encryptedRedScoreHandle": "0x054a3be2644f6dcf8133628c2abd425d889f05146dff00000000000000610500"
+  }
+}

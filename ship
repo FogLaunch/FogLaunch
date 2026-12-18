@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")" && pwd)"
+cd "$root"
+
+./check-frontend
+node --test server/test.mjs
+
+if [[ "${1:-}" == "--dry-run" ]]; then
+  printf '%s\n' 'ship dry-run passed (frontend checks + relayer tests green).'
+  exit 0
+fi
+
+if [[ "${1:-}" == "--deploy-vercel" ]]; then
+  vercel deploy web --prod --yes
+  exit 0
+fi
+
+printf '%s\n' 'Usage: ./ship --dry-run | ./ship --deploy-vercel' >&2
+exit 2

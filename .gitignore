@@ -1,0 +1,29 @@
+.git/
+node_modules/
+__pycache__/
+.env
+.env.*
+!.env.example
+.DS_Store
+.vercel/
+.turbo/
+out/
+cache/
+broadcast/
+coverage/
+dist/
+artifacts/
+*.key
+*.keystore
+wallets/
+secrets/
+
+# Local development-only files (managed block)
+/AGENTS.md
+/CLAUDE.md
+/WORKLOG.md
+/docs/PROJECT.md
+/docs/DELIVERY-REPORT.md
+/docs/HACKQUEST-FORM-GUIDE.md
+/docs/HACKQUEST-SUBMISSION.md
+# End local development-only files
