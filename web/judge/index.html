@@ -110,7 +110,7 @@
                     <a class="mini-btn" href="https://testnet.bscscan.com/address/0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
-                <td class="good">Live on chain 97 (v1.0.0)</td>
+                <td class="good">Live on chain 97 (v1.1.0 · UUPS)</td>
               </tr>
               <tr>
                 <td>FogFHEEngine (UUPS Proxy)</td>
@@ -121,7 +121,7 @@
                     <a class="mini-btn" href="https://testnet.bscscan.com/address/0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
-                <td class="good">Live on chain 97 (v1.0.0)</td>
+                <td class="good">Live on chain 97 (v1.1.0 · UUPS)</td>
               </tr>
               <tr>
                 <td>FogVault (UUPS Proxy)</td>
@@ -132,7 +132,7 @@
                     <a class="mini-btn" href="https://testnet.bscscan.com/address/0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
-                <td class="good">Live on chain 97 (v1.0.0)</td>
+                <td class="good">Live on chain 97 (v1.1.0 · UUPS)</td>
               </tr>
               <tr>
                 <td>ERC5564Announcer</td>
@@ -179,6 +179,17 @@
                 <td class="good">Block 149146261 · Verified</td>
               </tr>
               <tr>
+                <td>Live UUPS v1.1.0 Upgrade Tx (Launcher + CID)</td>
+                <td>
+                  <code>0x498eec1806755274503d41174beeb98551933975cd17822edc596e0b1ae14548</code>
+                  <div class="cell-actions">
+                    <button type="button" class="mini-btn" data-copy="0x498eec1806755274503d41174beeb98551933975cd17822edc596e0b1ae14548" data-copy-label="UUPS Upgrade Tx">Copy</button>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x498eec1806755274503d41174beeb98551933975cd17822edc596e0b1ae14548" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
+                  </div>
+                </td>
+                <td class="good">State preserved · Verified</td>
+              </tr>
+              <tr>
                 <td>Flap Pool Launch Portal / TokenDock</td>
                 <td><code>0x000042108465206185A077Edc3F3fd2b49060000</code> / <code>0x000048E888aBf09f690a952E1b386b2D031a0000</code></td>
                 <td class="good">Verified on chain 97</td>
@@ -217,7 +228,7 @@ node --test server/test.mjs</pre>
               <span data-zh="一键复制验证命令">Copy verification commands</span>
             </button>
           </div>
-          <p data-zh="涵盖 BSC 56 主网禁令、UUPS V1→V2 保态升级、FHE 越界清洗、KMS 验签篡改拦截、Flap TokenDock 记账与 EIP-712 隐身领奖。">Enforces BSC chain 56 rejection, UUPS V1→V2 state-preserving upgrades, FHE out-of-range sanitization, KMS tamper rejection, Flap Token Dock accounting, and EIP-712 stealth claims.</p>
+          <p data-zh="涵盖 14 项合约对抗单测（含重入锁、2300-gas 接收、参数防篡改、超时退款与 UUPS 保态升级）、BSC 97 实网分叉测试与 4 项中继鉴权测试。">Covers 14 adversarial Foundry tests (reentrancy lock, 2300-gas receive, launch param locking, late-bid blocking, UUPS upgrade), 1 live BSC 97 fork test, and 4 authenticated relayer tests.</p>
         </article>
 
         <article class="panel-card parallax-media io-reveal">

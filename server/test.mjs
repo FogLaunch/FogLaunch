@@ -44,27 +44,45 @@ test('GET /api/state queries BSC 97 with cache-control headers', async () => {
   assert.ok(BigInt(body.blockNumber) > 100_000_000n);
 });
 
-test('POST /api/relayer/voucher validates inputs and stays honest when signer is unconfigured', async () => {
-  const badRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
+test('POST /api/relayer/voucher rejects unauthenticated callers and validates inputs when authorized', async () => {
+  const unauthRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ claimType: 'invalid' }),
+    body: JSON.stringify({ claimType: 'tax' }),
   });
-  assert.equal(badRes.status, 400);
+  assert.equal(unauthRes.status, 401);
 
-  const honestRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      claimType: 'tax',
-      claimId: `0x${'11'.repeat(32)}`,
-      stealthRecipient: '0x1111111111111111111111111111111111111111',
-      vaultAddress: '0x2222222222222222222222222222222222222222',
-      amountWei: '100000000000000000',
-      deadline: Math.floor(Date.now() / 1000) + 600,
-    }),
-  });
-  assert.equal(honestRes.status, 503);
-  const honestBody = await honestRes.json();
-  assert.equal(honestBody.error, 'RELAYER_SIGNER_UNCONFIGURED');
+  process.env.FOGLAUNCH_VOUCHER_AUTH_TOKEN = 'test-audit-bearer-token';
+  try {
+    const badRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer test-audit-bearer-token',
+      },
+      body: JSON.stringify({ claimType: 'invalid' }),
+    });
+    assert.equal(badRes.status, 400);
+
+    const honestRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer test-audit-bearer-token',
+      },
+      body: JSON.stringify({
+        claimType: 'tax',
+        claimId: `0x${'11'.repeat(32)}`,
+        stealthRecipient: '0x1111111111111111111111111111111111111111',
+        vaultAddress: '0x2222222222222222222222222222222222222222',
+        amountWei: '100000000000000000',
+        deadline: Math.floor(Date.now() / 1000) + 600,
+      }),
+    });
+    assert.equal(honestRes.status, 503);
+    const honestBody = await honestRes.json();
+    assert.equal(honestBody.error, 'RELAYER_SIGNER_UNCONFIGURED');
+  } finally {
+    delete process.env.FOGLAUNCH_VOUCHER_AUTH_TOKEN;
+  }
 });

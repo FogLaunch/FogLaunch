@@ -82,7 +82,7 @@ contract FogLaunchForkTest is Test {
                             announcer: address(announcer),
                             name: "FogLaunch",
                             symbol: "FOG",
-                            metadataCid: "bafkreifpdn7jul3h72sv4laamwbmdudrzcm5jim3mebxfhscso26t7wlsq",
+                            metadataCid: "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
                             buyTaxBps: 200,
                             sellTaxBps: 200,
                             biddingDuration: 7 days,
@@ -93,7 +93,38 @@ contract FogLaunchForkTest is Test {
             )
         );
         assertEq(launcherProxy, predictedLauncher);
-        assertEq(FogLauncher(payable(launcherProxy)).version(), "1.0.0");
+        assertEq(FogLauncher(payable(launcherProxy)).version(), "1.1.0");
         assertEq(FogLauncher(payable(launcherProxy)).implementation(), address(launcherImpl));
+
+        // Simulate live UUPS V1.0.0 -> V1.1.0 upgrade against already-deployed BSC Testnet 97 proxies
+        FogLauncher liveLauncher = FogLauncher(payable(0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90));
+        FogFHEEngine liveFhe = FogFHEEngine(0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B);
+        FogVault liveVault = FogVault(payable(0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2));
+        if (address(liveLauncher).code.length > 0) {
+            address liveOwner = liveLauncher.owner();
+            uint256 prevDeposits = liveLauncher.totalDeposits();
+            uint256 prevParticipants = liveFhe.participantCount();
+            uint256 prevClaimed = liveVault.claimed();
+
+            vm.startPrank(liveOwner);
+            liveLauncher.upgradeToAndCall(
+                address(launcherImpl),
+                abi.encodeCall(
+                    FogLauncher.setMetadataCid,
+                    ("bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu")
+                )
+            );
+            liveFhe.upgradeToAndCall(address(fheImpl), "");
+            liveVault.upgradeToAndCall(address(vaultImpl), "");
+            vm.stopPrank();
+
+            assertEq(liveLauncher.version(), "1.1.0");
+            assertEq(liveFhe.version(), "1.1.0");
+            assertEq(liveVault.version(), "1.1.0");
+            assertEq(liveLauncher.totalDeposits(), prevDeposits);
+            assertEq(liveFhe.participantCount(), prevParticipants);
+            assertEq(liveVault.claimed(), prevClaimed);
+            assertEq(liveLauncher.metadataCid(), "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu");
+        }
     }
 }

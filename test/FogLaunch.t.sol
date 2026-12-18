@@ -123,6 +123,53 @@ contract MockFlapPortal {
     }
 }
 
+contract ReentrantRefundAttacker {
+    FogLauncher public target;
+    bool public attempted;
+
+    constructor(FogLauncher target_) {
+        target = target_;
+    }
+
+    function deposit() external payable {
+        target.depositCover{value: msg.value}();
+    }
+
+    function attackRefund() external {
+        target.refund();
+    }
+
+    receive() external payable {
+        if (!attempted) {
+            attempted = true;
+            target.refund();
+        }
+    }
+}
+
+contract ReentrantVaultAttacker {
+    FogVault public vault;
+    bytes32 public secondClaimId;
+    bool public reentered;
+    bool public reenterSucceeded;
+
+    constructor(FogVault vault_, bytes32 secondClaimId_) {
+        vault = vault_;
+        secondClaimId = secondClaimId_;
+    }
+
+    receive() external payable {
+        if (!reentered) {
+            reentered = true;
+            try vault.claimTaxDirect(secondClaimId, payable(address(this)), 0.01 ether, "", "") {
+                reenterSucceeded = true;
+            } catch {
+                reenterSucceeded = false;
+            }
+        }
+    }
+}
+
 contract FogLaunchTest is FhevmTest {
     FogLauncher internal launcher;
     FogLauncher internal launcherImpl;
@@ -206,7 +253,7 @@ contract FogLaunchTest is FhevmTest {
                             announcer: address(announcer),
                             name: name_,
                             symbol: symbol_,
-                            metadataCid: "bafkreifpdn7jul3h72sv4laamwbmdudrzcm5jim3mebxfhscso26t7wlsq",
+                            metadataCid: "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
                             buyTaxBps: buyTax_,
                             sellTaxBps: sellTax_,
                             biddingDuration: 1 hours,
@@ -269,9 +316,9 @@ contract FogLaunchTest is FhevmTest {
         vm.deal(alice, 1 ether);
         vm.prank(alice);
         launcher.depositCover{value: 0.1 ether}();
-        assertEq(launcher.version(), "1.0.0");
-        assertEq(launcher.vault().version(), "1.0.0");
-        assertEq(launcher.fhe().version(), "1.0.0");
+        assertEq(launcher.version(), "1.1.0");
+        assertEq(launcher.vault().version(), "1.1.0");
+        assertEq(launcher.fhe().version(), "1.1.0");
 
         FogLauncherV2 newLauncherImpl = new FogLauncherV2();
         FogVaultV2 newVaultImpl = new FogVaultV2();
@@ -562,7 +609,7 @@ contract FogLaunchTest is FhevmTest {
         IFlapPortal.CreateTaxTokenParams memory params = IFlapPortal.CreateTaxTokenParams({
             name: "FogLaunch",
             symbol: "FOG",
-            meta: "bafkreifpdn7jul3h72sv4laamwbmdudrzcm5jim3mebxfhscso26t7wlsq",
+            meta: "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
             totalSupply: 1_000_000 ether,
             salt: bytes32(uint256(7777)),
             quoteToken: address(0),
@@ -631,5 +678,196 @@ contract FogLaunchTest is FhevmTest {
         assertEq(uint8(state.phase), uint8(FogLauncher.Phase.Launched));
         assertEq(state.launchedToken, token);
         assertEq(state.vaultBalance, 0.25 ether);
+    }
+
+    function test_vaultReceiveSucceedsWith2300GasTransfer() public {
+        FogVault vault = launcher.vault();
+        vm.deal(address(this), 1 ether);
+        // .transfer() forwards exactly 2300 gas — would revert if receive() performs SSTORE
+        payable(address(vault)).transfer(0.05 ether);
+        assertEq(address(vault).balance, 0.05 ether);
+        uint256 delta = vault.syncRevenue();
+        assertEq(delta, 0.05 ether);
+        assertEq(vault.totalRevenueReceived(), 0.05 ether);
+    }
+
+    function test_fheBlocksLateBidAfterDeadlineOrRefundMode() public {
+        FogFHEEngine fhe = launcher.fhe();
+        vm.deal(alice, 1 ether);
+        vm.deal(bob, 1 ether);
+
+        vm.prank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        vm.prank(bob);
+        launcher.depositCover{value: 0.1 ether}();
+
+        // Advance past biddingDeadline -> canSubmitBid becomes false
+        vm.warp(launcher.biddingDeadline() + 1);
+        assertFalse(launcher.canSubmitBid(alice));
+        (externalEuint64 aBid, externalEuint64 aSide, bytes memory aProof) = _encryptBid(alice, address(fhe), 50, 0);
+        vm.prank(alice);
+        vm.expectRevert(FogFHEEngine.DepositRequired.selector);
+        fhe.submitBid(aBid, aSide, aProof);
+
+        // Even within deadline, Refunding phase blocks bids
+        FogLauncher l2 = _deploySuite("FogLaunch", "FOG", 200, 200);
+        FogFHEEngine f2 = l2.fhe();
+        vm.prank(bob);
+        l2.depositCover{value: 0.1 ether}();
+        l2.startRefunds();
+        assertFalse(l2.canSubmitBid(bob));
+        (externalEuint64 bBid, externalEuint64 bSide, bytes memory bProof) = _encryptBid(bob, address(f2), 40, 1);
+        vm.prank(bob);
+        vm.expectRevert(FogFHEEngine.DepositRequired.selector);
+        f2.submitBid(bBid, bSide, bProof);
+    }
+
+    function test_launchOnFlapRejectsTamperedParamsOrDivertedStrategy() public {
+        FogFHEEngine fhe = launcher.fhe();
+        FogVault vault = launcher.vault();
+        vm.deal(alice, 1 ether);
+        (externalEuint64 aBid, externalEuint64 aSide, bytes memory aProof) = _encryptBid(alice, address(fhe), 60, 0);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(aBid, aSide, aProof);
+        vm.stopPrank();
+
+        launcher.closeBidding();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory proof) = publicDecrypt(handles);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), proof);
+
+        IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](0);
+        address[] memory emptyExempt = new address[](0);
+        IFlapPortal.CreateTaxTokenParams memory badMeta = IFlapPortal.CreateTaxTokenParams({
+            name: "FogLaunch",
+            symbol: "FOG",
+            meta: "tampered-cid",
+            totalSupply: 1_000_000 ether,
+            salt: bytes32(uint256(7777)),
+            quoteToken: address(0),
+            dexId: 0,
+            poolQuote: 0.06 ether,
+            poolToken: 500_000 ether,
+            buyTaxRate: 200,
+            sellTaxRate: 200,
+            taxDuration: 30 days,
+            antiFarmerDuration: 1 days,
+            feeConfigs: fees,
+            antiSniperMode: 0,
+            exemptWindow: 0,
+            exemptAddrs: emptyExempt,
+            creatorBuyQuote: 0,
+            extensionID: bytes32(0),
+            extensionData: "",
+            commissionReceiver: address(0)
+        });
+        IFlapPortal.Distribution memory okDist = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: address(vault),
+            amount: uint128(500_000 ether),
+            configData: ""
+        });
+        IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
+
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(badMeta, okDist, cBuy);
+
+        // Correct meta, but diverted strategy -> must revert
+        badMeta.meta = launcher.metadataCid();
+        IFlapPortal.Distribution memory badDist = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: attacker,
+            amount: uint128(500_000 ether),
+            configData: ""
+        });
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(badMeta, badDist, cBuy);
+    }
+
+    function test_excessCoverSweepBlockedBeforeLaunchAndAllowedAfter() public {
+        FogFHEEngine fhe = launcher.fhe();
+        FogVault vault = launcher.vault();
+        vm.deal(alice, 1 ether);
+        (externalEuint64 aBid, externalEuint64 aSide, bytes memory aProof) = _encryptBid(alice, address(fhe), 60, 0);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(aBid, aSide, aProof);
+        vm.stopPrank();
+
+        // Must revert before Launched
+        vm.expectRevert(FogLauncher.NotSettled.selector);
+        launcher.sweepPostLaunchUnusedCover(payable(alice), 0.04 ether);
+
+        launcher.closeBidding();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory proof) = publicDecrypt(handles);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), proof);
+
+        IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](0);
+        address[] memory emptyExempt = new address[](0);
+        IFlapPortal.CreateTaxTokenParams memory params = IFlapPortal.CreateTaxTokenParams({
+            name: "FogLaunch",
+            symbol: "FOG",
+            meta: launcher.metadataCid(),
+            totalSupply: 1_000_000 ether,
+            salt: bytes32(uint256(7777)),
+            quoteToken: address(0),
+            dexId: 0,
+            poolQuote: 0.06 ether,
+            poolToken: 500_000 ether,
+            buyTaxRate: 200,
+            sellTaxRate: 200,
+            taxDuration: 30 days,
+            antiFarmerDuration: 1 days,
+            feeConfigs: fees,
+            antiSniperMode: 0,
+            exemptWindow: 0,
+            exemptAddrs: emptyExempt,
+            creatorBuyQuote: 0,
+            extensionID: bytes32(0),
+            extensionData: "",
+            commissionReceiver: address(0)
+        });
+        IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: address(vault),
+            amount: uint128(500_000 ether),
+            configData: ""
+        });
+        IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
+        launcher.launchOnFlap(params, dist, cBuy);
+
+        // Excess 0.04 tBNB is now recoverable post-launch
+        uint256 beforeBal = stealthAlice.balance;
+        launcher.sweepPostLaunchUnusedCover(payable(stealthAlice), 0.04 ether);
+        assertEq(stealthAlice.balance, beforeBal + 0.04 ether);
+        assertEq(address(launcher).balance, 0);
+    }
+
+    function test_reentrancyGuardBlocksMaliciousRefundAndTaxClaimReceivers() public {
+        // 1. Reentrant refund attempt fails
+        ReentrantRefundAttacker badRefund = new ReentrantRefundAttacker(launcher);
+        vm.deal(address(badRefund), 1 ether);
+        badRefund.deposit{value: 0.1 ether}();
+        launcher.startRefunds();
+        vm.expectRevert(FogLauncher.RefundFailed.selector);
+        badRefund.attackRefund();
+
+        // 2. Reentrant tax claim attempt fails inside nested call
+        FogVault vault = launcher.vault();
+        vm.deal(address(vault), 0.2 ether);
+        ReentrantVaultAttacker badVault = new ReentrantVaultAttacker(vault, keccak256("reenter-2"));
+        // Even if guardian/owner calls claimTaxDirect to a malicious contract, reentrancy is blocked
+        vault.claimTaxDirect(keccak256("reenter-1"), payable(address(badVault)), 0.05 ether, "", "");
+        assertTrue(badVault.reentered());
+        assertFalse(badVault.reenterSucceeded());
+        assertEq(vault.claimed(), 0.05 ether);
     }
 }

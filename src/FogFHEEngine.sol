@@ -7,6 +7,7 @@ import {UUPSBase} from "./upgrade/UUPSBase.sol";
 
 interface IFogDepositLedger {
     function hasDeposit(address participant) external view returns (bool);
+    function canSubmitBid(address participant) external view returns (bool);
 }
 
 /// @title FogFHEEngine
@@ -101,14 +102,14 @@ contract FogFHEEngine is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.0.0";
+        return "1.1.0";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
 
-    /// @notice Direct participant submission; requires equal 0.1 tBNB deposit cover in FogLauncher first.
+    /// @notice Direct participant submission; requires active bidding window and equal 0.1 tBNB cover in FogLauncher.
     function submitBid(externalEuint64 bidPercent, externalEuint64 faction, bytes calldata inputProof) external {
-        if (!IFogDepositLedger(launcher).hasDeposit(msg.sender)) revert DepositRequired();
+        if (!IFogDepositLedger(launcher).canSubmitBid(msg.sender)) revert DepositRequired();
         _submitBid(msg.sender, bidPercent, faction, inputProof);
     }
 

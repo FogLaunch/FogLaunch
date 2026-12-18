@@ -10,9 +10,9 @@
     "vault": "0xac794cde2dbbd391c811dda3e32aa137117bc6f2"
   },
   "implementations": {
-    "launcher": "0x27b748ec687e60de7aeea4decb12f46757505b5e",
-    "fhe": "0xcb835ab3ca1c04078a930f8a689c3a9ea4a872e3",
-    "vault": "0x90b6f366e4fc24a429bdc6b4ceff25c6c5198abc"
+    "launcher": "0x7FbC29B6890f1872DBd8106Cb9eE780287330e19",
+    "fhe": "0x6Bc4E6A2B6eFD689401AaDa843d2Cc8aA5D32bC2",
+    "vault": "0x9c844FABC42C9af5BCF04F4174B98C34C3153E78"
   },
   "announcer": "0x83f96715910f4fc5aad9f9e1719e9a28411eec98",
   "transactions": [
@@ -64,6 +64,31 @@
       "address": "0x1a230c54f7eee104e34aa24f2313aa555a7c3d90",
       "hash": "0x7a5f3dfd37318274a7dd76219d0bb14be0b6e2924e499438c8ca613561352975",
       "explorerUrl": "https://testnet.bscscan.com/tx/0x7a5f3dfd37318274a7dd76219d0bb14be0b6e2924e499438c8ca613561352975"
+    }
+  ],
+  "version": "1.1.0",
+  "upgradedAt": "2026-12-18T07:46:36.474Z",
+  "implementationsV1_0": {
+    "launcher": "0x27b748ec687e60de7aeea4decb12f46757505b5e",
+    "fhe": "0xcb835ab3ca1c04078a930f8a689c3a9ea4a872e3",
+    "vault": "0x90b6f366e4fc24a429bdc6b4ceff25c6c5198abc"
+  },
+  "metadataCid": "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
+  "upgradeTransactions": [
+    {
+      "contract": "FogLauncher",
+      "impl": "0x7FbC29B6890f1872DBd8106Cb9eE780287330e19",
+      "hash": "0x498eec1806755274503d41174beeb98551933975cd17822edc596e0b1ae14548"
+    },
+    {
+      "contract": "FogFHEEngine",
+      "impl": "0x6Bc4E6A2B6eFD689401AaDa843d2Cc8aA5D32bC2",
+      "hash": "0x1544474dff90862cda130bab62c73144e0af1431019f0549116ef66abc6d2706"
+    },
+    {
+      "contract": "FogVault",
+      "impl": "0x9c844FABC42C9af5BCF04F4174B98C34C3153E78",
+      "hash": "0xd1bf0dc310d7db1ab121b765a97fe1534eb5b54e94fd98bf5242c4319f947d0d"
     }
   ]
 }

@@ -23,7 +23,7 @@ contract DeployFogLaunch is Script {
     address internal constant ZAMA_EXECUTOR_97 = 0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08;
     address internal constant ZAMA_KMS_97 = 0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB;
 
-    string internal constant DEFAULT_METADATA_CID = "bafkreifpdn7jul3h72sv4laamwbmdudrzcm5jim3mebxfhscso26t7wlsq";
+    string internal constant DEFAULT_METADATA_CID = "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu";
 
     struct Deployment {
         address announcer;

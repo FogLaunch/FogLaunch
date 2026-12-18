@@ -47,11 +47,6 @@ contract ERC1967Proxy {
         _delegate(impl);
     }
 
-    receive() external payable {
-        address impl;
-        assembly {
-            impl := sload(_IMPLEMENTATION_SLOT)
-        }
-        _delegate(impl);
-    }
+    /// @notice Gas-minimal native ETH/BNB receiver so 2300-gas .transfer()/.send() calls never revert under EIP-2929.
+    receive() external payable {}
 }

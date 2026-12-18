@@ -9,10 +9,15 @@ abstract contract UUPSBase {
     error MustNotBeCalledThroughProxy();
     error InvalidUpgradeTarget();
     error UpgradeCallFailed();
+    error Reentrancy();
 
     /// @dev bytes32(uint256(keccak256("eip1967.proxy.implementation")) - 1)
     bytes32 internal constant _IMPLEMENTATION_SLOT =
         0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
+
+    /// @dev bytes32(uint256(keccak256("foglaunch.reentrancy.guard.v1")) - 1)
+    bytes32 internal constant _REENTRANCY_SLOT =
+        0x5c36c0f73a951404a33a5bb424b4e65a3ec17c91243fb54f7be6d869043a4001;
 
     address private immutable __self = address(this);
     uint8 private _initialized;
@@ -38,6 +43,21 @@ abstract contract UUPSBase {
     modifier notDelegated() {
         if (address(this) != __self) revert MustNotBeCalledThroughProxy();
         _;
+    }
+
+    modifier nonReentrant() {
+        uint256 locked;
+        assembly ("memory-safe") {
+            locked := sload(_REENTRANCY_SLOT)
+        }
+        if (locked == 1) revert Reentrancy();
+        assembly ("memory-safe") {
+            sstore(_REENTRANCY_SLOT, 1)
+        }
+        _;
+        assembly ("memory-safe") {
+            sstore(_REENTRANCY_SLOT, 0)
+        }
     }
 
     function _disableInitializers() internal {

@@ -27,6 +27,8 @@ contract FogLauncher is UUPSBase {
     error RefundFailed();
     error InsufficientPoolQuote();
     error InvalidSchedule();
+    error InvalidLaunchParams();
+    error ExcessCoverUnavailable();
 
     uint256 public constant TESTNET_CHAIN_ID = 97;
     uint256 public constant LOCAL_CHAIN_ID = 31337;
@@ -113,6 +115,8 @@ contract FogLauncher is UUPSBase {
     event RefundModeEnabled(address indexed caller, string reason);
     event Refunded(address indexed participant, uint256 amount);
     event RelayerUpdated(address indexed previousRelayer, address indexed newRelayer);
+    event MetadataCidUpdated(string previousCid, string newCid);
+    event UnusedCoverSwept(address indexed to, uint256 amount);
     event LaunchExecuted(
         address indexed portal,
         address indexed token,
@@ -171,7 +175,7 @@ contract FogLauncher is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.0.0";
+        return "1.1.0";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
@@ -185,8 +189,21 @@ contract FogLauncher is UUPSBase {
         emit RelayerUpdated(prev, newRelayer);
     }
 
+    function setMetadataCid(string calldata newCid) external onlyOwnerOrGuardian {
+        if (phase == Phase.Launched) revert AlreadyLaunched();
+        if (bytes(newCid).length == 0) revert InvalidName();
+        string memory prev = metadataCid;
+        metadataCid = newCid;
+        emit MetadataCidUpdated(prev, newCid);
+    }
+
+    /// @notice Returns true only while bidding is open, within biddingDeadline, and participant has deposited cover.
+    function canSubmitBid(address participant) external view returns (bool) {
+        return phase == Phase.Bidding && block.timestamp <= biddingDeadline && hasDeposit[participant];
+    }
+
     /// @notice Deposits the uniform 0.1 tBNB cover so public observers cannot infer bid sizes from msg.value.
-    function depositCover() external payable {
+    function depositCover() external payable nonReentrant {
         if (phase != Phase.Bidding || block.timestamp > biddingDeadline) revert WindowClosed();
         if (msg.value != STANDARD_DEPOSIT) revert InvalidDeposit();
         if (hasDeposit[msg.sender]) revert AlreadyDeposited();
@@ -227,7 +244,7 @@ contract FogLauncher is UUPSBase {
     }
 
     /// @notice Pull-based full deposit refund whenever the launch is aborted or expires.
-    function refund() external {
+    function refund() external nonReentrant {
         if (phase != Phase.Refunding) revert WindowClosed();
         if (!hasDeposit[msg.sender] || hasRefunded[msg.sender]) revert NotDeposited();
         hasRefunded[msg.sender] = true;
@@ -243,7 +260,7 @@ contract FogLauncher is UUPSBase {
         IFlapPortal.CreateTaxTokenParams calldata params,
         IFlapPortal.Distribution calldata distribution,
         IFlapPortal.CreatorBuyParams calldata creatorBuy
-    ) external onlyOwnerOrGuardian returns (address token, address pool) {
+    ) external onlyOwnerOrGuardian nonReentrant returns (address token, address pool) {
         if (phase != Phase.Settled) revert NotSettled();
         uint256 requiredQuote = params.poolQuote + params.creatorBuyQuote;
         if (requiredQuote == 0 || requiredQuote > address(this).balance || requiredQuote > totalDeposits) {
@@ -251,6 +268,16 @@ contract FogLauncher is UUPSBase {
         }
         if (params.buyTaxRate > MAX_TAX_BPS || params.sellTaxRate > MAX_TAX_BPS) revert InvalidTax();
         if (params.buyTaxRate < MIN_TAX_BPS && params.sellTaxRate < MIN_TAX_BPS) revert InvalidTax();
+        if (
+            keccak256(bytes(params.name)) != keccak256(bytes(tokenName))
+                || keccak256(bytes(params.symbol)) != keccak256(bytes(tokenSymbol))
+                || keccak256(bytes(params.meta)) != keccak256(bytes(metadataCid))
+                || params.buyTaxRate != buyTaxBps || params.sellTaxRate != sellTaxBps
+        ) revert InvalidLaunchParams();
+        if (
+            distribution.target != IFlapPortal.DistributionTarget.NONE
+                && distribution.strategy != address(vault)
+        ) revert InvalidLaunchParams();
 
         phase = Phase.Launched;
         totalPoolQuoteUsed = requiredQuote;
@@ -263,6 +290,15 @@ contract FogLauncher is UUPSBase {
         launchBlockHash = blockhash(block.number - 1);
 
         emit LaunchExecuted(flapPortal, token, pool, requiredQuote, territorySeed());
+    }
+
+    /// @notice Releases unused excess cover ONLY after Flap launch succeeds (never touches active escrow or refund funds).
+    function sweepPostLaunchUnusedCover(address payable to, uint256 amount) external onlyOwnerOrGuardian nonReentrant {
+        if (phase != Phase.Launched) revert NotSettled();
+        if (to == address(0) || amount == 0 || amount > address(this).balance) revert ExcessCoverUnavailable();
+        (bool sent,) = to.call{value: amount}("");
+        if (!sent) revert RefundFailed();
+        emit UnusedCoverSwept(to, amount);
     }
 
     /// @notice Deterministic territory seed derived solely from finalized block hash and KMS-verified aggregates (zero VRF).

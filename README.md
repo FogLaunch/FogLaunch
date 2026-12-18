@@ -43,13 +43,13 @@ Standard meme and community token launches leak everything in the public mempool
 
 | Contract | Live BSC Testnet 97 Address | Type |
 |---|---|---|
-| **FogLauncher (Proxy)** | `0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90` | ERC-1967 UUPS Proxy (`v1.0.0`) |
-| **FogFHEEngine (Proxy)** | `0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B` | ERC-1967 UUPS Proxy (`v1.0.0`) |
-| **FogVault (Proxy)** | `0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2` | ERC-1967 UUPS Proxy (`v1.0.0`) |
+| **FogLauncher (Proxy)** | `0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90` | ERC-1967 UUPS Proxy (`v1.1.0`) |
+| **FogFHEEngine (Proxy)** | `0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B` | ERC-1967 UUPS Proxy (`v1.1.0`) |
+| **FogVault (Proxy)** | `0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2` | ERC-1967 UUPS Proxy (`v1.1.0`) |
 | **ERC5564Announcer** | `0x83f96715910f4FC5AAD9F9E1719e9A28411eeC98` | Stealth Discovery Announcer |
-| FogLauncher Impl | `0x27B748eC687E60De7AEeA4DecB12F46757505B5E` | UUPS Implementation |
-| FogFHEEngine Impl | `0xCb835Ab3cA1C04078a930F8a689c3a9ea4A872E3` | UUPS Implementation |
-| FogVault Impl | `0x90b6f366e4Fc24a429BdC6B4cefF25c6C5198abC` | UUPS Implementation |
+| FogLauncher Impl (`v1.1.0`) | `0x7FbC29B6890f1872DBd8106Cb9eE780287330e19` | Hardened UUPS Implementation |
+| FogFHEEngine Impl (`v1.1.0`) | `0x6Bc4E6A2B6eFD689401AaDa843d2Cc8aA5D32bC2` | Hardened UUPS Implementation |
+| FogVault Impl (`v1.1.0`) | `0x9c844FABC42C9af5BCF04F4174B98C34C3153E78` | Hardened UUPS Implementation |
 
 ### Verified Live BSC Testnet 97 Transactions
 
@@ -62,6 +62,11 @@ Standard meme and community token launches leak everything in the public mempool
 | **Live Zama FHEVM `submitBid(75%, RED)`** | `149146578` | `0x9b1834e1e98fd526b80b07a65b7a393640d43b80a67f27d7f7d3c65b186485de` |
 | Fund `FogVault` (`0.05 tBNB` test tax) | `149146250` | `0x0fecb733bf2210d71c61c86c08467f554f3fa93e72d91355e77cc1b94d2890b3` |
 | **EIP-712 Stealth Claim (`0.02 tBNB` → fresh ERC-5564)** | `149146261` | `0xe73c99042705ca973042fe2877ca788cfbeca6829d39b08886a445b9076d777b` |
+| **UUPS `v1.1.0` Upgrade (`FogLauncher` + Official Logo CID)** | Live 97 | `0x498eec1806755274503d41174beeb98551933975cd17822edc596e0b1ae14548` |
+| **UUPS `v1.1.0` Upgrade (`FogFHEEngine`)** | Live 97 | `0x1544474dff90862cda130bab62c73144e0af1431019f0549116ef66abc6d2706` |
+| **UUPS `v1.1.0` Upgrade (`FogVault`)** | Live 97 | `0xd1bf0dc310d7db1ab121b765a97fe1534eb5b54e94fd98bf5242c4319f947d0d` |
+
+See the complete audit & hardening report in [`docs/SECURITY-AUDIT.md`](docs/SECURITY-AUDIT.md).
 
 ## Verified BSC Testnet 97 Infrastructure
 
@@ -84,7 +89,7 @@ Standard meme and community token launches leak everything in the public mempool
 # 1. Install Node dependencies
 pnpm install
 
-# 2. Run Foundry unit, adversarial, UUPS upgrade, FHEVM KMS, and Flap launch/stealth-claim tests (9/9)
+# 2. Run Foundry unit, adversarial, UUPS upgrade, FHEVM KMS, and Flap launch/stealth-claim tests (14/14)
 forge test -vv --match-contract FogLaunchTest
 
 # 3. Run live BSC Testnet 97 fork test (verifies live Flap Portal, TokenDock, ScamWord gate, Zama contracts)

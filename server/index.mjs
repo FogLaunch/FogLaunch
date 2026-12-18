@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createPublicClient, http as viemHttp, isAddress, parseAbi, zeroAddress } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
@@ -75,6 +76,11 @@ function getRelayerAccount() {
 
 function checkRateLimit(clientKey) {
   const now = Date.now();
+  if (rateBuckets.size > 1000) {
+    for (const [key, entry] of rateBuckets) {
+      if (now > entry.resetAt) rateBuckets.delete(key);
+    }
+  }
   const bucket = rateBuckets.get(clientKey);
   if (!bucket || now > bucket.resetAt) {
     rateBuckets.set(clientKey, { count: 1, resetAt: now + RATE_WINDOW_MS });
@@ -83,6 +89,18 @@ function checkRateLimit(clientKey) {
   if (bucket.count >= RATE_MAX_REQ) return false;
   bucket.count += 1;
   return true;
+}
+
+function isAuthorizedVoucherRequest(req) {
+  const expected = (process.env.FOGLAUNCH_VOUCHER_AUTH_TOKEN || '').trim();
+  if (!expected) return false;
+  const auth = String(req.headers.authorization || '').trim();
+  if (!auth.startsWith('Bearer ')) return false;
+  const provided = auth.slice(7).trim();
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 async function fetchChainStateWithFailover() {
@@ -251,18 +269,24 @@ export function createServer() {
     }
 
     if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/api/health')) {
-      sendJson(res, 200, {
-        ok: true,
-        service: 'foglaunch-relayer',
-        chainId: EXPECTED_CHAIN_ID,
-        uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
-        rpcCount: RPC_URLS.length,
-        launcherConfigured: Boolean((process.env.FOGLAUNCH_LAUNCHER_ADDRESS || '').trim()),
-        relayerSignerConfigured: Boolean(relayerAccount),
-        relayerAddress: relayerAccount ? relayerAccount.address : null,
-        nymReportAvailable: Boolean(nymReport),
-        timestamp: new Date().toISOString(),
-      });
+      sendJson(
+        res,
+        200,
+        {
+          ok: true,
+          service: 'foglaunch-relayer',
+          chainId: EXPECTED_CHAIN_ID,
+          uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
+          rpcCount: RPC_URLS.length,
+          launcherConfigured: Boolean((process.env.FOGLAUNCH_LAUNCHER_ADDRESS || '').trim()),
+          relayerSignerConfigured: Boolean(relayerAccount),
+          voucherAuthConfigured: Boolean((process.env.FOGLAUNCH_VOUCHER_AUTH_TOKEN || '').trim()),
+          relayerAddress: relayerAccount ? relayerAccount.address : null,
+          nymReportAvailable: Boolean(nymReport),
+          timestamp: new Date().toISOString(),
+        },
+        { 'cache-control': 'no-store' },
+      );
       return;
     }
 
@@ -301,7 +325,11 @@ export function createServer() {
     if (req.method === 'POST' && url.pathname === '/api/relayer/voucher') {
       const clientKey = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
       if (!checkRateLimit(clientKey)) {
-        sendJson(res, 429, { ok: false, error: 'RATE_LIMITED' });
+        sendJson(res, 429, { ok: false, error: 'RATE_LIMITED' }, { 'cache-control': 'no-store' });
+        return;
+      }
+      if (!isAuthorizedVoucherRequest(req)) {
+        sendJson(res, 401, { ok: false, error: 'UNAUTHORIZED_VOUCHER_REQUEST' }, { 'cache-control': 'no-store' });
         return;
       }
 
@@ -378,17 +406,22 @@ export function createServer() {
       });
 
       usedNonces.add(claimId.toLowerCase());
-      sendJson(res, 200, {
-        ok: true,
-        chainId: EXPECTED_CHAIN_ID,
-        claimType,
-        claimId,
-        stealthRecipient,
-        amountWei: amountBig.toString(),
-        deadline: deadlineNum,
-        signer: relayerAccount.address,
-        signature,
-      });
+      sendJson(
+        res,
+        200,
+        {
+          ok: true,
+          chainId: EXPECTED_CHAIN_ID,
+          claimType,
+          claimId,
+          stealthRecipient,
+          amountWei: amountBig.toString(),
+          deadline: deadlineNum,
+          signer: relayerAccount.address,
+          signature,
+        },
+        { 'cache-control': 'no-store' },
+      );
       return;
     }
 

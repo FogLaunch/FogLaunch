@@ -52,6 +52,8 @@ contract FogVault is UUPSBase, IFlapStrategy {
     event TaxClaimPaid(bytes32 indexed claimId, address indexed stealthRecipient, uint256 amount);
     event ReserveClaimPaid(bytes32 indexed claimId, address indexed stealthRecipient, uint256 amount);
     event RelayerSignerUpdated(address indexed previousSigner, address indexed newSigner);
+    event ClaimBudgetUpdated(uint256 previousBudget, uint256 newBudget);
+    event EmergencyRescued(address indexed token, address indexed to, uint256 amount);
 
     modifier onlyOwnerOrGuardian() {
         if (msg.sender != owner && msg.sender != guardian) revert Unauthorized();
@@ -86,15 +88,13 @@ contract FogVault is UUPSBase, IFlapStrategy {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.0.0";
+        return "1.1.0";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
 
-    /// @notice Lightweight, non-reverting native revenue receiver (Flap Pool Launch accounting spec).
-    receive() external payable {
-        _syncRevenue();
-    }
+    /// @notice Gas-minimal native revenue receiver (Flap Pool Launch spec: never SSTORE in receive so 2300-gas sends never revert).
+    receive() external payable {}
 
     function syncRevenue() external returns (uint256 delta) {
         return _syncRevenue();
@@ -117,8 +117,30 @@ contract FogVault is UUPSBase, IFlapStrategy {
         emit RelayerSignerUpdated(prev, newSigner);
     }
 
+    function updateClaimBudget(uint256 newBudget) external onlyOwnerOrGuardian {
+        if (newBudget < claimed) revert ExceedsBudget();
+        uint256 prev = claimBudget;
+        claimBudget = newBudget;
+        emit ClaimBudgetUpdated(prev, newBudget);
+    }
+
+    function emergencyRescue(address token, address payable to, uint256 amount) external onlyOwnerOrGuardian nonReentrant {
+        if (to == address(0) || amount == 0) revert ZeroAddress();
+        if (token == address(0)) {
+            _syncRevenue();
+            if (amount > address(this).balance) revert ExceedsBudget();
+            accountedQuote = address(this).balance - amount;
+            (bool sent,) = to.call{value: amount}("");
+            if (!sent) revert TransferFailed();
+        } else {
+            bool ok = IERC20Minimal(token).transfer(to, amount);
+            if (!ok) revert TransferFailed();
+        }
+        emit EmergencyRescued(token, to, amount);
+    }
+
     /// @notice Flap Pool Launch `IStrategy` hook invoked by the Portal or Launcher upon token creation.
-    function initializeDistribution(address token_, uint256 amount, bytes calldata, bytes32) external override {
+    function initializeDistribution(address token_, uint256 amount, bytes calldata, bytes32) external override nonReentrant {
         if (msg.sender != hub && msg.sender != launcher) revert Unauthorized();
         if (token_ == address(0) || amount == 0) revert TokenMismatch();
         if (distributionInitialized) revert DistributionAlreadyInitialized();
@@ -178,7 +200,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
         uint256 amount,
         bytes calldata ephemeralPubKey,
         bytes calldata stealthMetadata
-    ) internal {
+    ) internal nonReentrant {
         _syncRevenue();
         if (stealthRecipient == address(0)) revert ZeroAddress();
         if (claimUsed[claimId]) revert AlreadyClaimed();
@@ -208,7 +230,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
         bytes calldata signature,
         bytes calldata ephemeralPubKey,
         bytes calldata stealthMetadata
-    ) external {
+    ) external nonReentrant {
         _verifyVoucher(
             keccak256(abi.encode(RESERVE_CLAIM_TYPEHASH, claimId, stealthRecipient, amount, deadline)),
             deadline,

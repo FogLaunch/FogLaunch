@@ -1101,14 +1101,30 @@ async function sendAuditorGrantTx() {
   }
 }
 
+async function readProxyVersion(addr) {
+  try {
+    const hex = await rpcCallWithFailover('eth_call', [{ to: addr, data: '0x54fd4d50' }, 'latest']);
+    if (!hex || hex.length < 130) return null;
+    const len = parseInt(hex.slice(66, 130), 16);
+    const bytesHex = hex.slice(130, 130 + len * 2);
+    let out = '';
+    for (let i = 0; i < bytesHex.length; i += 2) {
+      out += String.fromCharCode(parseInt(bytesHex.slice(i, i + 2), 16));
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 async function runLiveJudgeProbe() {
   const btn = el('run-live-probe-btn');
   if (btn) btn.disabled = true;
   const targets = [
-    { id: 'probe-launcher', label: 'FogLauncher', addr: CONTRACTS_97.launcher },
-    { id: 'probe-fhe', label: 'FogFHEEngine', addr: CONTRACTS_97.fheEngine },
-    { id: 'probe-vault', label: 'FogVault', addr: CONTRACTS_97.vault },
-    { id: 'probe-flap', label: 'Flap Portal', addr: CONTRACTS_97.flapPortal },
+    { id: 'probe-launcher', label: 'FogLauncher', addr: CONTRACTS_97.launcher, checkVer: true },
+    { id: 'probe-fhe', label: 'FogFHEEngine', addr: CONTRACTS_97.fheEngine, checkVer: true },
+    { id: 'probe-vault', label: 'FogVault', addr: CONTRACTS_97.vault, checkVer: true },
+    { id: 'probe-flap', label: 'Flap Portal', addr: CONTRACTS_97.flapPortal, checkVer: false },
   ];
 
   targets.forEach((t) => {
@@ -1123,13 +1139,17 @@ async function runLiveJudgeProbe() {
     targets.map(async (t) => {
       const t0 = performance.now();
       try {
-        const code = await rpcCallWithFailover('eth_getCode', [t.addr, 'latest']);
+        const [code, ver] = await Promise.all([
+          rpcCallWithFailover('eth_getCode', [t.addr, 'latest']),
+          t.checkVer ? readProxyVersion(t.addr) : Promise.resolve(null),
+        ]);
         const bytes = code && code.length > 2 ? (code.length - 2) / 2 : 0;
         const ms = Math.round(performance.now() - t0);
         const node = el(t.id);
         if (node) {
           node.className = 'probe-status verified';
-          node.textContent = `VERIFIED · ${bytes.toLocaleString('en-US')} BYTES · ${ms}ms`;
+          const verTag = ver ? `v${ver} · ` : '';
+          node.textContent = `VERIFIED · ${verTag}${bytes.toLocaleString('en-US')} B · ${ms}ms`;
         }
       } catch {
         const node = el(t.id);
@@ -1139,7 +1159,7 @@ async function runLiveJudgeProbe() {
   );
 
   if (btn) btn.disabled = false;
-  showToast(tr('Live BSC Testnet 97 bytecode probe complete', 'BSC 测试网 97 实时字节码验真完成'));
+  showToast(tr('Live BSC Testnet 97 bytecode & version probe complete', 'BSC 测试网 97 实时字节码与版本验真完成'));
 }
 
 // ---------------------------------------------------------------------------
