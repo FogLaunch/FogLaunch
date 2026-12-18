@@ -42,7 +42,7 @@
     <rect x="746" y="174" width="326" height="86" fill="#120f10" stroke="#493a39"/>
     <text x="762" y="200" fill="#f1a362" font-size="10.5">TOKEN DOCK + TAX VAULT</text>
     <text x="762" y="226" fill="#f3cbca" font-family="sans-serif" font-size="17">TokenDockRouter → FogVault</text>
-    <text x="762" y="246" fill="#baa3a4" font-size="10.5">Balance-delta accounting · UUPS v1.1.2</text>
+    <text x="762" y="246" fill="#baa3a4" font-size="10.5">Balance-delta accounting · UUPS v1.1.5</text>
 
     <line x1="746" y1="217" x2="484" y2="217" stroke="#92b7f2" stroke-width="1.2" stroke-dasharray="4 4"/>
     <polygon points="484,217 492,213 492,221" fill="#92b7f2"/>

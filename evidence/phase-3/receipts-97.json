@@ -1,0 +1,128 @@
+{
+  "chainId": 97,
+  "upgrades": [
+    {
+      "version": "1.1.3",
+      "contract": "FogLauncher",
+      "proxy": "0x1a230c54f7eee104e34aa24f2313aa555a7c3d90",
+      "implementation": "0xcce293279a25d7d8352406bba790558bb00e4cc7",
+      "create": "0x16052d1cd9c62888e8d7b27778d924534d1e1be00611ec5f363fd8163a71c596",
+      "upgrade": "0x9e0d527a50a65b004a5024c4ba77c456417a0616daeadbbfb15296f17f47bd38",
+      "block": 149164606,
+      "timestamp": "2026-12-18T08:50:34.000Z",
+      "status": "success",
+      "upgradedEvent": true
+    },
+    {
+      "version": "1.1.3",
+      "contract": "FogFHEEngine",
+      "proxy": "0xb3596273ad2ebb7755ff11f3da6ecff10c346f0b",
+      "implementation": "0x1782bc58c053dab0f5f4185b27ea7976105d0020",
+      "create": "0x5f4b99c7ee0dcf5a9a9b5ae28797210112a892b6af4e879b3d0d67694c755f8a",
+      "upgrade": "0x5c230bc1f2c1b69e6a62a7a97013739dfc680b76a4e2983bf0591ebbe0774c7f",
+      "block": 149164613,
+      "timestamp": "2026-12-18T08:50:37.000Z",
+      "status": "success",
+      "upgradedEvent": true
+    },
+    {
+      "version": "1.1.3",
+      "contract": "FogVault",
+      "proxy": "0xac794cde2dbbd391c811dda3e32aa137117bc6f2",
+      "implementation": "0x55639581d39be35e178b3901bc7315ac2ccc4cad",
+      "create": "0x35e5f99dd58ad06726ada878be28748bc6610438402950dbc9647e89daff9348",
+      "upgrade": "0xde447d98b9afddde5fabbf3dc8eabb423fa92df914dc3aee14707062bd85658e",
+      "block": 149164620,
+      "timestamp": "2026-12-18T08:50:40.000Z",
+      "status": "success",
+      "upgradedEvent": true
+    },
+    {
+      "version": "1.1.4",
+      "contract": "FogLauncher",
+      "proxy": "0x1a230c54f7eee104e34aa24f2313aa555a7c3d90",
+      "implementation": "0x0e45619eba7ce413e1ada49598d9fe8b8047eb14",
+      "create": "0x2bfccd83c44cefabebb28bb908f63b62b87002acfa02b225b78e3622bc02f315",
+      "upgrade": "0x6fee4bf13c39e26a5a04d578d7d17f7d9b2a5a09bf29fc5d56a88d08845329d0",
+      "block": 149172560,
+      "timestamp": "2026-12-18T09:50:18.000Z",
+      "status": "success",
+      "upgradedEvent": true
+    },
+    {
+      "version": "1.1.4",
+      "contract": "FogFHEEngine",
+      "proxy": "0xb3596273ad2ebb7755ff11f3da6ecff10c346f0b",
+      "implementation": "0xd7e26e8ae9f976bdcd4ac6df18220eca83494cca",
+      "create": "0xfb707131ba9a6aabb71ad2b63fcf9026292e2534755ceeecbb92b364a5b37e4d",
+      "upgrade": "0x507ff3c8d7c9b602e8a5326edaf2264586af4dc04fe46ad9cac3e6780fad6651",
+      "block": 149172567,
+      "timestamp": "2026-12-18T09:50:22.000Z",
+      "status": "success",
+      "upgradedEvent": true
+    },
+    {
+      "version": "1.1.4",
+      "contract": "FogVault",
+      "proxy": "0xac794cde2dbbd391c811dda3e32aa137117bc6f2",
+      "implementation": "0xf252ebada6ac9407ea78443b4d1dfa0ffa1ea661",
+      "create": "0xe57429a35d2c8b5e3764d66b1b194dd645339b24e8989c2544e1d61477fa6d6d",
+      "upgrade": "0x89f773955c5e4db078c37d47ebe35eab4e991a21a2b792f0adcbddac10a58c50",
+      "block": 149172575,
+      "timestamp": "2026-12-18T09:50:25.000Z",
+      "status": "success",
+      "upgradedEvent": true
+    },
+    {
+      "version": "1.1.5",
+      "contract": "FogLauncher",
+      "proxy": "0x1a230c54f7eee104e34aa24f2313aa555a7c3d90",
+      "implementation": "0xc2651385da9328e02f46fa4287ad1879a8b35c41",
+      "create": "0x9d789a5e62f72d61080483ab7337274b0702f761079e684b134bdc13bc1893c3",
+      "upgrade": "0xff65242f8066126c4a11675723193bf2546a8596af7838deb09497683d5d263d",
+      "block": 149175664,
+      "timestamp": "2026-12-18T10:13:38.000Z",
+      "status": "success",
+      "upgradedEvent": true,
+      "runtimeKeccak256": "0xf46f749b663a2706a33cd18f5394e583be52984ccf118c55c216a9b20011b67e"
+    },
+    {
+      "version": "1.1.5",
+      "contract": "FogFHEEngine",
+      "proxy": "0xb3596273ad2ebb7755ff11f3da6ecff10c346f0b",
+      "implementation": "0x47f01f4cd1889c7ae9e7492514abfa98b4eeb27b",
+      "create": "0x5a0b1189d2631ccca9e9cfedfae7097fd510442ba7d41f33e048fe03b2687af4",
+      "upgrade": "0xfa7e2fce5a65150ceac660b6a5fd09931bfb2f29da0eff4552f88fa14227eb7a",
+      "block": 149175672,
+      "timestamp": "2026-12-18T10:13:41.000Z",
+      "status": "success",
+      "upgradedEvent": true,
+      "runtimeKeccak256": "0xe3e089cfb81cfb642e0391feb218fbc0dc64c5ed14217b28bd884d0930ab2f03"
+    },
+    {
+      "version": "1.1.5",
+      "contract": "FogVault",
+      "proxy": "0xac794cde2dbbd391c811dda3e32aa137117bc6f2",
+      "implementation": "0x51de51c56d35508fbf92a051934982910795e2dd",
+      "create": "0x3564d43daa169632bb462c8e2cef8128e742615ece39f8581d9ec0bf1d1bbd61",
+      "upgrade": "0xd9ed97311d2d7fd55dbbb0082d1222f7802db1990254d75b0efaf2ace6c48df8",
+      "block": 149175680,
+      "timestamp": "2026-12-18T10:13:45.000Z",
+      "status": "success",
+      "upgradedEvent": true,
+      "runtimeKeccak256": "0xf78d3e79f487d9f6371b15e9db42403bc266c453891288c9bef9afb766479e1c"
+    }
+  ],
+  "readback": {
+    "block": 149180148,
+    "domainHash": "0x0f02bad7b4b9b14f66d81b9234a63e1362f0197b9f7abd8b6b00ed676d0a698e",
+    "types": {
+      "Tax": "0xff57c9c2b45c00cec1a4631ad2f5ba04b2bac49f10bd8582716a477070c1f4c7",
+      "Reserve": "0x5cfbec1b606097ca271acfc080ad0b1d51f9255af3b8587d3585c6e1022c8203"
+    },
+    "metadataCid": "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
+    "totalDeposits": "100000000000000000",
+    "vaultBalance": "30000000000000000",
+    "version": "1.1.5"
+  }
+}

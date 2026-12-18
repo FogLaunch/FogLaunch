@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0e0b0c">
-  <meta name="foglaunch-api" content="">
   <meta name="description" content="FogLaunch — Privacy-powered sealed-bid token launches on BSC Testnet 97 combining Zama FHEVM, Nym Mixnet, Flap Pool Launch, and ERC-5564 stealth claims.">
   <link rel="canonical" href="https://foglaunchpad.tech/">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -227,7 +226,7 @@
             <div>
               <span class="step-num"><i class="sq"></i> VERIFIED EXIT IPR 185.47.253.194</span>
               <h3 data-zh="五跳洋葱混合，隐藏来源 IP">Five-hop Sphinx routing hides origin IP</h3>
-              <p data-zh="出价与查询请求经 Nym Mixnet 封装混淆并随机抖动时延后由出口 IPR 转发，目标服务无法看到参与者的真实来源 IP，应用层零明网绕过。">Requests wrap inside Sphinx packets through three mixing hops before exiting at Nym IPR <code>185.47.253.194</code>, isolating network metadata with zero application clearnet bypass.</p>
+              <p data-zh="在已记录的 Nym 测试中，目标服务看到的出口 IP 为 185.47.253.194。钱包广播的交易仍会公开发送者地址。">In the recorded Nym test, the destination saw exit IP <code>185.47.253.194</code>. Transactions sent by a wallet still show its public address.</p>
               <div class="pill-row">
                 <span class="pill-badge pill-badge-ok">SOURCE IP DIFFER: TRUE</span>
                 <span class="pill-badge">APP BYPASS HOSTS: 0</span>

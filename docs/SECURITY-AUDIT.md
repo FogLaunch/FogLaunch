@@ -1,12 +1,12 @@
-# FogLaunch Security Audit & Hardening Report (v1.1.2)
+# FogLaunch Security Audit & Hardening Report (v1.1.5)
 
 > Scope: `src/FogLauncher.sol`, `src/FogFHEEngine.sol`, `src/FogVault.sol`, `src/ERC5564Announcer.sol`, `src/upgrade/UUPSBase.sol`, `src/upgrade/ERC1967Proxy.sol`, `server/index.mjs`, `web/api/[...path].js`, `web/vercel.json`, `web/app.js`  
 > Target Network: BNB Smart Chain Testnet (Chain ID 97)  
-> Test Verification: `20/20` Foundry unit & red-team adversarial tests + `1/1` live BSC Testnet 97 fork & UUPS upgrade test + `4/4` API security tests.
+> Test Verification: Counts and transaction receipts are recorded in the v1.1.5 release verification section. Contract and user interface production updates were performed only on their configured BSC Testnet 97 and Vercel targets.
 
 ## Summary of Findings & Fixes
 
-| ID | Severity | Component | Finding | Remediation (v1.1.0) | Regression Test |
+| ID | Severity | Component | Finding | Remediation | Regression Test |
 |---|---|---|---|---|---|
 | **F-01** | **Critical** | `server/index.mjs` & `web/api/[...path].js` | `POST /api/relayer/voucher` lacked caller authentication, allowing any remote caller to request valid EIP-712 claim vouchers once a signer key is configured; public edge proxy forwarded arbitrary methods/paths. | Enforced constant-time `Authorization: Bearer` validation (`crypto.timingSafeEqual`) with `cache-control: no-store` on `/api/relayer/voucher`, pruned `rateBuckets`, and restricted `web/api/[...path].js` to a strict read-only (`GET`/`HEAD`) allowlist. | `server/test.mjs` (`401` on unauthenticated `POST`) |
 | **F-02** | **High** | `FogLauncher.sol` | Excess uniform deposits (`totalDeposits - totalPoolQuoteUsed`) had no recovery path once `phase == Phase.Launched`, locking unused cover indefinitely. | Added `sweepPostLaunchUnusedCover(address payable to, uint256 amount)` strictly gated to `phase == Phase.Launched` and `onlyOwnerOrGuardian` with `nonReentrant` (cannot touch active escrow or refund funds). | `test_excessCoverSweepBlockedBeforeLaunchAndAllowedAfter` |
@@ -24,6 +24,19 @@
 | **F-14** | **Medium** | `FogVault.sol` | Standard `bool`-returning ERC-20 calls reverted on non-standard void-return ERC-20 tokens during distribution or rescue. | Added low-level `_safeTransfer`, `_safeTransferFrom`, and `_safeApprove` helpers handling both void and `bool` returns. | `test_vaultSafelyRescuesNonStandardVoidReturnErc20` |
 | **F-15** | **Medium** | `UUPSBase.sol` | `upgradeToAndCall` was `payable` without rejecting `msg.value > 0` when `data.length == 0`, risking permanent ETH lock in non-withdrawable proxies like `FogFHEEngine`. | Enforced `if (data.length == 0 && msg.value > 0) revert UpgradeCallFailed();`. | `test_uupsUpgradeRejectsAccidentalEthWithEmptyCalldata` |
 | **F-16** | **Medium** | `server/index.mjs`, `web/vercel.json` | Voucher `deadline` lacked a maximum TTL cap; HTTP server lacked slowloris timeouts; edge headers omitted `X-Frame-Options`, `Permissions-Policy`, `COOP`, `CORP`, and immutable font caching. | Capped voucher TTL to 24h, bounded `usedNonces`, set `headersTimeout`/`requestTimeout`/`keepAliveTimeout`, removed `relayerAddress` from `/health`, and added full A+ HTTP security headers + immutable `/fonts/*` caching. | `server/test.mjs` + live header verification |
+| **F-17** | **High** | `server/index.mjs:370` and `server/index.mjs:187-224` | An authenticated voucher caller could select an arbitrary `vaultAddress`, so the relayer could sign a valid EIP-712 voucher for a contract outside the deployed FogVault. The RPC response also exposed the selected provider and upstream error text. | Require `FOGLAUNCH_VAULT_ADDRESS` to match the request, remove provider identity and raw dependency errors from `/api/state`, and use the socket address for bounded rate buckets. | `server/test.mjs` (`VAULT_NOT_CONFIGURED`, provider redaction) |
+| **F-18** | **Medium** | `web/api/[...path].js:1-89` | The edge proxy forwarded upstream status bodies, accepted arbitrary content types, and cleared its timeout after response headers, allowing error disclosure, invalid bodies, or stalled response bodies. | Keep the strict read allowlist, apply the timeout through complete body consumption, cap responses at 1 MiB, reject redirects, and return sanitized errors. | `test/edge-proxy.test.mjs` (500 redaction, encoded traversal, slow body, oversized body, content type, redirect) |
+| **F-19** | **Medium** | `src/FogVault.sol:274-284` | Voucher signatures encoded with legacy `v=0/1` were normalized and accepted even though the contract policy requires canonical `v=27/28`. | Reject every value outside canonical `27` or `28` while preserving the existing low-`s` and zero-recovered-address checks. | `test_vaultRejectsLegacyVZeroSignatureEncoding` |
+| **F-20** | **Medium** | `src/FogLauncher.sol:286-303` and `src/upgrade/UUPSBase.sol:37-40,86-91` | A successful Flap call returning a zero pool was accepted, sweep amounts were bounded only by contract balance, and UUPS upgrades were not independently chain-gated. | Require nonzero token and pool outputs, cap post-launch sweeps to recorded unused cover, and gate UUPS upgrades and all three initializers to chain 97 or local 31337. | `test_excessCoverSweepBlockedBeforeLaunchAndAllowedAfter`, `test_uupsUpgradeRejectsMainnetChain56`, fork UUPS fingerprint test |
+| **F-21** | **Low** | `pnpm-workspace.yaml:3-4`, `pnpm-lock.yaml:8` | `ws` transitive dependency was below patched versions for known memory exhaustion advisories. | Add workspace override to `ws@8.23.0` and verify `pnpm audit --prod --audit-level high` returns no known vulnerabilities. | `pnpm audit --prod --audit-level high` |
+| **F-22** | **Low** | `web/app.js:45-50,125-180` | The Chinese language toggle replaced translated nodes with `textContent`, removing nested `<code>` elements until users switched back to English. | Rebuild translated child nodes with text nodes and cloned `<code>` elements so both languages preserve document structure. | Headless Chrome EN → 中文 → EN checks on all four routes |
+| **F-23** | **Medium** | `server/index.mjs:80-104,338-439` | The in-memory replay cache cleared all entries at capacity, and simultaneous requests could pass the replay check before either signer call completed. Amounts larger than `uint256` also reached typed-data signing. | Reserve a claim ID synchronously before signing, release it on signing failure, expire entries by voucher deadline, fail closed at capacity, and reject values outside `uint256`. Rate and nonce cleanup run only when their bounded maps reach capacity. | `server/test.mjs` (replay, concurrency, signing retry, range) |
+| **F-24** | **Medium** | `src/FogVault.sol:241-252` | For undocked reserve tokens with transfer fees, the vault marked the voucher amount fully claimed even when the recipient received less. | Measure the recipient balance delta for both docked and direct reserve transfers and revert unless it equals the signed amount. | `test_feeOnTransferReserveClaimIsRejected` |
+| **F-25** | **Medium** | `src/FogLauncher.sol:286-288` | `MAX_GAS_CAP` was defined but unused, so the Flap Portal call inherited caller gas. The adversarial mock measured approximately 1.02 billion gas available to the portal. | Bound `launchTaxTokenV2` forwarding so the EVM value-call stipend is included within the 16,777,216 total. | `test_endToEndEncryptedBidSettlementFlapLaunchAndStealthClaims` checks the measured forwarded gas |
+| **F-26** | **Low** | `server/index.mjs:385-410` | The voucher endpoint accepted zero recipient addresses and could sign a claim to the vault itself. The contract would later reject those claims, wasting authorized signing work. | Reject zero recipient/vault addresses and reject a recipient equal to the configured vault before reserving a claim ID or signing. | `server/test.mjs` invalid recipient and same-recipient cases |
+| **F-27** | **Low** | `web/api/[...path].js:1-101` | The read proxy did not bound upstream response handling for `HEAD` requests and did not force private error responses, leaving cache and connection handling dependent on platform defaults. | Apply a no-store default, reject redirects, cancel discarded bodies, keep the strict read allowlist, and handle `HEAD` without reading a response body. | `test/edge-proxy.test.mjs` HEAD, redirect, timeout, body size, and content type cases |
+| **F-28** | **Medium** | `server/index.mjs:24-233` | Concurrent `/api/state` reads could fan out across RPC endpoints, and an oversized endpoint list could extend request time without a total budget. | Coalesce concurrent reads, cap the RPC pool to three testnet endpoints, use a 4.2 second total failover budget, bind all reads to one block, and keep provider details out of responses. | `evidence/phase-3/rpc-concurrency-poc.json`: 20 concurrent requests produced 40 upstream calls before the fix and 2 after it, with one shared returned snapshot. |
+| **F-29** | **Low** | `web/app.js:786-1180` | Wallet actions and judge probes accepted stale account, chain, or incomplete code state after a wallet switch or partial RPC response. | Re-read chain and account immediately before signing, invalidate edited auditor calldata, use platform abort signals, and require complete bytecode plus version responses. | Headless wallet simulation, ABI calldata assertions, and live judge probe |
 
 ## Live BSC Testnet 97 UUPS v1.1.2 Upgrade Receipts
 
@@ -35,3 +48,70 @@ All three live proxies were upgraded on-chain on BSC Testnet 97 while preserving
   Tx: `0x4c9cf131b93aed36bd6045fe5c18c98051e3063d5c0e234e1bdd4c2f4fd30625`
 - **FogVault Proxy** (`0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2`) → Impl `0x73343b948f8e27FDC1F7BCdfC39E356b725A464c` (`v1.1.2`)  
   Tx: `0x845377d6a12c1b81cb542a6cb62c2ad164b8fac97a269689332ea08b99752408`
+
+## v1.1.3 Testnet Upgrade Evidence
+
+Storage layout was generated with `forge inspect <Contract> storage-layout` for v1.1.2 and v1.1.3. The three text outputs are byte-identical. Evidence is in `evidence/storage-layout/v1.1.2/` and `evidence/storage-layout/v1.1.3/`.
+
+The BSC Testnet 97 upgrade used `script/UpgradeFogLaunch97.s.sol` after the layout comparison. All six receipts returned status `0x1`.
+
+- FogLauncher implementation `0xcCE293279a25d7d8352406bBA790558bb00E4cC7`, upgrade tx `0x9e0d527a50a65b004a5024c4ba77c456417a0616daeadbbfb15296f17f47bd38`
+- FogFHEEngine implementation `0x1782Bc58C053dab0F5f4185B27eA7976105D0020`, upgrade tx `0x5c230bc1f2c1b69e6a62a7a97013739dfc680b76a4e2983bf0591ebbe0774c7f`
+- FogVault implementation `0x55639581d39BE35e178b3901BC7315aC2Ccc4Cad`, upgrade tx `0xde447d98b9afddde5fabbf3dc8eabb423fa92df914dc3aee14707062bd85658e`
+
+Post-upgrade reads at block `149164814` returned version `1.1.3` for all three proxies. The campaign remained in phase `Bidding` with one participant, `0.1 tBNB` total deposits, `0.03 tBNB` Vault balance, `0.02 tBNB` claimed, `0.05 tBNB` revenue received, the same metadata CID, and unchanged token and pool zero addresses.
+
+## Confirmed Design Boundaries
+
+- Owner and guardian upgrade, abort, metadata, budget, and emergency rescue powers are intentional project administration. They remain visible in the contract and are not treated as public privilege escalation.
+- BSC transaction senders, calldata, amounts, ciphertext handles, public aggregate disclosures, and stealth announcement events remain public by design. Nym only protects the documented network metadata path.
+- `block.timestamp` is used for explicit bidding, launch, and voucher deadlines. Small validator timestamp movement does not bypass the required phase or authorization checks.
+
+## v1.1.4 Testnet Upgrade Evidence
+
+The v1.1.4 storage layouts match v1.1.3 byte for byte. Hashes for `FogLauncher`, `FogFHEEngine`, and `FogVault` are respectively `070cf846071c76af946bf546255731458bce207d1cfa7db54aad543cd5fb65a1`, `d36357af225c1c5da108c8cc127c61e8798f6c240991b1e8e7a229b3e90fb5b8`, and `f935f7f49fa9ec2792d5570a89efcf7da8cebbc5fd0c1d206177bb91bf378759`.
+
+The first broadcast attempt was rejected because its gas price was below the testnet node's minimum. It produced no receipts and left all proxies on v1.1.3. The retry at 0.15 gwei succeeded. All six BSC Testnet 97 receipts returned status `0x1`.
+
+- FogLauncher implementation `0x0E45619eba7ce413e1AdA49598D9FE8b8047EB14`, upgrade tx `0x6fee4bf13c39e26a5a04d578d7d17f7d9b2a5a09bf29fc5d56a88d08845329d0`
+- FogFHEEngine implementation `0xD7e26e8ae9f976BDcd4aC6Df18220eCA83494cca`, upgrade tx `0x507ff3c8d7c9b602e8a5326edaf2264586af4dc04fe46ad9cac3e6780fad6651`
+- FogVault implementation `0xf252EbaDA6Ac9407EA78443B4d1DFA0Ffa1EA661`, upgrade tx `0x89f773955c5e4db078c37d47ebe35eab4e991a21a2b792f0adcbddac10a58c50`
+
+Read-back at block `149172727` returned v1.1.4 from all three proxies. Pre- and post-upgrade state fingerprints match for launch phase, deposit and participant mappings, deadlines, launch values, metadata, encrypted bid handles, settlement values, vault balance, budget, claimed amount, revenue accounting, reserve accounting, token address, and the used claim ID. Full read-backs are in `evidence/phase-3/pre-upgrade-97.json` and `evidence/phase-3/post-upgrade-97.json`.
+
+## v1.1.5 Testnet Upgrade Evidence
+
+The v1.1.5 storage entries, slots, and offsets match v1.1.4 byte for byte after normalizing the extra blank line emitted by `forge inspect`. The `FogLauncher`, `FogFHEEngine`, and `FogVault` hashes are `070cf846071c76af946bf546255731458bce207d1cfa7db54aad543cd5fb65a1`, `d36357af225c1c5da108c8cc127c61e8798f6c240991b1e8e7a229b3e90fb5b8`, and `f935f7f49fa9ec2792d5570a89efcf7da8cebbc5fd0c1d206177bb91bf378759`. Evidence is in `evidence/storage-layout/v1.1.4/` and `evidence/storage-layout/v1.1.5/`.
+
+All six implementation deployment and proxy upgrade receipts returned status `0x1` on BSC Testnet 97.
+
+- FogLauncher implementation `0xc2651385Da9328E02F46Fa4287ad1879A8B35C41`, upgrade tx `0xff65242f8066126c4a11675723193bf2546a8596af7838deb09497683d5d263d`
+- FogFHEEngine implementation `0x47F01F4Cd1889c7AE9e7492514AbfA98b4eeB27B`, upgrade tx `0xfa7e2fce5a65150ceac660b6a5fd09931bfb2f29da0eff4552f88fa14227eb7a`
+- FogVault implementation `0x51De51C56d35508Fbf92A051934982910795e2DD`, upgrade tx `0xd9ed97311d2d7fd55dbbb0082d1222f7802db1990254d75b0efaf2ace6c48df8`
+
+The first attempt used a gas price below the RPC minimum and produced zero receipts. The retry used 0.15 gwei and succeeded. Fork simulation compared full application state before and after the same upgrades.
+
+## Release Verification
+
+- `forge test -vv`: 26 tests passed, including 2 fuzz tests with 512 total fuzz runs. The local fork case is skipped on chain 31337 by design.
+- `forge test -vv --match-contract FogLaunchForkTest --fork-url https://bsc-testnet.bnbchain.org`: 1 live BSC 97 fork test passed. It checked all three implementation addresses, version `1.1.5`, Flap/Zama dependencies, and full application state fingerprints around the upgrade. The same test passed at the cached pre-upgrade block `149175371`.
+- `node --test server/test.mjs`: 7 API tests passed, including exact EIP-712 type hashes, zero and self recipient rejection, concurrent replay, failed-signing retry, and uint256 bounds.
+- `node --test test/edge-proxy.test.mjs`: 1 edge test passed, including upstream error redaction, encoded traversal, `HEAD`, slow body timeout, redirect rejection, content type, and response size.
+- `./check-frontend`: 5 routes, 15 project-owned visual assets, and strict CSP checks passed.
+- `pnpm audit --prod --audit-level high`: no known vulnerabilities. Production package inspection resolves `ws@8.23.0` from the workspace override.
+- Headless Chrome checked `/`, `/privacy`, `/vault`, `/judge`, and `/404.html` at 1440×900, 768×1024, and 390×844. All 15 checks had no horizontal overflow, clipped overflow, missing images, inline style/script nodes, console errors, CSP errors, or failed requests. The four content routes plus the bilingual 404 page passed EN → 中文 → EN. The judge probe read all three proxies as `v1.1.5` and Flap Portal bytecode as 2,787 bytes. Screenshots and JSON are in `evidence/phase-3/browser/`.
+- Wallet simulation verified `depositCover()` selector/value, `grantAuditorAccess(address)` selector/target, chain 97, and current account immediately before the simulated send. The verification ended before signing.
+- IPFS readback verified metadata bytes and image bytes, CID multihashes, metadata `website`, and the official 512×512 logo SHA-256 `0ad7d547023ec769c650d65153e7a4e2c07da444d5e21bb43b06e0ad60c86bf1`.
+- Production `/judge`, `/health`, `/api/state`, `/api/health`, and all four content routes returned HTTP 200 after release. The required CSP, HSTS, X-Frame-Options, COOP, CORP, Permissions-Policy, Referrer-Policy, and nosniff headers were present. `/api/state` reported chain 97, a live block, the configured launcher and metadata CID, and `rpcUsed: null`.
+- `receipts-97.json` contains the three versioned upgrade receipt groups, successful `Upgraded(address)` events, implementation runtime hashes, EIP-712 domain/type hashes, and live state readback.
+- Baseline proof is in `evidence/phase-3/baseline-poc.json`: the old relayer signed a recoverable voucher for an unconfigured vault, and the old proxy passed through a mock upstream HTTP 500 body. The baseline ran against isolated local mocks and emitted no broadcast.
+- Publishable files, deployable backend contents, and Git object history were scanned for key literals, local absolute paths, backend service origins, foreign product identities, and tool signatures. Current tracked/build/package files contain no confirmed secret or service origin. Seven raw scan hits were manually classified. The historical forge-std test-vector commit contains a publicly known test mnemonic/key, and the others are ignore-file path references. The working copy of that dependency test no longer contains the vector. The old reachable commit still does.
+- Git commit identity is set locally to `FogLaunch <211644574+FogLaunch@users.noreply.github.com>`. Contributor verification is pending the requested push.
+
+## Remaining operational and product decisions
+
+- No known unresolved medium or high severity code issue remains from the findings in this report.
+- Voucher signing is intentionally fail-closed in production because `FOGLAUNCH_VOUCHER_AUTH_TOKEN` is unset. An operator must configure the application credential before voucher issuance is available.
+- The verified on-chain metadata CID points to JSON with empty `name` and `symbol` fields and blank optional social links. Do not launch a new token with this metadata until those fields have been finalized and read back. This audit did not replace the CID.
+- `pnpm typecheck` currently fails with TS18003 because `tsconfig.json` excludes the repository's JavaScript module scripts and there are no TypeScript source inputs. An attempted explicit strict check of those scripts reports existing type errors. This is separate from the successful JavaScript runtime, Foundry, API, proxy, and browser checks.
+- Git history retains the prior public forge-std test vector in an earlier reachable commit, although the current working tree fixture is removed. Removing it from history requires rewriting and force-updating the shared `main` branch. The normal push has not been performed while this strict history condition remains unresolved.

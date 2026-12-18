@@ -10,6 +10,10 @@ abstract contract UUPSBase {
     error InvalidUpgradeTarget();
     error UpgradeCallFailed();
     error Reentrancy();
+    error UnsupportedChain();
+
+    uint256 internal constant _TESTNET_CHAIN_ID = 97;
+    uint256 internal constant _LOCAL_CHAIN_ID = 31337;
 
     /// @dev bytes32(uint256(keccak256("eip1967.proxy.implementation")) - 1)
     bytes32 internal constant _IMPLEMENTATION_SLOT =
@@ -27,6 +31,11 @@ abstract contract UUPSBase {
     modifier initializer() {
         if (_initialized != 0) revert AlreadyInitialized();
         _initialized = 1;
+        _;
+    }
+
+    modifier supportedChain() {
+        if (block.chainid != _TESTNET_CHAIN_ID && block.chainid != _LOCAL_CHAIN_ID) revert UnsupportedChain();
         _;
     }
 
@@ -74,7 +83,12 @@ abstract contract UUPSBase {
         }
     }
 
-    function upgradeToAndCall(address newImplementation, bytes calldata data) external payable onlyProxy {
+    function upgradeToAndCall(address newImplementation, bytes calldata data)
+        external
+        payable
+        onlyProxy
+        supportedChain
+    {
         _authorizeUpgrade(newImplementation);
         if (data.length == 0 && msg.value > 0) revert UpgradeCallFailed();
         if (newImplementation == address(0) || newImplementation.code.length == 0) revert InvalidUpgradeTarget();

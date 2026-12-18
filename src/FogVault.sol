@@ -73,7 +73,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
         address tokenDockRouter_,
         address announcer_,
         uint256 claimBudget_
-    ) external initializer {
+    ) external initializer supportedChain {
         if (launcher_ == address(0) || owner_ == address(0) || relayerSigner_ == address(0) || hub_ == address(0)) {
             revert ZeroAddress();
         }
@@ -88,7 +88,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.1.2";
+        return "1.1.5";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
@@ -241,10 +241,14 @@ contract FogVault is UUPSBase, IFlapStrategy {
         claimUsed[claimId] = true;
         totalReserveClaimed += amount;
 
+        uint256 recipientBalanceBefore = IERC20Minimal(taxToken).balanceOf(stealthRecipient);
         if (reserveDocked) {
             IFlapTokenDock(tokenDockRouter).withdraw(taxToken, amount, stealthRecipient);
         } else {
             _safeTransfer(taxToken, stealthRecipient, amount);
+        }
+        if (IERC20Minimal(taxToken).balanceOf(stealthRecipient) - recipientBalanceBefore != amount) {
+            revert TransferFailed();
         }
 
         if (address(announcer) != address(0) && ephemeralPubKey.length > 0) {
@@ -272,7 +276,6 @@ contract FogVault is UUPSBase, IFlapStrategy {
             s := calldataload(add(signature.offset, 32))
             v := byte(0, calldataload(add(signature.offset, 64)))
         }
-        if (v < 27) v += 27;
         if (v != 27 && v != 28) revert InvalidSignature();
         if (uint256(s) > 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0) {
             revert InvalidSignature();

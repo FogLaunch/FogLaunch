@@ -43,13 +43,13 @@ Standard meme and community token launches leak everything in the public mempool
 
 | Contract | Live BSC Testnet 97 Address | Type |
 |---|---|---|
-| **FogLauncher (Proxy)** | `0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90` | ERC-1967 UUPS Proxy (`v1.1.2`) |
-| **FogFHEEngine (Proxy)** | `0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B` | ERC-1967 UUPS Proxy (`v1.1.2`) |
-| **FogVault (Proxy)** | `0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2` | ERC-1967 UUPS Proxy (`v1.1.2`) |
+| **FogLauncher (Proxy)** | `0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90` | ERC-1967 UUPS Proxy (`v1.1.5`) |
+| **FogFHEEngine (Proxy)** | `0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B` | ERC-1967 UUPS Proxy (`v1.1.5`) |
+| **FogVault (Proxy)** | `0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2` | ERC-1967 UUPS Proxy (`v1.1.5`) |
 | **ERC5564Announcer** | `0x83f96715910f4FC5AAD9F9E1719e9A28411eeC98` | Stealth Discovery Announcer |
-| FogLauncher Impl (`v1.1.2`) | `0x8D3B4200e2A45B75260B1647888379047E0bee70` | Hardened UUPS Implementation |
-| FogFHEEngine Impl (`v1.1.2`) | `0x6b52ffC6861A38cb779dC099FfD69A4be6fb1C1C` | Hardened UUPS Implementation |
-| FogVault Impl (`v1.1.2`) | `0x73343b948f8e27FDC1F7BCdfC39E356b725A464c` | Hardened UUPS Implementation |
+| FogLauncher Impl (`v1.1.5`) | `0xc2651385Da9328E02F46Fa4287ad1879A8B35C41` | Hardened UUPS Implementation |
+| FogFHEEngine Impl (`v1.1.5`) | `0x47F01F4Cd1889c7AE9e7492514AbfA98b4eeB27B` | Hardened UUPS Implementation |
+| FogVault Impl (`v1.1.5`) | `0x51De51C56d35508Fbf92A051934982910795e2DD` | Hardened UUPS Implementation |
 
 ### Verified Live BSC Testnet 97 Transactions
 
@@ -65,6 +65,15 @@ Standard meme and community token launches leak everything in the public mempool
 | **UUPS `v1.1.2` Upgrade (`FogLauncher` + Official Logo CID)** | Live 97 | `0xb404f94deff5ddec9c353f35c961ccd818c24d03ad9ba3c55baaacef6df5c223` |
 | **UUPS `v1.1.2` Upgrade (`FogFHEEngine`)** | Live 97 | `0x4c9cf131b93aed36bd6045fe5c18c98051e3063d5c0e234e1bdd4c2f4fd30625` |
 | **UUPS `v1.1.2` Upgrade (`FogVault`)** | Live 97 | `0x845377d6a12c1b81cb542a6cb62c2ad164b8fac97a269689332ea08b99752408` |
+| **UUPS `v1.1.3` Upgrade (`FogLauncher`)** | Live 97 | `0x9e0d527a50a65b004a5024c4ba77c456417a0616daeadbbfb15296f17f47bd38` |
+| **UUPS `v1.1.3` Upgrade (`FogFHEEngine`)** | Live 97 | `0x5c230bc1f2c1b69e6a62a7a97013739dfc680b76a4e2983bf0591ebbe0774c7f` |
+| **UUPS `v1.1.3` Upgrade (`FogVault`)** | Live 97 | `0xde447d98b9afddde5fabbf3dc8eabb423fa92df914dc3aee14707062bd85658e` |
+| **UUPS `v1.1.4` Upgrade (`FogLauncher`)** | Live 97 | `0x6fee4bf13c39e26a5a04d578d7d17f7d9b2a5a09bf29fc5d56a88d08845329d0` |
+| **UUPS `v1.1.4` Upgrade (`FogFHEEngine`)** | Live 97 | `0x507ff3c8d7c9b602e8a5326edaf2264586af4dc04fe46ad9cac3e6780fad6651` |
+| **UUPS `v1.1.4` Upgrade (`FogVault`)** | Live 97 | `0x89f773955c5e4db078c37d47ebe35eab4e991a21a2b792f0adcbddac10a58c50` |
+| **UUPS `v1.1.5` Upgrade (`FogLauncher`)** | Live 97 | `0xff65242f8066126c4a11675723193bf2546a8596af7838deb09497683d5d263d` |
+| **UUPS `v1.1.5` Upgrade (`FogFHEEngine`)** | Live 97 | `0xfa7e2fce5a65150ceac660b6a5fd09931bfb2f29da0eff4552f88fa14227eb7a` |
+| **UUPS `v1.1.5` Upgrade (`FogVault`)** | Live 97 | `0xd9ed97311d2d7fd55dbbb0082d1222f7802db1990254d75b0efaf2ace6c48df8` |
 
 See the complete audit & hardening report in [`docs/SECURITY-AUDIT.md`](docs/SECURITY-AUDIT.md).
 
@@ -87,16 +96,16 @@ See the complete audit & hardening report in [`docs/SECURITY-AUDIT.md`](docs/SEC
 
 ```bash
 # 1. Install Node dependencies
-pnpm install
+pnpm install --frozen-lockfile
 
-# 2. Run Foundry unit, red-team adversarial, UUPS upgrade, FHEVM KMS, and Flap launch/stealth-claim tests (20/20)
+# 2. Run Foundry unit, red-team adversarial, UUPS upgrade, FHEVM KMS, and Flap launch/stealth-claim tests
 forge test -vv --match-contract FogLaunchTest
 
 # 3. Run live BSC Testnet 97 fork test (verifies live Flap Portal, TokenDock, ScamWord gate, Zama contracts)
 forge test -vv --match-contract FogLaunchForkTest --fork-url https://bsc-testnet.bnbchain.org
 
-# 4. Run Railway Relayer & multi-RPC API test suite (4/4)
-node --test server/test.mjs
+# 4. Run Railway Relayer & multi-RPC API test suite
+node --test server/test.mjs test/edge-proxy.test.mjs
 
 # 5. Run frontend static/CSP/asset checks
 ./check-frontend

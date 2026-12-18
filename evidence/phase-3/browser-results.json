@@ -1,0 +1,293 @@
+{
+  "browser": "159.0.8154.112",
+  "headless": true,
+  "createdAt": "2026-12-18T11:15:19.010Z",
+  "origin": "http://127.0.0.1:54693",
+  "results": [
+    {
+      "route": "/",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "httpStatus": 200,
+      "finalPath": "/",
+      "documentHeight": 4425,
+      "documentWidth": 768,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 6,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/home-768.jpg"
+    },
+    {
+      "route": "/",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "finalPath": "/",
+      "documentHeight": 3873,
+      "documentWidth": 1440,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 6,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/home-1440.jpg"
+    },
+    {
+      "route": "/",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "finalPath": "/",
+      "documentHeight": 4438,
+      "documentWidth": 390,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 6,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/home-390.jpg"
+    },
+    {
+      "route": "/privacy",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "httpStatus": 200,
+      "finalPath": "/privacy",
+      "documentHeight": 2890,
+      "documentWidth": 768,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 12,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/privacy-768.jpg"
+    },
+    {
+      "route": "/privacy",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "finalPath": "/privacy",
+      "documentHeight": 3058,
+      "documentWidth": 390,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 12,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/privacy-390.jpg"
+    },
+    {
+      "route": "/privacy",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "finalPath": "/privacy",
+      "documentHeight": 2951,
+      "documentWidth": 1440,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 12,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/privacy-1440.jpg"
+    },
+    {
+      "route": "/vault",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "httpStatus": 200,
+      "finalPath": "/vault",
+      "documentHeight": 2383,
+      "documentWidth": 768,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 5,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/vault-768.jpg"
+    },
+    {
+      "route": "/vault",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "finalPath": "/vault",
+      "documentHeight": 2297,
+      "documentWidth": 1440,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 5,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/vault-1440.jpg"
+    },
+    {
+      "route": "/vault",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "finalPath": "/vault",
+      "documentHeight": 2553,
+      "documentWidth": 390,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 5,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/vault-390.jpg"
+    },
+    {
+      "route": "/judge",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "finalPath": "/judge",
+      "documentHeight": 3157,
+      "documentWidth": 1440,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 3,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/judge-1440.jpg"
+    },
+    {
+      "route": "/judge",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "httpStatus": 200,
+      "finalPath": "/judge",
+      "documentHeight": 3537,
+      "documentWidth": 768,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 3,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/judge-768.jpg"
+    },
+    {
+      "route": "/judge",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "finalPath": "/judge",
+      "documentHeight": 4055,
+      "documentWidth": 390,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 3,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/judge-390.jpg"
+    },
+    {
+      "route": "/404.html",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "httpStatus": 200,
+      "finalPath": "/404.html",
+      "documentHeight": 1024,
+      "documentWidth": 768,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 0,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/404.html-768.jpg"
+    },
+    {
+      "route": "/404.html",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "finalPath": "/404.html",
+      "documentHeight": 900,
+      "documentWidth": 1440,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 0,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/404.html-1440.jpg"
+    },
+    {
+      "route": "/404.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "finalPath": "/404.html",
+      "documentHeight": 844,
+      "documentWidth": 390,
+      "horizontalOverflow": false,
+      "clippedOverflowCount": 0,
+      "codeCount": 0,
+      "languageRoundTrip": true,
+      "inline": 0,
+      "missingImages": 0,
+      "errors": [],
+      "screenshot": "/tmp/foglaunch-browser/browser/404.html-390.jpg"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import {FogLauncher} from "../src/FogLauncher.sol";
 import {FogVault} from "../src/FogVault.sol";
 
 /// @title UpgradeFogLaunch97
-/// @notice Upgrades the live BSC Testnet 97 UUPS proxies from v1.0.0 to v1.1.0 and syncs the verified official Flap metadata CID.
+/// @notice Upgrades the live BSC Testnet 97 UUPS proxies to v1.1.5 and syncs the verified official Flap metadata CID.
 contract UpgradeFogLaunch97 is Script {
     uint256 internal constant TESTNET_CHAIN_ID = 97;
 
@@ -36,8 +36,8 @@ contract UpgradeFogLaunch97 is Script {
 
         vm.stopBroadcast();
 
-        console2.log("FogLauncherImplV1_1:", address(newLauncherImpl));
-        console2.log("FogFHEEngineImplV1_1:", address(newFheImpl));
-        console2.log("FogVaultImplV1_1:", address(newVaultImpl));
+        console2.log("FogLauncherImplV1_1_5:", address(newLauncherImpl));
+        console2.log("FogFHEEngineImplV1_1_5:", address(newFheImpl));
+        console2.log("FogVaultImplV1_1_5:", address(newVaultImpl));
     }
 }

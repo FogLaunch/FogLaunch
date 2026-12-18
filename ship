@@ -5,7 +5,7 @@ root="$(cd "$(dirname "$0")" && pwd)"
 cd "$root"
 
 ./check-frontend
-node --test server/test.mjs
+node --test server/test.mjs test/edge-proxy.test.mjs
 
 if [[ "${1:-}" == "--dry-run" ]]; then
   printf '%s\n' 'ship dry-run passed (frontend checks + relayer tests green).'

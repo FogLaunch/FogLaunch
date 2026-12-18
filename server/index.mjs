@@ -15,10 +15,12 @@ const HOST = process.env.HOST || '0.0.0.0';
 const EXPECTED_CHAIN_ID = 97;
 const MAX_BODY_BYTES = 16 * 1024;
 const CACHE_TTL_MS = 2000;
+const RPC_BUDGET_MS = 4200;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQ = 60;
 const MAX_VOUCHER_TTL_SEC = 86_400; // 24 hours max voucher lifetime
 const MAX_NONCE_CACHE = 10_000;
+const MAX_RATE_BUCKETS = 1_000;
 
 const RPC_URLS = (
   process.env.BSC_TESTNET_RPC_URLS ||
@@ -30,7 +32,8 @@ const RPC_URLS = (
 )
   .split(',')
   .map((s) => s.trim())
-  .filter(Boolean);
+  .filter(Boolean)
+  .slice(0, 3);
 
 const LAUNCHER_ABI = parseAbi([
   'function getCampaignState() view returns ((uint8 phase,uint256 participantCount,uint256 totalDeposits,uint256 biddingDeadline,uint256 launchDeadline,address launchedToken,address launchedPool,bytes32 launchBlockHash,uint64 disclosedTotalBid,uint64 disclosedRedScore,uint64 disclosedBlueScore,uint64 disclosedFairRate,uint8 disclosedWinningFaction,address vaultAddress,uint256 vaultBalance,uint256 vaultClaimed,uint256 vaultClaimBudget,address fheAddress,address announcerAddress))',
@@ -65,9 +68,9 @@ function readJsonSafe(relPath) {
   }
 }
 
-const stateCache = { value: null, expiresAt: 0 };
+const stateCache = { value: null, expiresAt: 0, pending: null };
 const rateBuckets = new Map();
-const usedNonces = new Set();
+const usedNonces = new Map();
 
 function getRelayerAccount() {
   const pk = (process.env.FOGLAUNCH_RELAYER_PRIVATE_KEY || '').trim();
@@ -78,13 +81,17 @@ function getRelayerAccount() {
 
 function checkRateLimit(clientKey) {
   const now = Date.now();
-  if (rateBuckets.size > 1000) {
-    for (const [key, entry] of rateBuckets) {
-      if (now > entry.resetAt) rateBuckets.delete(key);
-    }
-  }
   const bucket = rateBuckets.get(clientKey);
   if (!bucket || now > bucket.resetAt) {
+    if (!bucket && rateBuckets.size >= MAX_RATE_BUCKETS) {
+      for (const [key, entry] of rateBuckets) {
+        if (now > entry.resetAt) rateBuckets.delete(key);
+      }
+      if (rateBuckets.size >= MAX_RATE_BUCKETS) {
+        const oldest = rateBuckets.keys().next().value;
+        if (oldest !== undefined) rateBuckets.delete(oldest);
+      }
+    }
     rateBuckets.set(clientKey, { count: 1, resetAt: now + RATE_WINDOW_MS });
     return true;
   }
@@ -93,32 +100,47 @@ function checkRateLimit(clientKey) {
   return true;
 }
 
+function pruneUsedNonces(nowSec) {
+  for (const [claimId, deadline] of usedNonces) {
+    if (deadline < nowSec) usedNonces.delete(claimId);
+  }
+}
+
 function isAuthorizedVoucherRequest(req) {
   const expected = (process.env.FOGLAUNCH_VOUCHER_AUTH_TOKEN || '').trim();
   if (!expected) return false;
   const auth = String(req.headers.authorization || '').trim();
   if (!auth.startsWith('Bearer ')) return false;
   const provided = auth.slice(7).trim();
-  const a = Buffer.from(provided, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
-  if (a.length !== b.length) return false;
+  const a = crypto.createHash('sha256').update(provided).digest();
+  const b = crypto.createHash('sha256').update(expected).digest();
   return crypto.timingSafeEqual(a, b);
 }
 
-async function fetchChainStateWithFailover() {
-  const now = Date.now();
-  if (stateCache.value && now < stateCache.expiresAt) {
+async function readChainState() {
+  if (stateCache.value && Date.now() < stateCache.expiresAt) {
     return { ...stateCache.value, cached: true };
   }
+  if (!stateCache.pending) {
+    stateCache.pending = fetchChainStateWithFailover().finally(() => {
+      stateCache.pending = null;
+    });
+  }
+  return stateCache.pending;
+}
 
+async function fetchChainStateWithFailover() {
   const launcherAddress = (process.env.FOGLAUNCH_LAUNCHER_ADDRESS || '').trim();
-  let lastError = null;
-
-  for (const rpcUrl of RPC_URLS) {
+  const end = Date.now() + RPC_BUDGET_MS;
+  for (const [index, rpcUrl] of RPC_URLS.entries()) {
+    const remaining = end - Date.now();
+    if (remaining <= 0) break;
+    const timeout = Math.ceil(remaining / (RPC_URLS.length - index));
+    const signal = AbortSignal.timeout(timeout);
     try {
       const client = createPublicClient({
         chain: bscTestnet,
-        transport: viemHttp(rpcUrl, { timeout: 2500, retryCount: 0 }),
+        transport: viemHttp(rpcUrl, { timeout, retryCount: 0, fetchOptions: { signal } }),
       });
 
       const [chainId, blockNumber] = await Promise.all([client.getChainId(), client.getBlockNumber()]);
@@ -131,12 +153,12 @@ async function fetchChainStateWithFailover() {
 
       if (launcherAddress && isAddress(launcherAddress)) {
         const [snapshot, name, symbol, metadataCid, buyTaxBps, sellTaxBps] = await Promise.all([
-          client.readContract({ address: launcherAddress, abi: LAUNCHER_ABI, functionName: 'getCampaignState' }),
-          client.readContract({ address: launcherAddress, abi: LAUNCHER_ABI, functionName: 'tokenName' }),
-          client.readContract({ address: launcherAddress, abi: LAUNCHER_ABI, functionName: 'tokenSymbol' }),
-          client.readContract({ address: launcherAddress, abi: LAUNCHER_ABI, functionName: 'metadataCid' }),
-          client.readContract({ address: launcherAddress, abi: LAUNCHER_ABI, functionName: 'buyTaxBps' }),
-          client.readContract({ address: launcherAddress, abi: LAUNCHER_ABI, functionName: 'sellTaxBps' }),
+          client.readContract({ address: launcherAddress, blockNumber, abi: LAUNCHER_ABI, functionName: 'getCampaignState' }),
+          client.readContract({ address: launcherAddress, blockNumber, abi: LAUNCHER_ABI, functionName: 'tokenName' }),
+          client.readContract({ address: launcherAddress, blockNumber, abi: LAUNCHER_ABI, functionName: 'tokenSymbol' }),
+          client.readContract({ address: launcherAddress, blockNumber, abi: LAUNCHER_ABI, functionName: 'metadataCid' }),
+          client.readContract({ address: launcherAddress, blockNumber, abi: LAUNCHER_ABI, functionName: 'buyTaxBps' }),
+          client.readContract({ address: launcherAddress, blockNumber, abi: LAUNCHER_ABI, functionName: 'sellTaxBps' }),
         ]);
 
         const launchedToken = snapshot.launchedToken === zeroAddress ? null : snapshot.launchedToken;
@@ -178,7 +200,7 @@ async function fetchChainStateWithFailover() {
         chainId: EXPECTED_CHAIN_ID,
         chainStatus,
         blockNumber: blockNumber.toString(),
-        rpcUsed: rpcUrl,
+        rpcUsed: null,
         syncedAt: new Date().toISOString(),
         config: {
           flapPortal: configJson.flap.poolLaunchPortal,
@@ -197,8 +219,9 @@ async function fetchChainStateWithFailover() {
       stateCache.value = payload;
       stateCache.expiresAt = Date.now() + CACHE_TTL_MS;
       return payload;
-    } catch (err) {
-      lastError = err;
+    } catch {
+      // Try the next configured testnet endpoint without returning provider details.
+      continue;
     }
   }
 
@@ -209,7 +232,7 @@ async function fetchChainStateWithFailover() {
     blockNumber: null,
     rpcUsed: null,
     syncedAt: new Date().toISOString(),
-    error: lastError ? String(lastError.message || lastError) : 'All BSC Testnet 97 RPC nodes failed',
+    error: 'All BSC Testnet 97 RPC nodes failed',
     campaign: null,
   };
 }
@@ -231,17 +254,23 @@ function sendJson(res, status, data, extraHeaders = {}) {
 async function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let tooLarge = false;
     const chunks = [];
     req.on('data', (chunk) => {
+      if (tooLarge) return;
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
-        reject(new Error('PAYLOAD_TOO_LARGE'));
-        req.destroy();
+        tooLarge = true;
+        chunks.length = 0;
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (tooLarge) {
+        reject(new Error('PAYLOAD_TOO_LARGE'));
+        return;
+      }
       try {
         const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
         resolve(parsed);
@@ -253,13 +282,17 @@ async function readJsonBody(req) {
   });
 }
 
-export function createServer() {
+export function createServer(options = {}) {
   const startedAt = Date.now();
   const nymReport = parseNymRoutingReport();
-  const relayerAccount = getRelayerAccount();
+  const relayerAccount = options.relayerAccount ?? getRelayerAccount();
 
-  return http.createServer(async (req, res) => {
-    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  return http.createServer({
+    headersTimeout: 10_000,
+    requestTimeout: 15_000,
+    keepAliveTimeout: 5_000,
+  }, async (req, res) => {
+    const pathname = (req.url || '/').split('?', 1)[0];
 
     if (req.method === 'OPTIONS') {
       res.writeHead(204, {
@@ -271,7 +304,7 @@ export function createServer() {
       return;
     }
 
-    if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/api/health')) {
+    if (req.method === 'GET' && (pathname === '/health' || pathname === '/api/health')) {
       sendJson(
         res,
         200,
@@ -292,14 +325,14 @@ export function createServer() {
       return;
     }
 
-    if (req.method === 'GET' && url.pathname === '/api/state') {
-      const state = await fetchChainStateWithFailover();
+    if (req.method === 'GET' && pathname === '/api/state') {
+      const state = await readChainState();
       const cacheHeader = state.ok ? 'public, s-maxage=1, stale-while-revalidate=2' : 'no-store';
       sendJson(res, state.ok ? 200 : 503, state, { 'cache-control': cacheHeader });
       return;
     }
 
-    if (req.method === 'GET' && url.pathname === '/api/routing-report') {
+    if (req.method === 'GET' && pathname === '/api/routing-report') {
       if (!nymReport) {
         sendJson(res, 404, { ok: false, error: 'ROUTING_REPORT_UNAVAILABLE' });
         return;
@@ -308,7 +341,7 @@ export function createServer() {
       return;
     }
 
-    if (req.method === 'GET' && url.pathname === '/api/evidence') {
+    if (req.method === 'GET' && pathname === '/api/evidence') {
       sendJson(
         res,
         200,
@@ -324,8 +357,9 @@ export function createServer() {
       return;
     }
 
-    if (req.method === 'POST' && url.pathname === '/api/relayer/voucher') {
-      const clientKey = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+    if (req.method === 'POST' && pathname === '/api/relayer/voucher') {
+      res.setHeader('cache-control', 'no-store');
+      const clientKey = String(req.socket.remoteAddress || 'unknown');
       if (!checkRateLimit(clientKey)) {
         sendJson(res, 429, { ok: false, error: 'RATE_LIMITED' }, { 'cache-control': 'no-store' });
         return;
@@ -339,7 +373,12 @@ export function createServer() {
       try {
         body = await readJsonBody(req);
       } catch (err) {
-        sendJson(res, err.message === 'PAYLOAD_TOO_LARGE' ? 413 : 400, { ok: false, error: err.message });
+        const tooLarge = err.message === 'PAYLOAD_TOO_LARGE';
+        sendJson(res, tooLarge ? 413 : 400, { ok: false, error: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON' });
+        return;
+      }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        sendJson(res, 400, { ok: false, error: 'INVALID_JSON' });
         return;
       }
 
@@ -348,70 +387,84 @@ export function createServer() {
         sendJson(res, 400, { ok: false, error: 'INVALID_CLAIM_TYPE' });
         return;
       }
-      if (!/^0x[0-9a-fA-F]{64}$/.test(String(claimId || ''))) {
+      if (typeof claimId !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(claimId)) {
         sendJson(res, 400, { ok: false, error: 'INVALID_CLAIM_ID' });
         return;
       }
-      if (!isAddress(String(stealthRecipient || '')) || !isAddress(String(vaultAddress || ''))) {
+      if (typeof stealthRecipient !== 'string' || typeof vaultAddress !== 'string' ||
+          !isAddress(stealthRecipient) || !isAddress(vaultAddress) || vaultAddress === zeroAddress ||
+          stealthRecipient === zeroAddress || stealthRecipient.toLowerCase() === vaultAddress.toLowerCase()) {
         sendJson(res, 400, { ok: false, error: 'INVALID_ADDRESS' });
         return;
       }
-      let amountBig;
-      try {
-        amountBig = BigInt(amountWei);
-        if (amountBig <= 0n) throw new Error('non-positive');
-      } catch {
+      const configuredVault = (process.env.FOGLAUNCH_VAULT_ADDRESS || '').trim();
+      if (!configuredVault || configuredVault.toLowerCase() !== vaultAddress.toLowerCase()) {
+        sendJson(res, 400, { ok: false, error: 'VAULT_NOT_CONFIGURED' }, { 'cache-control': 'no-store' });
+        return;
+      }
+      const isIntegerAmount = Number.isSafeInteger(amountWei) ||
+        (typeof amountWei === 'string' && /^[0-9]{1,78}$/.test(amountWei));
+      const amountBig = isIntegerAmount ? BigInt(amountWei) : 0n;
+      if (amountBig <= 0n || amountBig > (1n << 256n) - 1n) {
         sendJson(res, 400, { ok: false, error: 'INVALID_AMOUNT' });
         return;
       }
       const nowSec = Math.floor(Date.now() / 1000);
-      const deadlineNum = Number(deadline);
+      const deadlineNum = typeof deadline === 'string' && /^\d+$/.test(deadline) ? Number(deadline) : deadline;
       if (!Number.isInteger(deadlineNum) || deadlineNum <= nowSec || deadlineNum > nowSec + MAX_VOUCHER_TTL_SEC) {
         sendJson(res, 400, { ok: false, error: 'INVALID_DEADLINE' }, { 'cache-control': 'no-store' });
         return;
       }
-      if (usedNonces.size > MAX_NONCE_CACHE) {
-        usedNonces.clear();
-      }
-      if (usedNonces.has(claimId.toLowerCase())) {
+      if (usedNonces.size >= MAX_NONCE_CACHE) pruneUsedNonces(nowSec);
+      const normalizedClaimId = claimId.toLowerCase();
+      if (usedNonces.has(normalizedClaimId)) {
         sendJson(res, 409, { ok: false, error: 'CLAIM_ID_REPLAY' });
+        return;
+      }
+      if (usedNonces.size >= MAX_NONCE_CACHE) {
+        sendJson(res, 503, { ok: false, error: 'NONCE_CAPACITY_REACHED' }, { 'cache-control': 'no-store' });
         return;
       }
       if (!relayerAccount) {
         sendJson(res, 503, {
           ok: false,
           error: 'RELAYER_SIGNER_UNCONFIGURED',
-          message: 'Configure FOGLAUNCH_RELAYER_PRIVATE_KEY on Railway for BSC Testnet 97 voucher signing.',
         });
         return;
       }
 
       const primaryType = claimType === 'tax' ? 'TaxClaim' : 'ReserveClaim';
-      const signature = await relayerAccount.signTypedData({
-        domain: {
-          name: 'FogVault',
-          version: '1',
-          chainId: EXPECTED_CHAIN_ID,
-          verifyingContract: vaultAddress,
-        },
-        types: {
-          [primaryType]: [
-            { name: 'claimId', type: 'bytes32' },
-            { name: 'recipient', type: 'address' },
-            { name: 'amount', type: 'uint256' },
-            { name: 'deadline', type: 'uint256' },
-          ],
-        },
-        primaryType,
-        message: {
-          claimId,
-          recipient: stealthRecipient,
-          amount: amountBig,
-          deadline: BigInt(deadlineNum),
-        },
-      });
-
-      usedNonces.add(claimId.toLowerCase());
+      usedNonces.set(normalizedClaimId, deadlineNum);
+      let signature;
+      try {
+        signature = await relayerAccount.signTypedData({
+          domain: {
+            name: 'FogVault',
+            version: '1',
+            chainId: EXPECTED_CHAIN_ID,
+            verifyingContract: vaultAddress,
+          },
+          types: {
+            [primaryType]: [
+              { name: 'claimId', type: 'bytes32' },
+              { name: 'recipient', type: 'address' },
+              { name: 'amount', type: 'uint256' },
+              { name: 'deadline', type: 'uint256' },
+            ],
+          },
+          primaryType,
+          message: {
+            claimId,
+            recipient: stealthRecipient,
+            amount: amountBig,
+            deadline: BigInt(deadlineNum),
+          },
+        });
+      } catch {
+        usedNonces.delete(normalizedClaimId);
+        sendJson(res, 503, { ok: false, error: 'RELAYER_SIGNING_FAILED' }, { 'cache-control': 'no-store' });
+        return;
+      }
       sendJson(
         res,
         200,
@@ -437,9 +490,6 @@ export function createServer() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = createServer();
-  server.headersTimeout = 10_000;
-  server.requestTimeout = 15_000;
-  server.keepAliveTimeout = 5_000;
   server.listen(PORT, HOST, () => {
     console.log(
       JSON.stringify({

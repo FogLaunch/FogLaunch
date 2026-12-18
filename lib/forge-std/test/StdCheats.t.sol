@@ -226,7 +226,6 @@ contract StdCheatsTest is Test {
         }
     }
 
-
     function test_BytesToUint() public pure {
         assertEq(3, bytesToUint_test(hex"03"));
         assertEq(2, bytesToUint_test(hex"02"));

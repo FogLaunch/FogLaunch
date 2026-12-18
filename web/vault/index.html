@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0e0b0c">
-  <meta name="foglaunch-api" content="">
   <meta name="description" content="FogVault tax and reserve console: Flap Pool Launch Token Dock integration, live BSC Testnet 97 vault balance, deterministic seed calculator, and ERC-5564 stealth scanner.">
   <link rel="canonical" href="https://foglaunchpad.tech/vault">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -63,7 +62,7 @@
 
       <div class="eyebrow"><i class="sq"></i><span data-zh="税收金库 / 003">The tax vault / 003</span></div>
       <h1 id="vault-title" data-zh="发射成池，只是第一幕。">The launch is only the first scene.</h1>
-      <p class="lead" data-zh="FogLauncher 通过 Flap 的 launchTaxTokenV2 一笔成池后，预留代币进入 TokenDockRouter，后续买卖税持续注入 FogVault，并通过 EIP-712 凭证与 ERC-5564 隐身地址领取。全程零 VRF 依赖。">After <code>FogLauncher</code> triggers Flap's single-transaction <code>launchTaxTokenV2</code>, reserved supply enters Flap's <code>TokenDockRouter</code> via <code>initializeDistribution</code>, while ongoing buy and sell tax feeds <code>FogVault</code> under strict balance-delta accounting and fixed claim budgets. Zero VRF dependency.</p>
+      <p class="lead" data-zh="FogLauncher 通过 Flap 的 launchTaxTokenV2 一笔成池后，TokenDockRouter 通过 initializeDistribution 接收预留代币，后续买卖税持续注入 FogVault，并通过 EIP-712 凭证与 ERC-5564 隐身地址领取。全程零 VRF 依赖。">After <code>FogLauncher</code> triggers Flap's single-transaction <code>launchTaxTokenV2</code>, reserved supply enters Flap's <code>TokenDockRouter</code> via <code>initializeDistribution</code>, while ongoing buy and sell tax feeds <code>FogVault</code> under strict balance-delta accounting and fixed claim budgets. Zero VRF dependency.</p>
 
       <div class="visual-frame parallax-reveal io-reveal">
         <img src="/assets/visual-flap-lifecycle.svg" alt="Three-phase lifecycle from uniform 0.1 tBNB bidding through one-transaction Flap launch to continuous tax vault payouts" width="900" height="220">

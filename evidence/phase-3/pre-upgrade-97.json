@@ -1,0 +1,53 @@
+{
+  "chainId": 97,
+  "blockNumber": "149172285",
+  "phase": 0,
+  "proxies": {
+    "launcher": "0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90",
+    "fhe": "0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B",
+    "vault": "0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2"
+  },
+  "versions": {
+    "launcher": "1.1.3",
+    "fhe": "1.1.3",
+    "vault": "1.1.3"
+  },
+  "implementations": {
+    "launcher": "0xcCE293279a25d7d8352406bBA790558bb00E4cC7",
+    "fhe": "0x1782Bc58C053dab0F5f4185B27eA7976105D0020",
+    "vault": "0x55639581d39BE35e178b3901BC7315aC2Ccc4Cad"
+  },
+  "launcherState": {
+    "tokenName": "FogLaunch",
+    "tokenSymbol": "FOG",
+    "metadataCid": "bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu",
+    "totalDepositsWei": "100000000000000000",
+    "totalPoolQuoteUsedWei": "0",
+    "phase": 0,
+    "participantCount": 1,
+    "biddingDeadline": 1797579114,
+    "launchDeadline": 1797582714,
+    "launchedToken": "0x0000000000000000000000000000000000000000",
+    "launchedPool": "0x0000000000000000000000000000000000000000",
+    "launchBlockHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "hasDeposit": true,
+    "hasRefunded": false
+  },
+  "fheState": {
+    "participantCount": 1,
+    "hasSubmitted": true
+  },
+  "vaultState": {
+    "balanceWei": "30000000000000000",
+    "claimBudgetWei": "5000000000000000000",
+    "claimedWei": "20000000000000000",
+    "accountedQuoteWei": "30000000000000000",
+    "totalRevenueReceivedWei": "50000000000000000",
+    "totalReserveAllocatedWei": "0",
+    "totalReserveClaimedWei": "0",
+    "reserveDocked": false,
+    "distributionInitialized": false,
+    "taxToken": "0x0000000000000000000000000000000000000000",
+    "knownClaimUsed": true
+  }
+}

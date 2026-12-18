@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0e0b0c">
-  <meta name="foglaunch-api" content="">
   <meta name="description" content="FogLaunch privacy boundary specification: Nym Mixnet four-part routing report, Zama FHEVM selective auditor ACL, and ERC-5564 stealth claim guarantees.">
   <link rel="canonical" href="https://foglaunchpad.tech/privacy">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -98,13 +97,13 @@
                 <td><strong>Nym Mixnet</strong></td>
                 <td data-zh="浏览器与中继入口之间的客户端来源 IP 与 HTTP 时序特征。">Client source IP and HTTP timing pattern between browser and relayer ingress.</td>
                 <td data-zh="目标端仅见 Nym IPR 出口 IP（实测 185.47.253.194），直连 IP 仅作 SHA-256 脱敏比对。">Destination sees only the Nym IPR exit IP (verified <code>185.47.253.194</code>). Direct IP is SHA-256 redacted for comparison.</td>
-                <td data-zh="下方四段式 Nym 路由报告（sourceIpCheck.differ === true，appBypassHosts 为空）。">Four-part Nym Routing Report below (<code>sourceIpCheck.differ === true</code>, <code>appBypassHosts: []</code>).</td>
+                <td data-zh="下方四段式 Nym 路由报告（sourceIpCheck.differ === true，appBypassHosts: []）。">Four-part Nym Routing Report below (<code>sourceIpCheck.differ === true</code>, <code>appBypassHosts: []</code>).</td>
               </tr>
               <tr data-layer-row="zama">
                 <td><strong>Zama FHEVM 97</strong></td>
-                <td data-zh="每位参与者的出价比例（0–100）与阵营选择（红/蓝），全以 euint64 密文存链。">Per-participant bid percentage (<code>0–100</code>) and faction choice (<code>RED/BLUE</code>) stored as <code>euint64</code>.</td>
-                <td data-zh="参与者本人凭 FHE ACL 可读；可选调用 grantAuditorAccess 授权审计员；公开仅见 3 项 KMS 聚合结果。">Participant via FHE ACL; optional auditor via <code>grantAuditorAccess(auditor)</code>; public sees only 3 KMS-verified aggregates after close.</td>
-                <td data-zh="写入时校验 ZKPoK 证明，结算时调用 FHE.checkSignatures 校验三项总额签名。">ZKPoK input proof on write + <code>FHE.checkSignatures</code> over <code>(totalBid, redScore, blueScore)</code> on settlement.</td>
+                <td data-zh="每位参与者的出价比例（0–100）与阵营选择（RED/BLUE），全以 euint64 密文存链。">Per-participant bid percentage (<code>0–100</code>) and faction choice (<code>RED/BLUE</code>) stored as <code>euint64</code>.</td>
+                <td data-zh="参与者本人凭 FHE ACL 可读；可选调用 grantAuditorAccess(auditor) 授权审计员；公开仅见 3 项 KMS 聚合结果。">Participant via FHE ACL; optional auditor via <code>grantAuditorAccess(auditor)</code>; public sees only 3 KMS-verified aggregates after close.</td>
+                <td data-zh="写入时校验 ZKPoK 证明，结算时调用 FHE.checkSignatures 校验 (totalBid, redScore, blueScore) 三项总额签名。">ZKPoK input proof on write + <code>FHE.checkSignatures</code> over <code>(totalBid, redScore, blueScore)</code> on settlement.</td>
               </tr>
               <tr data-layer-row="stealth">
                 <td><strong>ERC-5564 Stealth</strong></td>

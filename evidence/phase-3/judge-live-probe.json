@@ -1,0 +1,45 @@
+{
+  "browser": "159.0.8154.112",
+  "headless": true,
+  "createdAt": "2026-12-18T11:15:19.010Z",
+  "origin": "http://127.0.0.1:54693",
+  "route": "/judge",
+  "probes": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "results": [
+        "VERIFIED · v1.1.5 · 119 B · 411ms",
+        "VERIFIED · v1.1.5 · 119 B · 406ms",
+        "VERIFIED · v1.1.5 · 119 B · 411ms",
+        "VERIFIED · 2,787 B · 406ms"
+      ]
+    },
+    {
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "results": [
+        "VERIFIED · v1.1.5 · 119 B · 428ms",
+        "VERIFIED · v1.1.5 · 119 B · 422ms",
+        "VERIFIED · v1.1.5 · 119 B · 422ms",
+        "VERIFIED · 2,787 B · 422ms"
+      ]
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "results": [
+        "VERIFIED · v1.1.5 · 119 B · 472ms",
+        "VERIFIED · v1.1.5 · 119 B · 472ms",
+        "VERIFIED · v1.1.5 · 119 B · 479ms",
+        "VERIFIED · 2,787 B · 475ms"
+      ]
+    }
+  ]
+}

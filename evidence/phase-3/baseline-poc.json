@@ -1,0 +1,18 @@
+{
+  "baselineCommit": "fc32aeb771e27de5b9f4edd6ba480e7f96439023",
+  "network": "local process with mock upstream only",
+  "checks": [
+    {
+      "finding": "arbitrary voucher domain",
+      "method": "baseline signer key generated in memory; recovered EIP-712 signer from voucher for caller-selected non-deployed vault",
+      "reproduced": true
+    },
+    {
+      "finding": "upstream error disclosure",
+      "method": "local mock upstream returned HTTP 500 with a marker body; baseline edge proxy relayed the raw body and status",
+      "reproduced": true
+    }
+  ],
+  "secretsPersisted": false,
+  "broadcasts": 0
+}

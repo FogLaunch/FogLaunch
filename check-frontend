@@ -14,6 +14,7 @@ const routes = [
   'privacy/index.html',
   'vault/index.html',
   'judge/index.html',
+  '404.html',
 ];
 
 for (const rel of routes) {

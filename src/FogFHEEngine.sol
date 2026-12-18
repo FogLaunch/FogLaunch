@@ -81,7 +81,7 @@ contract FogFHEEngine is UUPSBase {
         address aclAddress,
         address executorAddress,
         address kmsVerifierAddress
-    ) external initializer {
+    ) external initializer supportedChain {
         if (owner_ == address(0) || launcher_ == address(0)) revert ZeroAddress();
         owner = owner_;
         launcher = launcher_;
@@ -102,7 +102,7 @@ contract FogFHEEngine is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.1.2";
+        return "1.1.5";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}

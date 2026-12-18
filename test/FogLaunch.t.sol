@@ -101,6 +101,7 @@ contract MockFlapPortal {
     address public lastToken;
     address public lastPool;
     uint256 public lastQuoteValue;
+    uint256 public lastCallGas;
 
     function launchTaxTokenV2(
         IFlapPortal.CreateTaxTokenParams calldata p,
@@ -108,6 +109,7 @@ contract MockFlapPortal {
         IFlapPortal.CreatorBuyParams calldata
     ) external payable returns (address token, address pool) {
         require(msg.value == p.poolQuote + p.creatorBuyQuote, "bad native value");
+        lastCallGas = gasleft();
         lastQuoteValue = msg.value;
         MockERC20 deployed = new MockERC20(p.name, p.symbol, address(this), p.totalSupply);
         token = address(deployed);
@@ -135,6 +137,43 @@ contract MockVoidERC20 {
         balanceOf[msg.sender] -= value;
         balanceOf[to] += value;
     }
+}
+
+contract MockFeeOnTransferERC20 {
+    mapping(address => uint256) public balanceOf;
+    uint256 internal constant FEE_BPS = 1_000;
+
+    constructor(uint256 supply) {
+        balanceOf[address(this)] = supply;
+    }
+
+    function approve(address spender, uint256 amount) external returns (bool) {
+        allowance[address(this)][spender] = amount;
+        return true;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        require(balanceOf[msg.sender] >= amount, "bal");
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount * (10_000 - FEE_BPS) / 10_000;
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        require(balanceOf[from] >= amount, "bal");
+        require(allowance[from][msg.sender] >= amount, "allow");
+        allowance[from][msg.sender] -= amount;
+        balanceOf[from] -= amount;
+        balanceOf[to] += amount;
+        return true;
+    }
+
+    function initializeVaultReserve(FogVault vault, uint256 amount) external {
+        allowance[address(this)][address(vault)] = amount;
+        vault.initializeDistribution(address(this), amount, "", bytes32(0));
+    }
+
+    mapping(address => mapping(address => uint256)) public allowance;
 }
 
 contract ReentrantRefundAttacker {
@@ -194,8 +233,8 @@ contract FogLaunchTest is FhevmTest {
     MockTokenDock internal mockDock;
     MockScamWordChecker internal mockScam;
 
-    uint256 internal constant RELAYER_PK = 0xB0B1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF1234567890AB;
     address internal relayer;
+    uint256 internal relayerPrivateKey;
     address internal guardian = address(0x4D58);
     address internal alice = address(0xA11CE);
     address internal bob = address(0xB0B);
@@ -205,7 +244,7 @@ contract FogLaunchTest is FhevmTest {
 
     function setUp() public override {
         super.setUp();
-        relayer = vm.addr(RELAYER_PK);
+        (relayer, relayerPrivateKey) = makeAddrAndKey("FogLaunch test relayer");
         mockPortal = new MockFlapPortal();
         mockDock = new MockTokenDock();
         mockScam = new MockScamWordChecker();
@@ -283,7 +322,7 @@ contract FogLaunchTest is FhevmTest {
 
     function _signVoucher(FogVault vault, bytes32 structHash) internal view returns (bytes memory) {
         bytes32 digest = keccak256(abi.encodePacked("\x19\x01", vault.domainSeparator(), structHash));
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(RELAYER_PK, digest);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(relayerPrivateKey, digest);
         return abi.encodePacked(r, s, v);
     }
 
@@ -330,9 +369,9 @@ contract FogLaunchTest is FhevmTest {
         vm.deal(alice, 1 ether);
         vm.prank(alice);
         launcher.depositCover{value: 0.1 ether}();
-        assertEq(launcher.version(), "1.1.2");
-        assertEq(launcher.vault().version(), "1.1.2");
-        assertEq(launcher.fhe().version(), "1.1.2");
+        assertEq(launcher.version(), "1.1.5");
+        assertEq(launcher.vault().version(), "1.1.5");
+        assertEq(launcher.fhe().version(), "1.1.5");
 
         FogLauncherV2 newLauncherImpl = new FogLauncherV2();
         FogVaultV2 newVaultImpl = new FogVaultV2();
@@ -492,6 +531,53 @@ contract FogLaunchTest is FhevmTest {
         vm.expectRevert(FogVault.Unauthorized.selector);
         v.claimTaxDirect(keccak256("steal"), payable(attacker), 0.1 ether, "", "");
         vm.stopPrank();
+    }
+
+    function testFuzz_taxClaimPreservesBudgetAndRevenue(uint96 fundingSeed, uint96 payoutSeed) public {
+        FogVault vault = launcher.vault();
+        uint256 budget = vault.claimBudget();
+        uint256 funding = bound(fundingSeed, 1, 2 * budget);
+        uint256 payout = bound(payoutSeed, 1, funding < budget ? funding : budget);
+        vm.deal(address(vault), funding);
+        bytes32 claimId = keccak256(abi.encode(funding, payout));
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes32 structHash = keccak256(
+            abi.encode(vault.TAX_CLAIM_TYPEHASH(), claimId, stealthAlice, payout, deadline)
+        );
+        bytes memory signature = _signVoucher(vault, structHash);
+        uint256 beforeBalance = stealthAlice.balance;
+
+        vault.claimTaxWithVoucher(claimId, payable(stealthAlice), payout, deadline, signature, "", "");
+        vault.syncRevenue();
+        assertEq(stealthAlice.balance - beforeBalance, payout);
+        assertTrue(vault.claimUsed(claimId));
+        assertEq(vault.claimed(), payout);
+        assertLe(vault.claimed(), vault.claimBudget());
+        assertEq(vault.accountedQuote(), address(vault).balance);
+        assertEq(vault.totalRevenueReceived(), funding);
+        assertEq(vault.claimed() + vault.accountedQuote(), funding);
+    }
+
+    function testFuzz_refundsConserveCover(uint8 countSeed, uint8 firstSeed) public {
+        uint256 count = bound(countSeed, 1, 16);
+        uint256 first = bound(firstSeed, 0, count - 1);
+        uint256 cover = launcher.STANDARD_DEPOSIT();
+        for (uint256 i; i < count; ++i) {
+            address participant = address(uint160(0x10000 + i));
+            vm.deal(participant, cover);
+            vm.prank(participant);
+            launcher.depositCover{value: cover}();
+        }
+        vm.warp(launcher.launchDeadline() + 1);
+        launcher.enableTimeoutRefunds();
+        for (uint256 i; i < count; ++i) {
+            address participant = address(uint160(0x10000 + (first + i) % count));
+            vm.prank(participant);
+            launcher.refund();
+            assertEq(participant.balance, cover);
+            assertEq(launcher.totalDeposits(), (count - i - 1) * cover);
+            assertEq(address(launcher).balance, launcher.totalDeposits());
+        }
     }
 
     function test_permissionlessTimeoutRefundGuaranteesFullRecovery() public {
@@ -655,6 +741,7 @@ contract FogLaunchTest is FhevmTest {
         assertTrue(token != address(0));
         assertTrue(pool != address(0));
         assertEq(mockPortal.lastQuoteValue(), 0.11 ether);
+        assertLe(mockPortal.lastCallGas(), launcher.MAX_GAS_CAP());
         assertEq(vault.reserveBalance(), 500_000 ether);
         assertTrue(vault.reserveDocked());
 
@@ -946,6 +1033,44 @@ contract FogLaunchTest is FhevmTest {
         vault.claimTaxDirect(keccak256("self-claim"), payable(address(vault)), 0.05 ether, "", "");
     }
 
+    function test_vaultRejectsLegacyVZeroSignatureEncoding() public {
+        FogVault vault = launcher.vault();
+        bytes32 claimId = keccak256("strict-v");
+        uint256 deadline = block.timestamp + 10 minutes;
+        bytes32 structHash = keccak256(
+            abi.encode(vault.TAX_CLAIM_TYPEHASH(), claimId, stealthAlice, 0.01 ether, deadline)
+        );
+        bytes memory signature = _signVoucher(vault, structHash);
+        signature[64] = bytes1(uint8(signature[64]) - 27);
+
+        vm.deal(address(vault), 0.02 ether);
+        uint256 recipientBefore = stealthAlice.balance;
+        vm.expectRevert(FogVault.InvalidSignature.selector);
+        vault.claimTaxWithVoucher(
+            claimId, payable(stealthAlice), 0.01 ether, deadline, signature, "", ""
+        );
+        assertEq(stealthAlice.balance, recipientBefore);
+    }
+
+    function test_vaultDomainRejectsCrossChainVoucherReplay() public {
+        FogVault vault = launcher.vault();
+        bytes32 claimId = keccak256("cross-chain-replay");
+        uint256 deadline = block.timestamp + 10 minutes;
+        bytes32 structHash = keccak256(
+            abi.encode(vault.TAX_CLAIM_TYPEHASH(), claimId, stealthAlice, 0.01 ether, deadline)
+        );
+        bytes memory signature = _signVoucher(vault, structHash);
+
+        vm.deal(address(vault), 0.02 ether);
+        uint256 recipientBefore = stealthAlice.balance;
+        vm.chainId(56);
+        vm.expectRevert(FogVault.InvalidSignature.selector);
+        vault.claimTaxWithVoucher(
+            claimId, payable(stealthAlice), 0.01 ether, deadline, signature, "", ""
+        );
+        assertEq(stealthAlice.balance, recipientBefore);
+    }
+
     function test_depositCoverBlockedImmediatelyAfterCloseBidding() public {
         vm.deal(alice, 1 ether);
         vm.deal(bob, 1 ether);
@@ -1021,11 +1146,59 @@ contract FogLaunchTest is FhevmTest {
         assertEq(legacyToken.balanceOf(address(vault)), 600 ether);
     }
 
+    function test_feeOnTransferReserveClaimIsRejected() public {
+        uint256 reserveAmount = 100 ether;
+        MockFeeOnTransferERC20 feeToken = new MockFeeOnTransferERC20(1_000 ether);
+        FogVault vault = FogVault(
+            payable(
+                address(
+                    new ERC1967Proxy(
+                        address(vaultImpl),
+                        abi.encodeCall(
+                            FogVault.initialize,
+                            (
+                                address(launcher),
+                                address(this),
+                                relayer,
+                                address(feeToken),
+                                guardian,
+                                address(0),
+                                address(announcer),
+                                2 ether
+                            )
+                        )
+                    )
+                )
+            )
+        );
+        feeToken.initializeVaultReserve(vault, reserveAmount);
+
+        bytes32 claimId = keccak256("fee-on-transfer-reserve");
+        uint256 deadline = block.timestamp + 10 minutes;
+        bytes32 structHash = keccak256(
+            abi.encode(vault.RESERVE_CLAIM_TYPEHASH(), claimId, stealthAlice, reserveAmount, deadline)
+        );
+        bytes memory signature = _signVoucher(vault, structHash);
+
+        uint256 recipientBefore = feeToken.balanceOf(stealthAlice);
+        vm.expectRevert(FogVault.TransferFailed.selector);
+        vault.claimReserveWithVoucher(claimId, stealthAlice, reserveAmount, deadline, signature, "", "");
+        assertEq(feeToken.balanceOf(stealthAlice), recipientBefore);
+        assertEq(vault.totalReserveClaimed(), 0);
+    }
+
     function test_uupsUpgradeRejectsAccidentalEthWithEmptyCalldata() public {
         FogFHEEngine fhe = launcher.fhe();
         FogFHEEngineV2 nextImpl = new FogFHEEngineV2();
         vm.deal(address(this), 1 ether);
         vm.expectRevert(UUPSBase.UpgradeCallFailed.selector);
         fhe.upgradeToAndCall{value: 0.1 ether}(address(nextImpl), "");
+    }
+
+    function test_uupsUpgradeRejectsMainnetChain56() public {
+        FogLauncherV2 nextImpl = new FogLauncherV2();
+        vm.chainId(56);
+        vm.expectRevert(UUPSBase.UnsupportedChain.selector);
+        launcher.upgradeToAndCall(address(nextImpl), "");
     }
 }

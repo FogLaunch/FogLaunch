@@ -175,7 +175,7 @@ contract FogLauncher is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.1.2";
+        return "1.1.5";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
@@ -283,8 +283,10 @@ contract FogLauncher is UUPSBase {
         phase = Phase.Launched;
         totalPoolQuoteUsed = requiredQuote;
 
-        (token, pool) = IFlapPortal(flapPortal).launchTaxTokenV2{value: requiredQuote}(params, distribution, creatorBuy);
-        if (token == address(0)) revert LaunchFailed();
+        (token, pool) = IFlapPortal(flapPortal).launchTaxTokenV2{value: requiredQuote, gas: MAX_GAS_CAP - 2_300}(
+            params, distribution, creatorBuy
+        );
+        if (token == address(0) || pool == address(0)) revert LaunchFailed();
 
         launchedToken = token;
         launchedPool = pool;
@@ -296,7 +298,10 @@ contract FogLauncher is UUPSBase {
     /// @notice Releases unused excess cover ONLY after Flap launch succeeds (never touches active escrow or refund funds).
     function sweepPostLaunchUnusedCover(address payable to, uint256 amount) external onlyOwnerOrGuardian nonReentrant {
         if (phase != Phase.Launched) revert NotSettled();
-        if (to == address(0) || amount == 0 || amount > address(this).balance) revert ExcessCoverUnavailable();
+        uint256 unusedCover = totalDeposits > totalPoolQuoteUsed ? totalDeposits - totalPoolQuoteUsed : 0;
+        if (to == address(0) || amount == 0 || amount > unusedCover || amount > address(this).balance) {
+            revert ExcessCoverUnavailable();
+        }
         (bool sent,) = to.call{value: amount}("");
         if (!sent) revert RefundFailed();
         emit UnusedCoverSwept(to, amount);

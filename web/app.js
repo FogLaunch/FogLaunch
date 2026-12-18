@@ -20,9 +20,6 @@ const SEL_DEPOSIT_COVER = '0x8c0f056f'; // depositCover()
 const SEL_GRANT_AUDITOR = '0x9e1b83f3'; // grantAuditorAccess(address)
 const COVER_DEPOSIT_HEX = '0x16345785d8a0000'; // 0.1 tBNB
 
-const apiMeta = document.querySelector('meta[name="foglaunch-api"]');
-const API_BASE = (apiMeta?.getAttribute('content') || '').trim().replace(/\/$/, '');
-
 const el = (id) => document.getElementById(id);
 const all = (sel) => Array.from(document.querySelectorAll(sel));
 
@@ -46,6 +43,7 @@ const trans = all('[data-zh]').map((node) => [
   node,
   Array.from(node.childNodes).map((c) => c.cloneNode(true)),
   node.dataset.zh,
+  Array.from(node.querySelectorAll('code')),
 ]);
 
 function tr(en, zh) {
@@ -119,7 +117,7 @@ async function sha256Hex(text) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Bilingual Toggle (EN / 中文) persisted across all 4 routes
+// 1. Language selection persisted across pages
 // ---------------------------------------------------------------------------
 function applyLanguage(isCn) {
   state.cn = Boolean(isCn);
@@ -129,9 +127,10 @@ function applyLanguage(isCn) {
     // Ignore private mode storage restriction
   }
   document.documentElement.lang = state.cn ? 'zh-Hans' : 'en';
-  for (const [node, enNodes, zhText] of trans) {
+  for (const [node, enNodes, zhText, codeNodes] of trans) {
+    if (node.classList.contains('verified')) continue;
     if (state.cn) {
-      node.textContent = zhText;
+      node.replaceChildren(...translatedNodes(zhText, codeNodes));
     } else {
       node.replaceChildren(...enNodes.map((c) => c.cloneNode(true)));
     }
@@ -152,6 +151,24 @@ function applyLanguage(isCn) {
     setText('wallet-label', tr('Connect wallet', '连接钱包'));
   }
   mapText();
+}
+
+function translatedNodes(text, codeNodes) {
+  const nodes = [];
+  let cursor = 0;
+
+  for (const code of codeNodes) {
+    const codeText = code.textContent;
+    const position = text.indexOf(codeText, cursor);
+    if (position < 0) return [text];
+
+    if (position > cursor) nodes.push(text.slice(cursor, position));
+    nodes.push(code.cloneNode(true));
+    cursor = position + codeText.length;
+  }
+
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return nodes;
 }
 
 // ---------------------------------------------------------------------------
@@ -769,15 +786,12 @@ async function rpcCallWithFailover(method, params = []) {
   let lastErr;
   for (const url of RPC_URLS) {
     try {
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 2500);
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params }),
-        signal: controller.signal,
+        signal: AbortSignal.timeout(2500),
       });
-      window.clearTimeout(timeout);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       if (json.error) throw new Error(json.error.message || 'RPC error');
@@ -795,8 +809,7 @@ async function syncChainState() {
     let campaign = null;
 
     try {
-      const stateUrl = API_BASE ? `${API_BASE}/api/state` : '/api/state';
-      const res = await fetch(stateUrl, { cache: 'no-store' });
+      const res = await fetch('/api/state', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
       if (res.ok) {
         const payload = await res.json();
         if (payload.ok && payload.chainId === EXPECTED_CHAIN_ID) {
@@ -867,7 +880,6 @@ async function connectEvmWallet() {
           method: 'wallet_switchEthereumChain',
           params: [{ chainId: EXPECTED_CHAIN_HEX }],
         });
-        chainHex = EXPECTED_CHAIN_HEX;
       } catch (switchErr) {
         if (switchErr && switchErr.code === 4902) {
           await window.ethereum.request({
@@ -882,15 +894,15 @@ async function connectEvmWallet() {
               },
             ],
           });
-          chainHex = EXPECTED_CHAIN_HEX;
         } else {
           throw switchErr;
         }
       }
+      chainHex = await window.ethereum.request({ method: 'eth_chainId' });
     }
 
-    if (Number.parseInt(chainHex, 16) !== EXPECTED_CHAIN_ID) {
-      showToast(tr('Mainnet blocked. Switch to BSC Testnet 97.', '已禁止主网，请切换至 BSC 测试网 97。'));
+    if (chainHex !== EXPECTED_CHAIN_HEX || !/^0x[0-9a-f]{40}$/i.test(accounts[0])) {
+      showToast(tr('Select a wallet on BSC Testnet 97.', '请选择 BSC 测试网 97 的钱包账户。'));
       return false;
     }
 
@@ -913,20 +925,21 @@ async function connectEvmWallet() {
 }
 
 async function ensureTestnet97Ready() {
-  if (!state.walletAddress) {
-    return connectEvmWallet();
-  }
-  const chainHex = await window.ethereum.request({ method: 'eth_chainId' });
-  if (Number.parseInt(chainHex, 16) !== EXPECTED_CHAIN_ID) {
-    return connectEvmWallet();
+  if (!state.walletAddress && !(await connectEvmWallet())) return false;
+  let chainHex = await window.ethereum.request({ method: 'eth_chainId' });
+  if (chainHex !== EXPECTED_CHAIN_HEX && !(await connectEvmWallet())) return false;
+  const [account] = await window.ethereum.request({ method: 'eth_accounts' });
+  chainHex = await window.ethereum.request({ method: 'eth_chainId' });
+  if (chainHex !== EXPECTED_CHAIN_HEX || account?.toLowerCase() !== state.walletAddress.toLowerCase()) {
+    showToast(tr('Reconnect your BSC Testnet 97 account.', '请重新连接 BSC 测试网 97 账户。'));
+    return false;
   }
   return true;
 }
 
 async function handleDepositCoverTx() {
-  const ok = await ensureTestnet97Ready();
-  if (!ok) return;
   try {
+    if (!(await ensureTestnet97Ready())) return;
     const txHash = await window.ethereum.request({
       method: 'eth_sendTransaction',
       params: [
@@ -1023,8 +1036,7 @@ async function loadNymReport() {
   try {
     let data = null;
     try {
-      const reportUrl = API_BASE ? `${API_BASE}/api/routing-report` : '/api/routing-report';
-      const res = await fetch(reportUrl);
+      const res = await fetch('/api/routing-report', { signal: AbortSignal.timeout(5000) });
       if (res.ok) data = await res.json();
     } catch {
       // Fallback to verified static evidence below
@@ -1060,7 +1072,7 @@ function downloadNymReport() {
 function handleAuditorGrant() {
   const input = el('auditor-address-input');
   const addr = (input?.value || '').trim();
-  if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(addr) || /^0x0{40}$/.test(addr)) {
     setText('auditor-log', tr('Invalid EVM address. Enter a 42-character 0x address.', '地址格式无效，请输入 42 位 0x 开头 EVM 地址。'));
     state.lastAuditorCalldata = null;
     if (el('copy-auditor-btn')) el('copy-auditor-btn').disabled = true;
@@ -1081,17 +1093,17 @@ function handleAuditorGrant() {
 }
 
 async function sendAuditorGrantTx() {
-  if (!state.lastAuditorCalldata) return;
-  const ok = await ensureTestnet97Ready();
-  if (!ok) return;
+  const calldata = state.lastAuditorCalldata;
+  if (!calldata) return;
   try {
+    if (!(await ensureTestnet97Ready()) || calldata !== state.lastAuditorCalldata) return;
     const txHash = await window.ethereum.request({
       method: 'eth_sendTransaction',
       params: [
         {
           from: state.walletAddress,
           to: CONTRACTS_97.fheEngine,
-          data: state.lastAuditorCalldata,
+          data: calldata,
         },
       ],
     });
@@ -1143,7 +1155,10 @@ async function runLiveJudgeProbe() {
           rpcCallWithFailover('eth_getCode', [t.addr, 'latest']),
           t.checkVer ? readProxyVersion(t.addr) : Promise.resolve(null),
         ]);
-        const bytes = code && code.length > 2 ? (code.length - 2) / 2 : 0;
+        if (!/^0x(?:[a-f0-9]{2})+$/i.test(code) || (t.checkVer && !ver)) {
+          throw new Error('Incomplete contract read');
+        }
+        const bytes = (code.length - 2) / 2;
         const ms = Math.round(performance.now() - t0);
         const node = el(t.id);
         if (node) {
@@ -1153,7 +1168,7 @@ async function runLiveJudgeProbe() {
         }
       } catch {
         const node = el(t.id);
-        if (node) node.textContent = 'RPC TIMEOUT · RETRY';
+        if (node) node.textContent = tr('READ FAILED · RETRY', '读取失败 · 请重试');
       }
     }),
   );
@@ -1284,6 +1299,12 @@ function bindEvents() {
 
   // Privacy, Vault & Judge tools
   el('export-report-btn')?.addEventListener('click', downloadNymReport);
+  el('auditor-address-input')?.addEventListener('input', () => {
+    state.lastAuditorCalldata = null;
+    el('copy-auditor-btn').disabled = true;
+    el('send-auditor-tx-btn').disabled = true;
+    setText('auditor-log', tr('Generate calldata for the new address.', '请为新地址生成授权数据。'));
+  });
   el('grant-auditor-btn')?.addEventListener('click', handleAuditorGrant);
   el('copy-auditor-btn')?.addEventListener('click', () => copyText(state.lastAuditorCalldata, 'ABI Calldata'));
   el('send-auditor-tx-btn')?.addEventListener('click', sendAuditorGrantTx);
@@ -1331,4 +1352,4 @@ initNymHopCanvas();
 initScrollReveals();
 updateTerritorySeedPreview();
 loadNymReport();
-startPolling();
+if (el('hero-block')) startPolling();
