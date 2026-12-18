@@ -43,13 +43,13 @@ Standard meme and community token launches leak everything in the public mempool
 
 | Contract | Live BSC Testnet 97 Address | Type |
 |---|---|---|
-| **FogLauncher (Proxy)** | `0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90` | ERC-1967 UUPS Proxy (`v1.1.1`) |
-| **FogFHEEngine (Proxy)** | `0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B` | ERC-1967 UUPS Proxy (`v1.1.1`) |
-| **FogVault (Proxy)** | `0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2` | ERC-1967 UUPS Proxy (`v1.1.1`) |
+| **FogLauncher (Proxy)** | `0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90` | ERC-1967 UUPS Proxy (`v1.1.2`) |
+| **FogFHEEngine (Proxy)** | `0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B` | ERC-1967 UUPS Proxy (`v1.1.2`) |
+| **FogVault (Proxy)** | `0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2` | ERC-1967 UUPS Proxy (`v1.1.2`) |
 | **ERC5564Announcer** | `0x83f96715910f4FC5AAD9F9E1719e9A28411eeC98` | Stealth Discovery Announcer |
-| FogLauncher Impl (`v1.1.1`) | `0xb2C6C8c93f95fde6Cb35e7597b9491ef657c99fa` | Hardened UUPS Implementation |
-| FogFHEEngine Impl (`v1.1.1`) | `0x345c5209A28d0744B401cba94A1A6C00C97a9606` | Hardened UUPS Implementation |
-| FogVault Impl (`v1.1.1`) | `0x55Ee4D23dB65d5Da66d673c24Fe8D8c035a667a3` | Hardened UUPS Implementation |
+| FogLauncher Impl (`v1.1.2`) | `0x8D3B4200e2A45B75260B1647888379047E0bee70` | Hardened UUPS Implementation |
+| FogFHEEngine Impl (`v1.1.2`) | `0x6b52ffC6861A38cb779dC099FfD69A4be6fb1C1C` | Hardened UUPS Implementation |
+| FogVault Impl (`v1.1.2`) | `0x73343b948f8e27FDC1F7BCdfC39E356b725A464c` | Hardened UUPS Implementation |
 
 ### Verified Live BSC Testnet 97 Transactions
 
@@ -62,9 +62,9 @@ Standard meme and community token launches leak everything in the public mempool
 | **Live Zama FHEVM `submitBid(75%, RED)`** | `149146578` | `0x9b1834e1e98fd526b80b07a65b7a393640d43b80a67f27d7f7d3c65b186485de` |
 | Fund `FogVault` (`0.05 tBNB` test tax) | `149146250` | `0x0fecb733bf2210d71c61c86c08467f554f3fa93e72d91355e77cc1b94d2890b3` |
 | **EIP-712 Stealth Claim (`0.02 tBNB` → fresh ERC-5564)** | `149146261` | `0xe73c99042705ca973042fe2877ca788cfbeca6829d39b08886a445b9076d777b` |
-| **UUPS `v1.1.1` Upgrade (`FogLauncher` + Official Logo CID)** | Live 97 | `0xfaad72aa834d4d6c9cbfbf56b5ea841aa7b426fbf0e0ffdd858d13427232efd6` |
-| **UUPS `v1.1.1` Upgrade (`FogFHEEngine`)** | Live 97 | `0x76995b137bd9cb774ed013f5eeaf7781672ab8e6955e9dd7b48d389c9414c0e2` |
-| **UUPS `v1.1.1` Upgrade (`FogVault`)** | Live 97 | `0xc1e26b96e5705b6a0a55966000ca8f8306d881e746160b87a61f54cddbbbd223` |
+| **UUPS `v1.1.2` Upgrade (`FogLauncher` + Official Logo CID)** | Live 97 | `0xb404f94deff5ddec9c353f35c961ccd818c24d03ad9ba3c55baaacef6df5c223` |
+| **UUPS `v1.1.2` Upgrade (`FogFHEEngine`)** | Live 97 | `0x4c9cf131b93aed36bd6045fe5c18c98051e3063d5c0e234e1bdd4c2f4fd30625` |
+| **UUPS `v1.1.2` Upgrade (`FogVault`)** | Live 97 | `0x845377d6a12c1b81cb542a6cb62c2ad164b8fac97a269689332ea08b99752408` |
 
 See the complete audit & hardening report in [`docs/SECURITY-AUDIT.md`](docs/SECURITY-AUDIT.md).
 
@@ -89,7 +89,7 @@ See the complete audit & hardening report in [`docs/SECURITY-AUDIT.md`](docs/SEC
 # 1. Install Node dependencies
 pnpm install
 
-# 2. Run Foundry unit, adversarial, UUPS upgrade, FHEVM KMS, and Flap launch/stealth-claim tests (16/16)
+# 2. Run Foundry unit, red-team adversarial, UUPS upgrade, FHEVM KMS, and Flap launch/stealth-claim tests (20/20)
 forge test -vv --match-contract FogLaunchTest
 
 # 3. Run live BSC Testnet 97 fork test (verifies live Flap Portal, TokenDock, ScamWord gate, Zama contracts)

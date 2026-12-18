@@ -1,8 +1,8 @@
-# FogLaunch Security Audit & Hardening Report (v1.1.1)
+# FogLaunch Security Audit & Hardening Report (v1.1.2)
 
-> Scope: `src/FogLauncher.sol`, `src/FogFHEEngine.sol`, `src/FogVault.sol`, `src/ERC5564Announcer.sol`, `src/upgrade/UUPSBase.sol`, `src/upgrade/ERC1967Proxy.sol`, `server/index.mjs`, `web/api/[...path].js`, `web/app.js`  
+> Scope: `src/FogLauncher.sol`, `src/FogFHEEngine.sol`, `src/FogVault.sol`, `src/ERC5564Announcer.sol`, `src/upgrade/UUPSBase.sol`, `src/upgrade/ERC1967Proxy.sol`, `server/index.mjs`, `web/api/[...path].js`, `web/vercel.json`, `web/app.js`  
 > Target Network: BNB Smart Chain Testnet (Chain ID 97)  
-> Test Verification: `16/16` Foundry unit & adversarial tests + `1/1` live BSC Testnet 97 fork & UUPS upgrade test + `4/4` API security tests.
+> Test Verification: `20/20` Foundry unit & red-team adversarial tests + `1/1` live BSC Testnet 97 fork & UUPS upgrade test + `4/4` API security tests.
 
 ## Summary of Findings & Fixes
 
@@ -19,14 +19,19 @@
 | **F-09** | **Low** | `web/app.js`, `web/vercel.json`, `web/judge/index.html` | `/health` returned 404 via custom domain; bilingual toggle flattened nested `<code>` tags; Flap IPFS metadata referenced pre-brand icon; missing OG/Twitter cards and branded 404. | Fixed `/health` same-origin proxy route, cloned original English DOM child nodes for lossless `EN ↔ 中文` toggling, re-uploaded official amber `F` emblem to Flap IPFS (`bafkreiexa2ly...veyxieu`), and added full OG/Twitter cards, `canonical`, `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, and branded `404.html`. | Live Chrome & HTTP 200 verification |
 | **F-10** | **Medium** | `FogLauncher.sol` | `launchOnFlap()` forwarded native tBNB `{value: requiredQuote}` without asserting `params.quoteToken == address(0)`. | Enforced `params.quoteToken == address(0)` inside `launchOnFlap()` (`InvalidLaunchParams`). | `test_launchOnFlapRejectsNonNativeQuoteToken` |
 | **F-11** | **Medium** | `FogVault.sol` | Sending a tax or reserve claim with `stealthRecipient == address(this)` left contract BNB unchanged while decrementing `accountedQuote`, inflating `totalRevenueReceived` on next sync. | Blocked `stealthRecipient == address(this)` in both `_executeTaxClaim` and `claimReserveWithVoucher`. | `test_vaultRejectsSelfRecipientClaimInflation` |
+| **F-12** | **High** | `FogLauncher.sol` | After `closeBidding()` closed `FogFHEEngine` (`biddingOpen = false`), `FogLauncher.phase` remained `Bidding` until `finalizeSettlement()`, allowing late `depositCover()` calls whose funds could never submit a bid. | Enforced `fhe.biddingOpen()` directly in `depositCover()` and `canSubmitBid()`. | `test_depositCoverBlockedImmediatelyAfterCloseBidding` |
+| **F-13** | **Medium** | `FogLauncher.sol` | `launchOnFlap()` checked `poolQuote + creatorBuyQuote > 0`, allowing a theoretical zero-liquidity (`poolQuote == 0`) pool launch. | Enforced `params.poolQuote > 0` explicitly inside `launchOnFlap()`. | `test_launchOnFlapRejectsZeroPoolQuote` |
+| **F-14** | **Medium** | `FogVault.sol` | Standard `bool`-returning ERC-20 calls reverted on non-standard void-return ERC-20 tokens during distribution or rescue. | Added low-level `_safeTransfer`, `_safeTransferFrom`, and `_safeApprove` helpers handling both void and `bool` returns. | `test_vaultSafelyRescuesNonStandardVoidReturnErc20` |
+| **F-15** | **Medium** | `UUPSBase.sol` | `upgradeToAndCall` was `payable` without rejecting `msg.value > 0` when `data.length == 0`, risking permanent ETH lock in non-withdrawable proxies like `FogFHEEngine`. | Enforced `if (data.length == 0 && msg.value > 0) revert UpgradeCallFailed();`. | `test_uupsUpgradeRejectsAccidentalEthWithEmptyCalldata` |
+| **F-16** | **Medium** | `server/index.mjs`, `web/vercel.json` | Voucher `deadline` lacked a maximum TTL cap; HTTP server lacked slowloris timeouts; edge headers omitted `X-Frame-Options`, `Permissions-Policy`, `COOP`, `CORP`, and immutable font caching. | Capped voucher TTL to 24h, bounded `usedNonces`, set `headersTimeout`/`requestTimeout`/`keepAliveTimeout`, removed `relayerAddress` from `/health`, and added full A+ HTTP security headers + immutable `/fonts/*` caching. | `server/test.mjs` + live header verification |
 
-## Live BSC Testnet 97 UUPS v1.1.1 Upgrade Receipts
+## Live BSC Testnet 97 UUPS v1.1.2 Upgrade Receipts
 
 All three live proxies were upgraded on-chain on BSC Testnet 97 while preserving 100% of existing state (`totalDeposits == 0.1 tBNB`, `participantCount == 1`, `vaultBalance == 0.03 tBNB`, `metadataCid == bafkreiexa2lydytwsqerqapjxrkiyddg4rbs2rxb2igcdmvosi4veyxieu`):
 
-- **FogLauncher Proxy** (`0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90`) → Impl `0xb2C6C8c93f95fde6Cb35e7597b9491ef657c99fa` (`v1.1.1`)  
-  Tx: `0xfaad72aa834d4d6c9cbfbf56b5ea841aa7b426fbf0e0ffdd858d13427232efd6`
-- **FogFHEEngine Proxy** (`0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B`) → Impl `0x345c5209A28d0744B401cba94A1A6C00C97a9606` (`v1.1.1`)  
-  Tx: `0x76995b137bd9cb774ed013f5eeaf7781672ab8e6955e9dd7b48d389c9414c0e2`
-- **FogVault Proxy** (`0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2`) → Impl `0x55Ee4D23dB65d5Da66d673c24Fe8D8c035a667a3` (`v1.1.1`)  
-  Tx: `0xc1e26b96e5705b6a0a55966000ca8f8306d881e746160b87a61f54cddbbbd223`
+- **FogLauncher Proxy** (`0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90`) → Impl `0x8D3B4200e2A45B75260B1647888379047E0bee70` (`v1.1.2`)  
+  Tx: `0xb404f94deff5ddec9c353f35c961ccd818c24d03ad9ba3c55baaacef6df5c223`
+- **FogFHEEngine Proxy** (`0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B`) → Impl `0x6b52ffC6861A38cb779dC099FfD69A4be6fb1C1C` (`v1.1.2`)  
+  Tx: `0x4c9cf131b93aed36bd6045fe5c18c98051e3063d5c0e234e1bdd4c2f4fd30625`
+- **FogVault Proxy** (`0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2`) → Impl `0x73343b948f8e27FDC1F7BCdfC39E356b725A464c` (`v1.1.2`)  
+  Tx: `0x845377d6a12c1b81cb542a6cb62c2ad164b8fac97a269689332ea08b99752408`

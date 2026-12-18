@@ -120,7 +120,7 @@
                     <a class="mini-btn" href="https://testnet.bscscan.com/address/0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
-                <td class="good">Live on chain 97 (v1.1.1 · UUPS)</td>
+                <td class="good">Live on chain 97 (v1.1.2 · UUPS)</td>
               </tr>
               <tr>
                 <td>FogFHEEngine (UUPS Proxy)</td>
@@ -131,7 +131,7 @@
                     <a class="mini-btn" href="https://testnet.bscscan.com/address/0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
-                <td class="good">Live on chain 97 (v1.1.1 · UUPS)</td>
+                <td class="good">Live on chain 97 (v1.1.2 · UUPS)</td>
               </tr>
               <tr>
                 <td>FogVault (UUPS Proxy)</td>
@@ -142,7 +142,7 @@
                     <a class="mini-btn" href="https://testnet.bscscan.com/address/0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
-                <td class="good">Live on chain 97 (v1.1.1 · UUPS)</td>
+                <td class="good">Live on chain 97 (v1.1.2 · UUPS)</td>
               </tr>
               <tr>
                 <td>ERC5564Announcer</td>
@@ -189,12 +189,12 @@
                 <td class="good">Block 149146261 · Verified</td>
               </tr>
               <tr>
-                <td>Live UUPS v1.1.1 Upgrade Tx (Launcher + CID)</td>
+                <td>Live UUPS v1.1.2 Upgrade Tx (Launcher + CID)</td>
                 <td>
-                  <code>0xfaad72aa834d4d6c9cbfbf56b5ea841aa7b426fbf0e0ffdd858d13427232efd6</code>
+                  <code>0xb404f94deff5ddec9c353f35c961ccd818c24d03ad9ba3c55baaacef6df5c223</code>
                   <div class="cell-actions">
-                    <button type="button" class="mini-btn" data-copy="0xfaad72aa834d4d6c9cbfbf56b5ea841aa7b426fbf0e0ffdd858d13427232efd6" data-copy-label="UUPS v1.1.1 Upgrade Tx">Copy</button>
-                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0xfaad72aa834d4d6c9cbfbf56b5ea841aa7b426fbf0e0ffdd858d13427232efd6" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
+                    <button type="button" class="mini-btn" data-copy="0xb404f94deff5ddec9c353f35c961ccd818c24d03ad9ba3c55baaacef6df5c223" data-copy-label="UUPS v1.1.2 Upgrade Tx">Copy</button>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0xb404f94deff5ddec9c353f35c961ccd818c24d03ad9ba3c55baaacef6df5c223" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
                   </div>
                 </td>
                 <td class="good">State preserved · Verified</td>
@@ -238,7 +238,7 @@ node --test server/test.mjs</pre>
               <span data-zh="一键复制验证命令">Copy verification commands</span>
             </button>
           </div>
-          <p data-zh="涵盖 16 项合约对抗单测（含重入锁、2300-gas 接收、非原生 quote 拦截、自打款防膨胀、参数防篡改、超时退款与 UUPS 保态升级）、BSC 97 实网分叉测试与 4 项中继鉴权测试。">Covers 16 adversarial Foundry tests (reentrancy lock, 2300-gas receive, native-quote lock, self-claim protection, launch param locking, late-bid blocking, UUPS upgrade), 1 live BSC 97 fork test, and 4 authenticated relayer tests.</p>
+          <p data-zh="涵盖 20 项合约红队对抗单测（含闭窗防卡押金、零流动性拦截、非标准 ERC-20 安全救援、UUPS 防误吞 ETH、重入锁与保态升级）、BSC 97 实网分叉测试与 4 项中继鉴权测试。">Covers 20 red-team Foundry tests (post-close deposit lock, zero-pool guard, void-return ERC-20 rescue, non-payable empty UUPS upgrade, reentrancy lock, UUPS state preservation), 1 live BSC 97 fork test, and 4 authenticated relayer tests.</p>
         </article>
 
         <article class="panel-card parallax-media io-reveal">

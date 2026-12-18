@@ -175,7 +175,7 @@ contract FogLauncher is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.1.1";
+        return "1.1.2";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
@@ -197,14 +197,14 @@ contract FogLauncher is UUPSBase {
         emit MetadataCidUpdated(prev, newCid);
     }
 
-    /// @notice Returns true only while bidding is open, within biddingDeadline, and participant has deposited cover.
+    /// @notice Returns true only while bidding is open, FHE engine accepts bids, within deadline, and cover is deposited.
     function canSubmitBid(address participant) external view returns (bool) {
-        return phase == Phase.Bidding && block.timestamp <= biddingDeadline && hasDeposit[participant];
+        return phase == Phase.Bidding && fhe.biddingOpen() && block.timestamp <= biddingDeadline && hasDeposit[participant];
     }
 
     /// @notice Deposits the uniform 0.1 tBNB cover so public observers cannot infer bid sizes from msg.value.
     function depositCover() external payable nonReentrant {
-        if (phase != Phase.Bidding || block.timestamp > biddingDeadline) revert WindowClosed();
+        if (phase != Phase.Bidding || !fhe.biddingOpen() || block.timestamp > biddingDeadline) revert WindowClosed();
         if (msg.value != STANDARD_DEPOSIT) revert InvalidDeposit();
         if (hasDeposit[msg.sender]) revert AlreadyDeposited();
         hasDeposit[msg.sender] = true;
@@ -263,7 +263,7 @@ contract FogLauncher is UUPSBase {
     ) external onlyOwnerOrGuardian nonReentrant returns (address token, address pool) {
         if (phase != Phase.Settled) revert NotSettled();
         uint256 requiredQuote = params.poolQuote + params.creatorBuyQuote;
-        if (requiredQuote == 0 || requiredQuote > address(this).balance || requiredQuote > totalDeposits) {
+        if (params.poolQuote == 0 || requiredQuote > address(this).balance || requiredQuote > totalDeposits) {
             revert InsufficientPoolQuote();
         }
         if (params.buyTaxRate > MAX_TAX_BPS || params.sellTaxRate > MAX_TAX_BPS) revert InvalidTax();

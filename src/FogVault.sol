@@ -88,7 +88,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.1.1";
+        return "1.1.2";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
@@ -133,8 +133,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
             (bool sent,) = to.call{value: amount}("");
             if (!sent) revert TransferFailed();
         } else {
-            bool ok = IERC20Minimal(token).transfer(to, amount);
-            if (!ok) revert TransferFailed();
+            _safeTransfer(token, to, amount);
         }
         emit EmergencyRescued(token, to, amount);
     }
@@ -149,15 +148,13 @@ contract FogVault is UUPSBase, IFlapStrategy {
         taxToken = token_;
 
         uint256 beforeBal = IERC20Minimal(token_).balanceOf(address(this));
-        bool pulled = IERC20Minimal(token_).transferFrom(msg.sender, address(this), amount);
-        if (!pulled) revert TransferFailed();
+        _safeTransferFrom(token_, msg.sender, address(this), amount);
         uint256 received = IERC20Minimal(token_).balanceOf(address(this)) - beforeBal;
         if (received != amount) revert TransferFailed();
 
         totalReserveAllocated = amount;
         if (tokenDockRouter != address(0) && tokenDockRouter.code.length > 0) {
-            bool approved = IERC20Minimal(token_).approve(tokenDockRouter, amount);
-            if (!approved) revert TransferFailed();
+            _safeApprove(token_, tokenDockRouter, amount);
             IFlapTokenDock(tokenDockRouter).deposit(token_, amount);
             reserveDocked = true;
         }
@@ -247,8 +244,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
         if (reserveDocked) {
             IFlapTokenDock(tokenDockRouter).withdraw(taxToken, amount, stealthRecipient);
         } else {
-            bool ok = IERC20Minimal(taxToken).transfer(stealthRecipient, amount);
-            if (!ok) revert TransferFailed();
+            _safeTransfer(taxToken, stealthRecipient, amount);
         }
 
         if (address(announcer) != address(0) && ephemeralPubKey.length > 0) {
@@ -291,6 +287,23 @@ contract FogVault is UUPSBase, IFlapStrategy {
             return IFlapTokenDock(tokenDockRouter).balanceOf(taxToken, address(this));
         }
         return IERC20Minimal(taxToken).balanceOf(address(this));
+    }
+
+    function _safeTransfer(address token, address to, uint256 value) internal {
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSelector(IERC20Minimal.transfer.selector, to, value));
+        if (!ok || (ret.length != 0 && !abi.decode(ret, (bool)))) revert TransferFailed();
+    }
+
+    function _safeTransferFrom(address token, address from, address to, uint256 value) internal {
+        (bool ok, bytes memory ret) =
+            token.call(abi.encodeWithSelector(IERC20Minimal.transferFrom.selector, from, to, value));
+        if (!ok || (ret.length != 0 && !abi.decode(ret, (bool)))) revert TransferFailed();
+    }
+
+    function _safeApprove(address token, address spender, uint256 value) internal {
+        (bool ok, bytes memory ret) =
+            token.call(abi.encodeWithSelector(IERC20Minimal.approve.selector, spender, value));
+        if (!ok || (ret.length != 0 && !abi.decode(ret, (bool)))) revert TransferFailed();
     }
 
     function description() external pure returns (string memory) {

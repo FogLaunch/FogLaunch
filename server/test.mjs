@@ -64,6 +64,23 @@ test('POST /api/relayer/voucher rejects unauthenticated callers and validates in
     });
     assert.equal(badRes.status, 400);
 
+    const farFutureRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer test-audit-bearer-token',
+      },
+      body: JSON.stringify({
+        claimType: 'tax',
+        claimId: `0x${'22'.repeat(32)}`,
+        stealthRecipient: '0x1111111111111111111111111111111111111111',
+        vaultAddress: '0x2222222222222222222222222222222222222222',
+        amountWei: '100000000000000000',
+        deadline: Math.floor(Date.now() / 1000) + 86_400 * 10,
+      }),
+    });
+    assert.equal(farFutureRes.status, 400);
+
     const honestRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
       method: 'POST',
       headers: {

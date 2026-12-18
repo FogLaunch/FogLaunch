@@ -17,6 +17,8 @@ const MAX_BODY_BYTES = 16 * 1024;
 const CACHE_TTL_MS = 2000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQ = 60;
+const MAX_VOUCHER_TTL_SEC = 86_400; // 24 hours max voucher lifetime
+const MAX_NONCE_CACHE = 10_000;
 
 const RPC_URLS = (
   process.env.BSC_TESTNET_RPC_URLS ||
@@ -218,8 +220,9 @@ function sendJson(res, status, data, extraHeaders = {}) {
     'content-type': 'application/json; charset=utf-8',
     'access-control-allow-origin': process.env.FOGLAUNCH_CORS_ORIGIN || '*',
     'access-control-allow-methods': 'GET, POST, OPTIONS',
-    'access-control-allow-headers': 'content-type, x-foglaunch-route',
+    'access-control-allow-headers': 'content-type, authorization, x-foglaunch-route',
     'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
     ...extraHeaders,
   });
   res.end(body);
@@ -281,7 +284,6 @@ export function createServer() {
           launcherConfigured: Boolean((process.env.FOGLAUNCH_LAUNCHER_ADDRESS || '').trim()),
           relayerSignerConfigured: Boolean(relayerAccount),
           voucherAuthConfigured: Boolean((process.env.FOGLAUNCH_VOUCHER_AUTH_TOKEN || '').trim()),
-          relayerAddress: relayerAccount ? relayerAccount.address : null,
           nymReportAvailable: Boolean(nymReport),
           timestamp: new Date().toISOString(),
         },
@@ -362,10 +364,14 @@ export function createServer() {
         sendJson(res, 400, { ok: false, error: 'INVALID_AMOUNT' });
         return;
       }
+      const nowSec = Math.floor(Date.now() / 1000);
       const deadlineNum = Number(deadline);
-      if (!Number.isInteger(deadlineNum) || deadlineNum <= Math.floor(Date.now() / 1000)) {
-        sendJson(res, 400, { ok: false, error: 'INVALID_DEADLINE' });
+      if (!Number.isInteger(deadlineNum) || deadlineNum <= nowSec || deadlineNum > nowSec + MAX_VOUCHER_TTL_SEC) {
+        sendJson(res, 400, { ok: false, error: 'INVALID_DEADLINE' }, { 'cache-control': 'no-store' });
         return;
+      }
+      if (usedNonces.size > MAX_NONCE_CACHE) {
+        usedNonces.clear();
       }
       if (usedNonces.has(claimId.toLowerCase())) {
         sendJson(res, 409, { ok: false, error: 'CLAIM_ID_REPLAY' });
@@ -431,6 +437,9 @@ export function createServer() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = createServer();
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 15_000;
+  server.keepAliveTimeout = 5_000;
   server.listen(PORT, HOST, () => {
     console.log(
       JSON.stringify({

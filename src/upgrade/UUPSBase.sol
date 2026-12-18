@@ -76,6 +76,7 @@ abstract contract UUPSBase {
 
     function upgradeToAndCall(address newImplementation, bytes calldata data) external payable onlyProxy {
         _authorizeUpgrade(newImplementation);
+        if (data.length == 0 && msg.value > 0) revert UpgradeCallFailed();
         if (newImplementation == address(0) || newImplementation.code.length == 0) revert InvalidUpgradeTarget();
         try UUPSBase(newImplementation).proxiableUUID() returns (bytes32 slot) {
             if (slot != _IMPLEMENTATION_SLOT) revert InvalidUpgradeTarget();

@@ -93,7 +93,7 @@ contract FogLaunchForkTest is Test {
             )
         );
         assertEq(launcherProxy, predictedLauncher);
-        assertEq(FogLauncher(payable(launcherProxy)).version(), "1.1.1");
+        assertEq(FogLauncher(payable(launcherProxy)).version(), "1.1.2");
         assertEq(FogLauncher(payable(launcherProxy)).implementation(), address(launcherImpl));
 
         // Simulate live UUPS V1.0.0 -> V1.1.0 upgrade against already-deployed BSC Testnet 97 proxies
@@ -118,9 +118,9 @@ contract FogLaunchForkTest is Test {
             liveVault.upgradeToAndCall(address(vaultImpl), "");
             vm.stopPrank();
 
-            assertEq(liveLauncher.version(), "1.1.1");
-            assertEq(liveFhe.version(), "1.1.1");
-            assertEq(liveVault.version(), "1.1.1");
+            assertEq(liveLauncher.version(), "1.1.2");
+            assertEq(liveFhe.version(), "1.1.2");
+            assertEq(liveVault.version(), "1.1.2");
             assertEq(liveLauncher.totalDeposits(), prevDeposits);
             assertEq(liveFhe.participantCount(), prevParticipants);
             assertEq(liveVault.claimed(), prevClaimed);
