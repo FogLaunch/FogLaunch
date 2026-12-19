@@ -185,7 +185,10 @@ async function fetchChainStateWithFailover() {
           disclosedRedScore: Number(snapshot.disclosedRedScore),
           disclosedBlueScore: Number(snapshot.disclosedBlueScore),
           disclosedFairRate: Number(snapshot.disclosedFairRate),
-          disclosedWinningFaction: Number(snapshot.disclosedWinningFaction) === 1 ? 'BLUE' : 'RED',
+          disclosedWinningFaction:
+            Number(snapshot.phase) === 1 || Number(snapshot.phase) === 2
+              ? (Number(snapshot.disclosedWinningFaction) === 1 ? 'BLUE' : 'RED')
+              : null,
           vaultAddress: snapshot.vaultAddress,
           vaultBalanceWei: snapshot.vaultBalance.toString(),
           vaultClaimedWei: snapshot.vaultClaimed.toString(),
@@ -298,7 +301,9 @@ export function createServer(options = {}) {
       res.writeHead(204, {
         'access-control-allow-origin': process.env.FOGLAUNCH_CORS_ORIGIN || '*',
         'access-control-allow-methods': 'GET, POST, OPTIONS',
-        'access-control-allow-headers': 'content-type, x-foglaunch-route',
+        'access-control-allow-headers': 'content-type, authorization, x-foglaunch-route',
+        'x-content-type-options': 'nosniff',
+        'x-frame-options': 'DENY',
       });
       res.end();
       return;

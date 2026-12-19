@@ -668,6 +668,7 @@ function initNymHopCanvas() {
 
   window.addEventListener('foglaunch:nym-report', (event) => {
     nodes[nodes.length - 1].sub = `EXIT IP ${event.detail?.sourceIpCheck?.mixnetIp || '—'}`;
+    if (!rafId) draw(0);
   });
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -760,7 +761,11 @@ function initNymHopCanvas() {
     const io = new IntersectionObserver(
       (entries) => {
         visible = Boolean(entries[0]?.isIntersecting);
-        if (visible && !rafId) rafId = window.requestAnimationFrame(draw);
+        if (visible && !reduced && !document.hidden && !rafId) {
+          rafId = window.requestAnimationFrame(draw);
+        } else if (visible && reduced && !rafId) {
+          draw(0);
+        }
       },
       { threshold: 0.05 },
     );
@@ -769,6 +774,15 @@ function initNymHopCanvas() {
     visible = true;
     draw(0);
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    } else if (!reduced && visible && !rafId) {
+      rafId = window.requestAnimationFrame(draw);
+    }
+  });
 }
 
 function bindPipelineTabs() {
@@ -1342,15 +1356,26 @@ function bindEvents() {
 }
 
 function startPolling() {
-  let timer;
-  const tick = () => {
-    if (!document.hidden) syncChainState();
-    timer = window.setTimeout(tick, 3000);
+  let timer = 0;
+  let inFlight = false;
+  const tick = async () => {
+    window.clearTimeout(timer);
+    if (!document.hidden && !inFlight) {
+      inFlight = true;
+      try {
+        await syncChainState();
+      } finally {
+        inFlight = false;
+      }
+    }
+    if (!document.hidden) {
+      timer = window.setTimeout(tick, 3000);
+    }
   };
   tick();
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) window.clearTimeout(timer);
-    else tick();
+    window.clearTimeout(timer);
+    if (!document.hidden) tick();
   });
 }
 

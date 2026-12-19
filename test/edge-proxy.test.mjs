@@ -30,20 +30,23 @@ function invoke(pathname, method = 'GET') {
 }
 
 test('edge proxy rejects non-JSON and upstream failure bodies without disclosure', async () => {
+  let evidenceMode = 'slow';
+  let lastSeenUpstreamUrl = null;
   const upstream = http.createServer((req, res) => {
+    lastSeenUpstreamUrl = req.url;
     if (req.url === '/api/state') {
       res.writeHead(500, { 'content-type': 'text/html' });
       res.end('<html>internal provider host</html>');
       return;
     }
-    if (req.url === '/api/evidence') {
+    if (req.url === '/api/evidence' && evidenceMode === 'slow') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.write('{"ok":');
       const delayedBody = setTimeout(() => res.end('true}'), 5500);
       res.on('close', () => clearTimeout(delayedBody));
       return;
     }
-    if (req.url === '/api/evidence?large=1') {
+    if (req.url === '/api/evidence' && evidenceMode === 'large') {
       const body = JSON.stringify({ payload: 'x'.repeat(1_048_577) });
       res.writeHead(200, {
         'content-type': 'application/json',
@@ -52,7 +55,7 @@ test('edge proxy rejects non-JSON and upstream failure bodies without disclosure
       res.end(body);
       return;
     }
-    if (req.url === '/api/evidence?redirect=1') {
+    if (req.url === '/api/evidence' && evidenceMode === 'redirect') {
       res.writeHead(302, { location: 'http://private-upstream.invalid/internal' });
       res.end();
       return;
@@ -62,14 +65,15 @@ test('edge proxy rejects non-JSON and upstream failure bodies without disclosure
       res.end('{"ok":true}');
       return;
     }
-    res.writeHead(200, { 'content-type': 'text/plain' });
-    res.end('not json');
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end('{"ok":true}');
   });
   await new Promise((resolve) => upstream.listen(0, '127.0.0.1', resolve));
   const { port } = upstream.address();
   process.env.FOGLAUNCH_UPSTREAM_API = `http://127.0.0.1:${port}`;
   try {
-    const failed = await invoke('/api/state');
+    const failed = await invoke('/api/state?cachebust=123');
+    assert.equal(lastSeenUpstreamUrl, '/api/state', 'edge proxy must strip arbitrary query strings');
     assert.equal(failed.status, 502);
     assert.deepEqual(failed.body, { ok: false, error: 'UPSTREAM_UNAVAILABLE' });
     assert.doesNotMatch(JSON.stringify(failed.body), /provider host|127\.0\.0\.1/i);
@@ -78,13 +82,15 @@ test('edge proxy rejects non-JSON and upstream failure bodies without disclosure
     assert.equal(blocked.status, 403);
     assert.deepEqual(blocked.body, { ok: false, error: 'PATH_NOT_ALLOWED' });
 
+    evidenceMode = 'slow';
     const startedAt = Date.now();
     const slowBody = await invoke('/api/evidence');
     assert.ok(Date.now() - startedAt < 5400, 'upstream body must be covered by the timeout');
     assert.equal(slowBody.status, 502);
     assert.deepEqual(slowBody.body, { ok: false, error: 'UPSTREAM_UNAVAILABLE' });
 
-    const oversized = await invoke('/api/evidence?large=1');
+    evidenceMode = 'large';
+    const oversized = await invoke('/api/evidence');
     assert.equal(oversized.status, 502);
     assert.deepEqual(oversized.body, { ok: false, error: 'UPSTREAM_RESPONSE_TOO_LARGE' });
 
@@ -92,11 +98,13 @@ test('edge proxy rejects non-JSON and upstream failure bodies without disclosure
     assert.equal(invalidType.status, 502);
     assert.deepEqual(invalidType.body, { ok: false, error: 'UPSTREAM_INVALID_RESPONSE' });
 
-    const redirect = await invoke('/api/evidence?redirect=1');
+    evidenceMode = 'redirect';
+    const redirect = await invoke('/api/evidence');
     assert.equal(redirect.status, 502);
     assert.deepEqual(redirect.body, { ok: false, error: 'UPSTREAM_REDIRECT_REJECTED' });
 
-    const head = await invoke('/health', 'HEAD');
+    const head = await invoke('/health?ignore=1', 'HEAD');
+    assert.equal(lastSeenUpstreamUrl, '/health', 'HEAD proxy must also strip arbitrary query strings');
     assert.equal(head.status, 200);
     assert.equal(head.body, null);
   } finally {

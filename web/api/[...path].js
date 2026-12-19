@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   }
 
   const upstreamPath = path === '/api/health' ? '/health' : path;
-  const target = upstream + upstreamPath + req.url.slice(path.length);
+  const target = upstream + upstreamPath;
   const signal = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
 
   try {
