@@ -378,8 +378,8 @@ contract FogLaunchTest is FhevmTest {
         vm.deal(alice, 1 ether);
         vm.prank(alice);
         launcher.depositCover{value: 0.1 ether}();
-        assertEq(launcher.version(), "1.2.1");
-        assertEq(launcher.vault().version(), "1.2.0");
+        assertEq(launcher.version(), "1.2.2");
+        assertEq(launcher.vault().version(), "1.2.2");
         assertEq(launcher.fhe().version(), "1.2.1");
 
         FogLauncherV2 newLauncherImpl = new FogLauncherV2();
@@ -580,7 +580,9 @@ contract FogLaunchTest is FhevmTest {
         bytes32 claimId = keccak256(abi.encode(funding, payout));
         uint256 deadline = block.timestamp + 1 hours;
         bytes32 structHash = keccak256(
-            abi.encode(vault.TAX_CLAIM_TYPEHASH(), claimId, stealthAlice, payout, deadline)
+            abi.encode(
+                vault.TAX_CLAIM_TYPEHASH(), claimId, stealthAlice, payout, deadline, keccak256(""), keccak256("")
+            )
         );
         bytes memory signature = _signVoucher(vault, structHash);
         uint256 beforeBalance = stealthAlice.balance;
@@ -798,7 +800,15 @@ contract FogLaunchTest is FhevmTest {
         bytes32 reserveClaimId = keccak256("alice-reserve-1");
         uint256 deadline = block.timestamp + 10 minutes;
         bytes32 reserveHash = keccak256(
-            abi.encode(vault.RESERVE_CLAIM_TYPEHASH(), reserveClaimId, stealthAlice, 100_000 ether, deadline)
+            abi.encode(
+                vault.RESERVE_CLAIM_TYPEHASH(),
+                reserveClaimId,
+                stealthAlice,
+                100_000 ether,
+                deadline,
+                keccak256(hex"02abcd"),
+                keccak256(hex"01")
+            )
         );
         bytes memory reserveSig = _signVoucher(vault, reserveHash);
 
@@ -814,8 +824,17 @@ contract FogLaunchTest is FhevmTest {
         assertTrue(ok);
 
         bytes32 taxClaimId = keccak256("alice-tax-epoch-1");
-        bytes32 taxHash =
-            keccak256(abi.encode(vault.TAX_CLAIM_TYPEHASH(), taxClaimId, stealthAlice, 0.25 ether, deadline));
+        bytes32 taxHash = keccak256(
+            abi.encode(
+                vault.TAX_CLAIM_TYPEHASH(),
+                taxClaimId,
+                stealthAlice,
+                0.25 ether,
+                deadline,
+                keccak256(hex"03ef01"),
+                keccak256(hex"02")
+            )
+        );
         bytes memory taxSig = _signVoucher(vault, taxHash);
 
         uint256 stealthBefore = stealthAlice.balance;
@@ -1160,7 +1179,9 @@ contract FogLaunchTest is FhevmTest {
         bytes32 claimId = keccak256("strict-v");
         uint256 deadline = block.timestamp + 10 minutes;
         bytes32 structHash = keccak256(
-            abi.encode(vault.TAX_CLAIM_TYPEHASH(), claimId, stealthAlice, 0.01 ether, deadline)
+            abi.encode(
+                vault.TAX_CLAIM_TYPEHASH(), claimId, stealthAlice, 0.01 ether, deadline, keccak256(""), keccak256("")
+            )
         );
         bytes memory signature = _signVoucher(vault, structHash);
         signature[64] = bytes1(uint8(signature[64]) - 27);
@@ -1179,7 +1200,9 @@ contract FogLaunchTest is FhevmTest {
         bytes32 claimId = keccak256("cross-chain-replay");
         uint256 deadline = block.timestamp + 10 minutes;
         bytes32 structHash = keccak256(
-            abi.encode(vault.TAX_CLAIM_TYPEHASH(), claimId, stealthAlice, 0.01 ether, deadline)
+            abi.encode(
+                vault.TAX_CLAIM_TYPEHASH(), claimId, stealthAlice, 0.01 ether, deadline, keccak256(""), keccak256("")
+            )
         );
         bytes memory signature = _signVoucher(vault, structHash);
 
@@ -1516,7 +1539,15 @@ contract FogLaunchTest is FhevmTest {
         bytes32 claimId = keccak256("fee-on-transfer-reserve");
         uint256 deadline = block.timestamp + 10 minutes;
         bytes32 structHash = keccak256(
-            abi.encode(vault.RESERVE_CLAIM_TYPEHASH(), claimId, stealthAlice, reserveAmount, deadline)
+            abi.encode(
+                vault.RESERVE_CLAIM_TYPEHASH(),
+                claimId,
+                stealthAlice,
+                reserveAmount,
+                deadline,
+                keccak256(""),
+                keccak256("")
+            )
         );
         bytes memory signature = _signVoucher(vault, structHash);
 
@@ -1710,5 +1741,197 @@ contract FogLaunchTest is FhevmTest {
         p.feeConfigs = badVaultFees;
         vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
         launcher.launchOnFlap(p, dist, cBuy);
+    }
+
+    function test_launchAndFinalizeRevertAfterLaunchDeadline() public {
+        FogFHEEngine fhe = launcher.fhe();
+        FogVault vault = launcher.vault();
+        vm.deal(alice, 1 ether);
+        (externalEuint64 aBid, externalEuint64 aSide, bytes memory aProof) = _encryptBid(alice, address(fhe), 80, 0);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(aBid, aSide, aProof);
+        vm.stopPrank();
+
+        _closeBiddingAfterDeadline();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory proof) = publicDecrypt(handles);
+
+        // Warp past launchDeadline before finalizeSettlement
+        uint256 snap = vm.snapshotState();
+        vm.warp(launcher.launchDeadline() + 1);
+        vm.expectRevert(FogLauncher.WindowClosed.selector);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), proof);
+        vm.revertToState(snap);
+
+        // Finalize within grace window, then warp past launchDeadline before launchOnFlap
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), proof);
+        vm.warp(launcher.launchDeadline() + 1);
+
+        IFlapPortal.FeeConfig[] memory redFees = new IFlapPortal.FeeConfig[](2);
+        redFees[0] = IFlapPortal.FeeConfig({feeType: IFlapPortal.FeeSlotType.DEFLATION, bps: 6000, configData: ""});
+        redFees[1] = IFlapPortal.FeeConfig({
+            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 4000, configData: abi.encode(address(vault))
+        });
+        address[] memory emptyExempt = new address[](0);
+        IFlapPortal.CreateTaxTokenParams memory p = IFlapPortal.CreateTaxTokenParams({
+            name: "FogLaunch",
+            symbol: "FOG",
+            meta: launcher.metadataCid(),
+            totalSupply: 1_000_000_000 ether,
+            salt: VANITY_7777_SALT,
+            quoteToken: address(0),
+            dexId: 0,
+            poolQuote: 0.08 ether,
+            poolToken: 800_000_000 ether,
+            buyTaxRate: 100,
+            sellTaxRate: 300,
+            taxDuration: 365 days,
+            antiFarmerDuration: 0,
+            feeConfigs: redFees,
+            antiSniperMode: 0,
+            exemptWindow: 0,
+            exemptAddrs: emptyExempt,
+            creatorBuyQuote: 0,
+            extensionID: bytes32(0),
+            extensionData: "",
+            commissionReceiver: address(0)
+        });
+        IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: address(vault),
+            amount: uint128(200_000_000 ether),
+            configData: ""
+        });
+        IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
+
+        vm.expectRevert(FogLauncher.WindowClosed.selector);
+        launcher.launchOnFlap(p, dist, cBuy);
+    }
+
+    function test_sweepUnusedDustCannotExceedRoundingDustEvenWithUnsolicitedBalance() public {
+        FogFHEEngine fhe = launcher.fhe();
+        FogVault vault = launcher.vault();
+        address charlie = address(0xC003);
+        vm.deal(alice, 1 ether);
+        vm.deal(bob, 1 ether);
+        vm.deal(charlie, 1 ether);
+
+        (externalEuint64 aBid, externalEuint64 aSide, bytes memory aProof) = _encryptBid(alice, address(fhe), 70, 0);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(aBid, aSide, aProof);
+        vm.stopPrank();
+        vm.prank(bob);
+        launcher.depositCover{value: 0.1 ether}();
+        vm.prank(charlie);
+        launcher.depositCover{value: 0.1 ether}();
+
+        _closeBiddingAfterDeadline();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory proof) = publicDecrypt(handles);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), proof);
+
+        // totalDeposits = 0.3 ether (3 depositors), poolQuote = 0.2 ether - 1 wei -> unusedCover = 0.1 ether + 1 wei
+        // participantShare = (0.1 ether + 1) / 3, roundingDust = 2 wei
+        uint256 poolQuote = 0.2 ether - 1;
+        IFlapPortal.FeeConfig[] memory redFees = new IFlapPortal.FeeConfig[](2);
+        redFees[0] = IFlapPortal.FeeConfig({feeType: IFlapPortal.FeeSlotType.DEFLATION, bps: 6000, configData: ""});
+        redFees[1] = IFlapPortal.FeeConfig({
+            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 4000, configData: abi.encode(address(vault))
+        });
+        address[] memory emptyExempt = new address[](0);
+        launcher.launchOnFlap(
+            IFlapPortal.CreateTaxTokenParams({
+                name: "FogLaunch",
+                symbol: "FOG",
+                meta: launcher.metadataCid(),
+                totalSupply: 1_000_000_000 ether,
+                salt: VANITY_7777_SALT,
+                quoteToken: address(0),
+                dexId: 0,
+                poolQuote: poolQuote,
+                poolToken: 800_000_000 ether,
+                buyTaxRate: 100,
+                sellTaxRate: 300,
+                taxDuration: 365 days,
+                antiFarmerDuration: 0,
+                feeConfigs: redFees,
+                antiSniperMode: 0,
+                exemptWindow: 0,
+                exemptAddrs: emptyExempt,
+                creatorBuyQuote: 0,
+                extensionID: bytes32(0),
+                extensionData: "",
+                commissionReceiver: address(0)
+            }),
+            IFlapPortal.Distribution({
+                target: IFlapPortal.DistributionTarget.EXPLICIT,
+                strategy: address(vault),
+                amount: uint128(200_000_000 ether),
+                configData: ""
+            }),
+            IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""})
+        );
+
+        vm.prank(alice);
+        launcher.claimPostLaunchUnusedCover();
+        vm.prank(bob);
+        launcher.claimPostLaunchUnusedCover();
+        vm.prank(charlie);
+        launcher.claimPostLaunchUnusedCover();
+
+        // Send unsolicited 1 ether directly to FogLauncher.receive()
+        vm.deal(address(this), 1 ether);
+        (bool ok,) = address(launcher).call{value: 1 ether}("");
+        assertTrue(ok);
+
+        // Rounding dust is 2 wei: first sweep of 2 wei succeeds, second sweep of 1 wei must revert
+        launcher.sweepPostLaunchUnusedCover(payable(address(0xD001)), 2);
+        assertEq(launcher.totalUnusedDustSwept(), 2);
+
+        vm.expectRevert(FogLauncher.ExcessCoverUnavailable.selector);
+        launcher.sweepPostLaunchUnusedCover(payable(address(0xD001)), 1);
+    }
+
+    function test_vaultRejectsFrontRunStrippedEphemeralPubKeyOrMetadata() public {
+        FogVault vault = launcher.vault();
+        vm.deal(address(vault), 0.1 ether);
+        bytes32 claimId = keccak256("anti-frontrun-tax-claim");
+        uint256 deadline = block.timestamp + 10 minutes;
+        bytes memory ephem = hex"02abcd1234";
+        bytes memory meta = hex"f7";
+        bytes32 structHash = keccak256(
+            abi.encode(
+                vault.TAX_CLAIM_TYPEHASH(),
+                claimId,
+                stealthAlice,
+                0.02 ether,
+                deadline,
+                keccak256(ephem),
+                keccak256(meta)
+            )
+        );
+        bytes memory sig = _signVoucher(vault, structHash);
+
+        // Mempool attacker trying to strip ephemeralPubKey to suppress ERC-5564 announcement must revert
+        vm.expectRevert(FogVault.InvalidSignature.selector);
+        vault.claimTaxWithVoucher(claimId, payable(stealthAlice), 0.02 ether, deadline, sig, "", meta);
+
+        // Mempool attacker trying to corrupt stealthMetadata viewTag must revert
+        vm.expectRevert(FogVault.InvalidSignature.selector);
+        vault.claimTaxWithVoucher(claimId, payable(stealthAlice), 0.02 ether, deadline, sig, ephem, hex"00");
+
+        // Exact signed announcement succeeds and emits Announcement
+        vm.expectEmit(true, true, true, true, address(launcher.announcer()));
+        emit ERC5564Announcer.Announcement(1, stealthAlice, address(vault), ephem, meta);
+        vault.claimTaxWithVoucher(claimId, payable(stealthAlice), 0.02 ether, deadline, sig, ephem, meta);
+        assertTrue(vault.claimUsed(claimId));
     }
 }

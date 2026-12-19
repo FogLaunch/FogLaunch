@@ -327,26 +327,30 @@ const rHash = crypto.createHash('sha256').update(crypto.randomBytes(32)).digest(
 const stealthReserve = `0x${rHash.slice(0, 40)}`;
 const rClaimId = keccak256(toBytes(`foglaunch-r3-res-${Date.now()}`));
 const rAmt = parseEther('10000000');
+const rEphem = `0x02${crypto.createHash('sha256').update(`e:${rHash}`).digest('hex')}`;
+const rMeta = `0x${rHash.slice(40, 42)}`;
 const rSig = await deployer.signTypedData({
   domain: { name: 'FogVault', version: '1', chainId: 97, verifyingContract: predictedVault },
-  types: { ReserveClaim: [{ name: 'claimId', type: 'bytes32' }, { name: 'recipient', type: 'address' }, { name: 'amount', type: 'uint256' }, { name: 'deadline', type: 'uint256' }] },
+  types: { ReserveClaim: [{ name: 'claimId', type: 'bytes32' }, { name: 'recipient', type: 'address' }, { name: 'amount', type: 'uint256' }, { name: 'deadline', type: 'uint256' }, { name: 'ephemeralPubKeyHash', type: 'bytes32' }, { name: 'stealthMetadataHash', type: 'bytes32' }] },
   primaryType: 'ReserveClaim',
-  message: { claimId: rClaimId, recipient: stealthReserve, amount: rAmt, deadline },
+  message: { claimId: rClaimId, recipient: stealthReserve, amount: rAmt, deadline, ephemeralPubKeyHash: keccak256(rEphem), stealthMetadataHash: keccak256(rMeta) },
 });
-const resTx = await waitTx(await walletClient.writeContract({ address: predictedVault, abi: VAULT_ABI, functionName: 'claimReserveWithVoucher', args: [rClaimId, stealthReserve, rAmt, deadline, rSig, `0x02${crypto.createHash('sha256').update(`e:${rHash}`).digest('hex')}`, `0x${rHash.slice(40, 42)}`], gasPrice: GAS_PRICE }), 'Stealth Reserve Claim (10M FOG)');
+const resTx = await waitTx(await walletClient.writeContract({ address: predictedVault, abi: VAULT_ABI, functionName: 'claimReserveWithVoucher', args: [rClaimId, stealthReserve, rAmt, deadline, rSig, rEphem, rMeta], gasPrice: GAS_PRICE }), 'Stealth Reserve Claim (10M FOG)');
 
 const fundVaultTx = await waitTx(await walletClient.sendTransaction({ to: predictedVault, value: parseEther('0.05'), gasPrice: GAS_PRICE }), 'Fund Round-3 FogVault (0.05 tBNB)');
 const tHash = crypto.createHash('sha256').update(crypto.randomBytes(32)).digest('hex');
 const stealthTax = `0x${tHash.slice(0, 40)}`;
 const tClaimId = keccak256(toBytes(`foglaunch-r3-tax-${Date.now()}`));
 const tAmt = parseEther('0.02');
+const tEphem = `0x02${crypto.createHash('sha256').update(`e:${tHash}`).digest('hex')}`;
+const tMeta = `0x${tHash.slice(40, 42)}`;
 const tSig = await deployer.signTypedData({
   domain: { name: 'FogVault', version: '1', chainId: 97, verifyingContract: predictedVault },
-  types: { TaxClaim: [{ name: 'claimId', type: 'bytes32' }, { name: 'recipient', type: 'address' }, { name: 'amount', type: 'uint256' }, { name: 'deadline', type: 'uint256' }] },
+  types: { TaxClaim: [{ name: 'claimId', type: 'bytes32' }, { name: 'recipient', type: 'address' }, { name: 'amount', type: 'uint256' }, { name: 'deadline', type: 'uint256' }, { name: 'ephemeralPubKeyHash', type: 'bytes32' }, { name: 'stealthMetadataHash', type: 'bytes32' }] },
   primaryType: 'TaxClaim',
-  message: { claimId: tClaimId, recipient: stealthTax, amount: tAmt, deadline },
+  message: { claimId: tClaimId, recipient: stealthTax, amount: tAmt, deadline, ephemeralPubKeyHash: keccak256(tEphem), stealthMetadataHash: keccak256(tMeta) },
 });
-const taxTx = await waitTx(await walletClient.writeContract({ address: predictedVault, abi: VAULT_ABI, functionName: 'claimTaxWithVoucher', args: [tClaimId, stealthTax, tAmt, deadline, tSig, `0x02${crypto.createHash('sha256').update(`e:${tHash}`).digest('hex')}`, `0x${tHash.slice(40, 42)}`], gasPrice: GAS_PRICE }), 'Stealth Tax Claim (0.02 tBNB)');
+const taxTx = await waitTx(await walletClient.writeContract({ address: predictedVault, abi: VAULT_ABI, functionName: 'claimTaxWithVoucher', args: [tClaimId, stealthTax, tAmt, deadline, tSig, tEphem, tMeta], gasPrice: GAS_PRICE }), 'Stealth Tax Claim (0.02 tBNB)');
 
 report.steps.stealthClaims = {
   reserveClaim: { stealthAddress: stealthReserve, viewTag: `0x${rHash.slice(40, 42)}`, receivedFog: formatEther(await publicClient.readContract({ address: launchedToken, abi: ERC20_ABI, functionName: 'balanceOf', args: [stealthReserve] })), tx: resTx },

@@ -21,6 +21,67 @@
     grid: 'rgba(243, 203, 202, 0.08)',
   };
 
+  // Velocity-preserving cubic Hermite interpolator (inspired by franciscop/ola)
+  // Smoothly absorbs mid-flight interruptions with zero velocity jump.
+  function createOla(initial, durationSec = 0.42) {
+    let start = performance.now() / 1000;
+    let duration = durationSec;
+    let from = initial;
+    let to = initial;
+    let velocity = 0;
+
+    const pos = (x0, v0, t1, t) => {
+      const a = (v0 * t1 + 2 * x0) / (t1 ** 3);
+      const b = -(2 * v0 * t1 + 3 * x0) / (t1 ** 2);
+      return a * t ** 3 + b * t ** 2 + v0 * t + x0;
+    };
+    const spd = (x0, v0, t1, t) => {
+      const a = (v0 * t1 + 2 * x0) / (t1 ** 3);
+      const b = -(2 * v0 * t1 + 3 * x0) / (t1 ** 2);
+      return 3 * a * t ** 2 + 2 * b * t + v0;
+    };
+
+    return {
+      get() {
+        if (REDUCED_MOTION) return to;
+        const t = performance.now() / 1000 - start;
+        if (t <= 0) return from;
+        if (t >= duration) return to;
+        return to - pos(to - from, velocity, duration, t);
+      },
+      set(next, nextDur) {
+        if (next === to) return;
+        const now = performance.now() / 1000;
+        const t = now - start;
+        const cur = REDUCED_MOTION || t >= duration ? to : to - pos(to - from, velocity, duration, Math.max(0, t));
+        velocity = REDUCED_MOTION || t >= duration ? 0 : spd(to - from, velocity, duration, Math.max(0, t));
+        start = now;
+        from = cur;
+        to = next;
+        if (nextDur) duration = nextDur;
+      },
+      target() {
+        return to;
+      },
+    };
+  }
+
+  // Compositor-only WAAPI tactile pulse (zero inline DOM styles)
+  function waapiPulse(node, scaleFrom = 0.985) {
+    if (REDUCED_MOTION || !node || typeof node.animate !== 'function') return;
+    node.animate(
+      [
+        { transform: `scale(${scaleFrom})`, opacity: 0.86 },
+        { transform: 'scale(1)', opacity: 1 },
+      ],
+      { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    );
+  }
+
+  function lerpChannel(a, b, t) {
+    return Math.round(a + (b - a) * t);
+  }
+
   function runCanvasAnimation(canvas, draw) {
     let visible = false;
     let frameId = 0;
@@ -219,6 +280,10 @@
     const ico = makeIcosahedron();
     const oct = makeOctahedron();
 
+    const ratioOla = createOla(65, 0.48);
+    const fogOla = createOla(0, 0.56);
+    const factionOla = createOla(0, 0.46); // 0 = RED, 1 = BLUE
+
     const state = {
       rx: 0.32,
       ry: 0.6,
@@ -244,7 +309,7 @@
     bindDragOrbit(canvas, state);
 
     function triggerPulse(color) {
-      state.pulses.push({ r: 18, maxR: 155, alpha: 0.95, color });
+      state.pulses.push({ r: 18, maxR: 162, alpha: 0.95, color });
     }
 
     // Wire live DOM inputs
@@ -256,12 +321,18 @@
     const depositBtn = document.getElementById('deposit-cover-btn');
 
     const syncFromDom = (pulse = false) => {
-      if (ratioEl) state.targetRatio = Number(ratioEl.value || 65);
+      if (ratioEl) {
+        state.targetRatio = Number(ratioEl.value || 65);
+        ratioOla.set(state.targetRatio, 0.44);
+      }
       if (blueBtn && blueBtn.getAttribute('aria-pressed') === 'true') state.faction = 'blue';
       else state.faction = 'red';
+      factionOla.set(state.faction === 'blue' ? 1 : 0, 0.48);
       state.observer = obsTab ? obsTab.getAttribute('aria-selected') === 'true' : false;
+      fogOla.set(state.observer ? 1 : 0, 0.54);
       if (pulse) {
         triggerPulse(state.observer ? COLORS.amber : (state.faction === 'blue' ? COLORS.blue : COLORS.red));
+        waapiPulse(document.getElementById('faction-rule-bar'), 0.988);
       }
     };
 
@@ -295,19 +366,36 @@
         state.velX *= 0.92;
         state.velY *= 0.92;
       }
-      state.ratio += (state.targetRatio - state.ratio) * 0.12;
-      const targetFog = state.observer ? 1 : 0;
-      state.fogBlend += (targetFog - state.fogBlend) * 0.1;
-
-      const coreHex = state.faction === 'blue' ? COLORS.blue : COLORS.red;
-      const coreRgb = state.faction === 'blue' ? '146,183,242' : '250,129,119';
+      state.ratio = ratioOla.get();
+      state.fogBlend = fogOla.get();
+      const mix = factionOla.get();
+      const coreRgb = `${lerpChannel(250, 146, mix)},${lerpChannel(129, 183, mix)},${lerpChannel(119, 242, mix)}`;
+      const coreHex = `rgb(${coreRgb})`;
       const coverScale = 108;
       const innerScale = 24 + (state.ratio / 100) * 66;
       const rx = state.rx + state.hoverY * 0.22;
       const ry = state.ry + state.hoverX * 0.25;
 
+      // Manim-style calibrated azimuth degree ring around cover shell
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * 0.08);
+      for (let deg = 0; deg < 36; deg++) {
+        const a = (deg / 36) * Math.PI * 2;
+        const major = deg % 3 === 0;
+        const r0 = major ? 124 : 128;
+        const r1 = 133;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+        ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        ctx.strokeStyle = major ? `rgba(${coreRgb}, 0.36)` : 'rgba(243, 203, 202, 0.14)';
+        ctx.lineWidth = major ? 1.25 : 0.8;
+        ctx.stroke();
+      }
+      ctx.restore();
+
       // Volumetric core ambient aura
-      const auraR = 138;
+      const auraR = 142;
       const aura = ctx.createRadialGradient(cx, cy, 8, cx, cy, auraR);
       if (state.fogBlend > 0.5) {
         aura.addColorStop(0, 'rgba(241, 163, 98, 0.24)');
@@ -320,6 +408,21 @@
       }
       ctx.fillStyle = aura;
       ctx.fillRect(0, 0, w, h);
+
+      // Manim FHE ciphertext lattice scan plane when Public View seals the core
+      if (state.fogBlend > 0.08) {
+        const scanY = cy + Math.sin(t * 2.1) * 86;
+        const scanGrad = ctx.createLinearGradient(cx - 118, scanY, cx + 118, scanY);
+        scanGrad.addColorStop(0, 'rgba(241,163,98,0)');
+        scanGrad.addColorStop(0.5, `rgba(241,163,98,${(0.58 * state.fogBlend).toFixed(3)})`);
+        scanGrad.addColorStop(1, 'rgba(241,163,98,0)');
+        ctx.strokeStyle = scanGrad;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx - 118, scanY);
+        ctx.lineTo(cx + 118, scanY);
+        ctx.stroke();
+      }
 
       // Orbiting 3D Gyroscopic FHE Rings
       for (let ring = 0; ring < 2; ring++) {
@@ -1249,15 +1352,15 @@
         badge.classList.remove('rule-red');
         badge.classList.add('rule-blue');
         ruleText.textContent = isCn
-          ? '1% 买税 / 1% 卖税 · 60% 自动注入 LP + 40% 进 FogVault（合约 v1.2.1 链上强制执行）'
-          : '1% Buy / 1% Sell · 60% Auto-LP (LP_BPS) + 40% FogVault (enforced on-chain by v1.2.1)';
+          ? '1% 买税 / 1% 卖税 · 60% 自动注入 LP + 40% 进 FogVault（合约 v1.2.2 链上强制执行）'
+          : '1% Buy / 1% Sell · 60% Auto-LP (LP_BPS) + 40% FogVault (enforced on-chain by v1.2.2)';
       } else {
         badge.textContent = isCn ? '红队胜出 · 通缩燃烧模型' : 'RED WINS · DEFLATION BURN';
         badge.classList.remove('rule-blue');
         badge.classList.add('rule-red');
         ruleText.textContent = isCn
-          ? '1% 买税 / 3% 卖税 · 60% 回购销毁 (DEFLATION) + 40% 进 FogVault（合约 v1.2.1 链上强制执行）'
-          : '1% Buy / 3% Sell · 60% Buyback-Burn (DEFLATION) + 40% FogVault (enforced on-chain by v1.2.1)';
+          ? '1% 买税 / 3% 卖税 · 60% 回购销毁 (DEFLATION) + 40% 进 FogVault（合约 v1.2.2 链上强制执行）'
+          : '1% Buy / 3% Sell · 60% Buyback-Burn (DEFLATION) + 40% FogVault (enforced on-chain by v1.2.2)';
       }
     };
 
@@ -1512,10 +1615,29 @@
       });
     }
 
+    const initialPlanet = PLANETS[0];
+    const focusX = createOla(initialPlanet.x, 0.56);
+    const focusY = createOla(initialPlanet.y, 0.56);
+    const focusR = createOla(initialPlanet.r, 0.46);
+    const shockwaves = [];
+
+    function selectPlanet(nextId, emitShockwave = true) {
+      selectedId = nextId;
+      const p = PLANETS.find((x) => x.id === selectedId) || PLANETS[0];
+      focusX.set(p.x, 0.54);
+      focusY.set(p.y, 0.54);
+      focusR.set(p.r, 0.44);
+      if (emitShockwave && !REDUCED_MOTION) {
+        const rgb = p.type === 'red' ? '250,129,119' : p.type === 'blue' ? '146,183,242' : '241,163,98';
+        shockwaves.push({ x: p.x, y: p.y, r: p.r, maxR: p.r * 3.2, alpha: 0.85, rgb });
+      }
+      updateInspector();
+      if (emitShockwave) waapiPulse(document.getElementById('planet-inspector'), 0.99);
+    }
+
     document.querySelectorAll('.planet-pill[data-planet]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        selectedId = btn.getAttribute('data-planet');
-        updateInspector();
+        selectPlanet(btn.getAttribute('data-planet'), true);
       });
     });
     document.getElementById('language')?.addEventListener('click', () => setTimeout(updateInspector, 25));
@@ -1532,10 +1654,13 @@
       }
       return null;
     };
-    canvas.addEventListener('pointermove', (e) => { hoveredId = hitTest(e); }, { passive: true });
+    canvas.addEventListener('pointermove', (e) => {
+      hoveredId = hitTest(e);
+      canvas.classList.toggle('is-pointer', Boolean(hoveredId));
+    }, { passive: true });
     canvas.addEventListener('click', (e) => {
       const hit = hitTest(e);
-      if (hit) { selectedId = hit; updateInspector(); }
+      if (hit) selectPlanet(hit, true);
     });
 
     updateInspector();
@@ -1621,16 +1746,26 @@
         ctx.stroke();
         ctx.restore();
 
-        // Active orbital target reticle when selected or hovered
-        if (isSel || isHov) {
+        // Orbiting activity moonlet (Konva/Two.js orbital energy indicator)
+        const orbSpeed = (0.7 + p.brightness * 1.6) * (p.type === 'blue' ? -1 : 1);
+        const orbA = t * orbSpeed + p.x * 12;
+        const ox = px + Math.cos(orbA) * (p.r * 1.48);
+        const oy = py + Math.sin(orbA) * (p.r * 0.44);
+        ctx.beginPath();
+        ctx.arc(ox, oy, isSel ? 2.8 : 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = isSel ? COLORS.amber : `rgba(${rgb}, 0.9)`;
+        ctx.fill();
+
+        // Active orbital target reticle when hovered
+        if (isHov && !isSel) {
           ctx.save();
           ctx.translate(px, py);
           ctx.rotate(t * 0.7);
-          ctx.strokeStyle = isSel ? COLORS.amber : 'rgba(243,203,202,0.55)';
-          ctx.lineWidth = isSel ? 2 : 1.2;
-          ctx.setLineDash([12, 10]);
+          ctx.strokeStyle = 'rgba(243,203,202,0.55)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([10, 8]);
           ctx.beginPath();
-          ctx.arc(0, 0, p.r + 14, 0, Math.PI * 2);
+          ctx.arc(0, 0, p.r + 12, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
@@ -1643,6 +1778,56 @@
         ctx.font = '600 10px "Geist Mono", ui-monospace, monospace';
         ctx.fillStyle = p.live ? COLORS.mint : 'rgba(243,203,202,0.55)';
         ctx.fillText(isCn ? p.statusZh : p.statusEn, px, py + p.r + 45);
+      }
+
+      // Ola velocity-preserving Manim focus crosshair & inspector vector beam
+      const fx = focusX.get() * w;
+      const fy = focusY.get() * h + Math.sin(t + focusX.get() * 8) * 3.5;
+      const fr = focusR.get() + 15;
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(t * 0.65);
+      ctx.strokeStyle = COLORS.amber;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, fr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (let k = 0; k < 4; k++) {
+        const ca = (k * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ca) * (fr + 3), Math.sin(ca) * (fr + 3));
+        ctx.lineTo(Math.cos(ca) * (fr + 10), Math.sin(ca) * (fr + 10));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Subtle vector telemetry beam linking locked planet to right-edge inspector panel
+      const beamGrad = ctx.createLinearGradient(fx + fr, fy, w - 8, fy);
+      beamGrad.addColorStop(0, 'rgba(241, 163, 98, 0.55)');
+      beamGrad.addColorStop(1, 'rgba(241, 163, 98, 0.08)');
+      ctx.save();
+      ctx.strokeStyle = beamGrad;
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(fx + fr + 6, fy);
+      ctx.lineTo(w - 10, fy);
+      ctx.stroke();
+      ctx.restore();
+
+      // Expanding Anime/Manim selection shockwaves
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * 0.14;
+        sw.alpha *= 0.9;
+        ctx.beginPath();
+        ctx.arc(sw.x * w, sw.y * h, sw.r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${sw.rgb}, ${sw.alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        if (sw.alpha < 0.03) shockwaves.splice(i, 1);
       }
 
       // Legend bar (top-left)

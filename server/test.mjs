@@ -181,6 +181,25 @@ test('POST /api/relayer/voucher rejects unauthenticated callers and validates in
     assert.equal(farFutureRes.status, 400);
     assert.equal((await farFutureRes.json()).error, 'INVALID_DEADLINE');
 
+    const badStealthRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${voucherToken}`,
+      },
+      body: JSON.stringify({
+        claimType: 'tax',
+        claimId: `0x${'12'.repeat(32)}`,
+        stealthRecipient: '0x1111111111111111111111111111111111111111',
+        vaultAddress: '0x3333333333333333333333333333333333333333',
+        amountWei: '100000000000000000',
+        deadline: Math.floor(Date.now() / 1000) + 600,
+        ephemeralPubKey: 'not-hex',
+      }),
+    });
+    assert.equal(badStealthRes.status, 400);
+    assert.equal((await badStealthRes.json()).error, 'INVALID_STEALTH_DATA');
+
     const honestRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
       method: 'POST',
       headers: {
@@ -194,12 +213,16 @@ test('POST /api/relayer/voucher rejects unauthenticated callers and validates in
         vaultAddress: '0x3333333333333333333333333333333333333333',
         amountWei: '100000000000000000',
         deadline: Math.floor(Date.now() / 1000) + 600,
+        ephemeralPubKey: '0x02abcd',
+        stealthMetadata: '0x01',
       }),
     });
     assert.equal(honestRes.status, 200);
     const honestBody = await honestRes.json();
     assert.equal(honestBody.ok, true);
     assert.equal(honestBody.signer, testRelayer.address);
+    assert.equal(honestBody.ephemeralPubKeyHash, keccak256('0x02abcd'));
+    assert.equal(honestBody.stealthMetadataHash, keccak256('0x01'));
     assert.equal(
       await recoverTypedDataAddress({ ...signedVouchers[0], signature: honestBody.signature }),
       testRelayer.address,
@@ -218,6 +241,8 @@ test('POST /api/relayer/voucher rejects unauthenticated callers and validates in
           { name: 'recipient', type: 'address' },
           { name: 'amount', type: 'uint256' },
           { name: 'deadline', type: 'uint256' },
+          { name: 'ephemeralPubKeyHash', type: 'bytes32' },
+          { name: 'stealthMetadataHash', type: 'bytes32' },
         ],
       },
       primaryType: 'TaxClaim',
@@ -226,6 +251,8 @@ test('POST /api/relayer/voucher rejects unauthenticated callers and validates in
         recipient: '0x1111111111111111111111111111111111111111',
         amount: 100000000000000000n,
         deadline: BigInt(honestBody.deadline),
+        ephemeralPubKeyHash: keccak256('0x02abcd'),
+        stealthMetadataHash: keccak256('0x01'),
       },
     });
 
@@ -323,11 +350,19 @@ test('concurrent voucher requests consume a claim ID atomically', async () => {
 
 function assertVoucherHash({ message, primaryType, types }) {
   const typeHash = keccak256(stringToHex(
-    `${primaryType}(bytes32 claimId,address recipient,uint256 amount,uint256 deadline)`,
+    `${primaryType}(bytes32 claimId,address recipient,uint256 amount,uint256 deadline,bytes32 ephemeralPubKeyHash,bytes32 stealthMetadataHash)`,
   ));
   const encoded = encodeAbiParameters(
-    parseAbiParameters('bytes32, bytes32, address, uint256, uint256'),
-    [typeHash, message.claimId, message.recipient, message.amount, message.deadline],
+    parseAbiParameters('bytes32, bytes32, address, uint256, uint256, bytes32, bytes32'),
+    [
+      typeHash,
+      message.claimId,
+      message.recipient,
+      message.amount,
+      message.deadline,
+      message.ephemeralPubKeyHash,
+      message.stealthMetadataHash,
+    ],
   );
   assert.equal(hashStruct({ data: message, primaryType, types }), keccak256(encoded));
 }

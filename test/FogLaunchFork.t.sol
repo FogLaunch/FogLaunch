@@ -100,7 +100,8 @@ contract FogLaunchForkTest is Test {
             )
         );
         assertEq(launcherProxy, predictedLauncher);
-        assertEq(FogLauncher(payable(launcherProxy)).version(), "1.2.1");
+        assertEq(FogLauncher(payable(launcherProxy)).version(), "1.2.2");
+        assertEq(FogVault(payable(vaultProxy)).version(), "1.2.2");
         assertEq(FogLauncher(payable(launcherProxy)).implementation(), address(launcherImpl));
 
         // Compare every campaign state field around a UUPS upgrade on the BSC Testnet 97 fork.
@@ -117,7 +118,8 @@ contract FogLaunchForkTest is Test {
                 || keccak256(bytes(currentVersion)) == keccak256("1.1.4")
                 || keccak256(bytes(currentVersion)) == keccak256("1.1.5")
                 || keccak256(bytes(currentVersion)) == keccak256("1.2.0")
-                || keccak256(bytes(currentVersion)) == keccak256("1.2.1"),
+                || keccak256(bytes(currentVersion)) == keccak256("1.2.1")
+                || keccak256(bytes(currentVersion)) == keccak256("1.2.2"),
             "unexpected pre-upgrade version"
         );
         bytes32 launcherStateBefore = _launcherStateFingerprint(liveLauncher);
@@ -134,16 +136,18 @@ contract FogLaunchForkTest is Test {
                 ("bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu")
             )
         );
-        liveFhe.upgradeToAndCall(address(fheImpl), "");
+        liveVault.upgradeToAndCall(address(vaultImpl), "");
         vm.stopPrank();
 
         assertEq(liveLauncher.implementation(), address(launcherImpl));
-        assertEq(liveFhe.implementation(), address(fheImpl));
-        assertEq(liveLauncher.version(), "1.2.1");
+        assertEq(liveVault.implementation(), address(vaultImpl));
+        assertEq(liveLauncher.version(), "1.2.2");
         assertEq(liveFhe.version(), "1.2.1");
-        assertEq(liveVault.version(), "1.2.0");
+        assertEq(liveVault.version(), "1.2.2");
         assertFalse(liveLauncher.hasClaimedUnusedCover(LIVE_PARTICIPANT));
         assertEq(liveLauncher.totalUnusedCoverClaimed(), 0);
+        assertEq(liveLauncher.unusedCoverClaimCount(), 0);
+        assertEq(liveLauncher.totalUnusedDustSwept(), 0);
         assertEq(_launcherStateFingerprint(liveLauncher), launcherStateBefore, "launcher state changed");
         assertEq(_fheStateFingerprint(liveFhe), fheStateBefore, "FHE state changed");
         assertEq(_vaultStateFingerprint(liveVault), vaultStateBefore, "vault state changed");

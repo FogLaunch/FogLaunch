@@ -425,8 +425,8 @@ try {
   await judgePage.waitForFunction(() => [...document.querySelectorAll('.probe-status')].every((node) => node.textContent.includes('VERIFIED')),
     { timeout: 30_000 });
   const probes = await judgePage.locator('.probe-status').allTextContents();
+  assert.ok(probes.some((text) => text.includes('v1.2.2')));
   assert.ok(probes.some((text) => text.includes('v1.2.1')));
-  assert.ok(probes.some((text) => text.includes('v1.2.0')));
 
   await judgePage.locator('[data-copy="0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90"]').click();
   const copiedAddress = await judgePage.evaluate(() => navigator.clipboard.readText());

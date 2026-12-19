@@ -2,16 +2,17 @@
 pragma solidity ^0.8.27;
 
 import {Script, console2} from "forge-std/Script.sol";
-import {FogFHEEngine} from "../src/FogFHEEngine.sol";
 import {FogLauncher} from "../src/FogLauncher.sol";
+import {FogVault} from "../src/FogVault.sol";
 
 /// @title UpgradeFogLaunch97
-/// @notice Upgrades the existing BSC Testnet 97 Launcher and FHE proxies to v1.2.1 (executed at block 149373159).
+/// @notice Upgrades the existing BSC Testnet 97 Launcher and Vault proxies to v1.2.2 (F-39 + F-40 hardening; FogFHEEngine remains v1.2.1).
 contract UpgradeFogLaunch97 is Script {
     uint256 internal constant TESTNET_CHAIN_ID = 97;
 
     address payable internal constant LAUNCHER_PROXY_97 = payable(0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90);
-    address internal constant FHE_PROXY_97 = 0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B;
+    address payable internal constant VAULT_PROXY_97 = payable(0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2);
+
     function run() external {
         require(block.chainid == TESTNET_CHAIN_ID, "FogLaunch: BSC Testnet 97 only");
         uint256 privateKey = vm.envUint("FOGLAUNCH_PRIVATE_KEY");
@@ -19,13 +20,13 @@ contract UpgradeFogLaunch97 is Script {
         vm.startBroadcast(privateKey);
 
         FogLauncher newLauncherImpl = new FogLauncher();
-        FogFHEEngine newFheImpl = new FogFHEEngine();
+        FogVault newVaultImpl = new FogVault();
         FogLauncher(LAUNCHER_PROXY_97).upgradeToAndCall(address(newLauncherImpl), "");
-        FogFHEEngine(FHE_PROXY_97).upgradeToAndCall(address(newFheImpl), "");
+        FogVault(VAULT_PROXY_97).upgradeToAndCall(address(newVaultImpl), "");
 
         vm.stopBroadcast();
 
-        console2.log("FogLauncherImplV1_2_1:", address(newLauncherImpl));
-        console2.log("FogFHEEngineImplV1_2_1:", address(newFheImpl));
+        console2.log("FogLauncherImplV1_2_2:", address(newLauncherImpl));
+        console2.log("FogVaultImplV1_2_2:", address(newVaultImpl));
     }
 }

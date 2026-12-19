@@ -586,10 +586,19 @@ const reserveSig = await deployer.signTypedData({
       { name: 'recipient', type: 'address' },
       { name: 'amount', type: 'uint256' },
       { name: 'deadline', type: 'uint256' },
+      { name: 'ephemeralPubKeyHash', type: 'bytes32' },
+      { name: 'stealthMetadataHash', type: 'bytes32' },
     ],
   },
   primaryType: 'ReserveClaim',
-  message: { claimId: reserveClaimId, recipient: stealthReserveAddr, amount: reserveClaimAmount, deadline },
+  message: {
+    claimId: reserveClaimId,
+    recipient: stealthReserveAddr,
+    amount: reserveClaimAmount,
+    deadline,
+    ephemeralPubKeyHash: keccak256(rEphem),
+    stealthMetadataHash: keccak256(rViewTag),
+  },
 });
 
 const reserveClaimTx = await waitTx(
@@ -635,10 +644,19 @@ const taxSig = await deployer.signTypedData({
       { name: 'recipient', type: 'address' },
       { name: 'amount', type: 'uint256' },
       { name: 'deadline', type: 'uint256' },
+      { name: 'ephemeralPubKeyHash', type: 'bytes32' },
+      { name: 'stealthMetadataHash', type: 'bytes32' },
     ],
   },
   primaryType: 'TaxClaim',
-  message: { claimId: taxClaimId, recipient: stealthTaxAddr, amount: taxClaimAmount, deadline },
+  message: {
+    claimId: taxClaimId,
+    recipient: stealthTaxAddr,
+    amount: taxClaimAmount,
+    deadline,
+    ephemeralPubKeyHash: keccak256(tEphem),
+    stealthMetadataHash: keccak256(tViewTag),
+  },
 });
 
 const taxClaimTx = await waitTx(

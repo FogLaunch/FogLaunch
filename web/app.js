@@ -238,16 +238,50 @@ async function updateCipherPreview(ratio) {
   node.textContent = `0x${digest.slice(0, 12)}...${digest.slice(-4)}`;
 }
 
+// AffectUI / Ola-inspired kinetic number ticker (zero inline styles, strict stop condition)
+let bidTickerRaf = 0;
+let displayedRatio = 65;
+
+function animateBidReadout(targetRatio) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const render = (v) => {
+    setText('percent', String(Math.round(v)));
+    setText('value', qty(v));
+    setText('refund', qty(100 - v));
+  };
+  if (reduced || Math.abs(targetRatio - displayedRatio) < 0.5) {
+    displayedRatio = targetRatio;
+    render(targetRatio);
+    return;
+  }
+  window.cancelAnimationFrame(bidTickerRaf);
+  const startVal = displayedRatio;
+  const startTime = performance.now();
+  const duration = 260;
+  const step = (now) => {
+    const raw = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - (1 - raw) ** 4;
+    displayedRatio = startVal + (targetRatio - startVal) * eased;
+    render(displayedRatio);
+    if (raw < 1) {
+      bidTickerRaf = window.requestAnimationFrame(step);
+    } else {
+      displayedRatio = targetRatio;
+      render(targetRatio);
+      bidTickerRaf = 0;
+    }
+  };
+  bidTickerRaf = window.requestAnimationFrame(step);
+}
+
 function updateBid() {
   const ratioEl = el('ratio');
   if (!ratioEl) return;
   const ratio = Number(ratioEl.value);
-  setText('percent', String(ratio));
   const fill = el('ratioFill');
   if (fill) fill.value = ratio;
   ratioEl.setAttribute('aria-valuetext', `${ratio}% · ${displayBnb(ratio)}`);
-  setText('value', qty(ratio));
-  setText('refund', qty(100 - ratio));
+  animateBidReadout(ratio);
   el('red')?.setAttribute('aria-pressed', String(state.team === 'red'));
   el('blue')?.setAttribute('aria-pressed', String(state.team === 'blue'));
 
@@ -1200,6 +1234,15 @@ async function runLiveJudgeProbe() {
           node.className = 'probe-status verified';
           const verTag = ver ? `v${ver} · ` : '';
           node.textContent = `VERIFIED · ${verTag}${bytes.toLocaleString('en-US')} B · ${ms}ms`;
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof node.animate === 'function') {
+            node.animate(
+              [
+                { transform: 'translateY(3px) scale(0.98)', opacity: 0.7 },
+                { transform: 'translateY(0) scale(1)', opacity: 1 },
+              ],
+              { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+            );
+          }
         }
       } catch {
         const node = el(t.id);

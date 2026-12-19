@@ -22,10 +22,12 @@ contract FogVault is UUPSBase, IFlapStrategy {
     uint256 public constant ERC5564_SCHEME_SECP256K1 = 1;
     bytes32 public constant DOMAIN_TYPEHASH =
         keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
-    bytes32 public constant TAX_CLAIM_TYPEHASH =
-        keccak256("TaxClaim(bytes32 claimId,address recipient,uint256 amount,uint256 deadline)");
-    bytes32 public constant RESERVE_CLAIM_TYPEHASH =
-        keccak256("ReserveClaim(bytes32 claimId,address recipient,uint256 amount,uint256 deadline)");
+    bytes32 public constant TAX_CLAIM_TYPEHASH = keccak256(
+        "TaxClaim(bytes32 claimId,address recipient,uint256 amount,uint256 deadline,bytes32 ephemeralPubKeyHash,bytes32 stealthMetadataHash)"
+    );
+    bytes32 public constant RESERVE_CLAIM_TYPEHASH = keccak256(
+        "ReserveClaim(bytes32 claimId,address recipient,uint256 amount,uint256 deadline,bytes32 ephemeralPubKeyHash,bytes32 stealthMetadataHash)"
+    );
 
     address public launcher;
     address public hub;
@@ -88,7 +90,7 @@ contract FogVault is UUPSBase, IFlapStrategy {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.2.0";
+        return "1.2.2";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
@@ -173,7 +175,17 @@ contract FogVault is UUPSBase, IFlapStrategy {
         bytes calldata stealthMetadata
     ) external {
         _verifyVoucher(
-            keccak256(abi.encode(TAX_CLAIM_TYPEHASH, claimId, stealthRecipient, amount, deadline)),
+            keccak256(
+                abi.encode(
+                    TAX_CLAIM_TYPEHASH,
+                    claimId,
+                    stealthRecipient,
+                    amount,
+                    deadline,
+                    keccak256(ephemeralPubKey),
+                    keccak256(stealthMetadata)
+                )
+            ),
             deadline,
             signature
         );
@@ -229,7 +241,17 @@ contract FogVault is UUPSBase, IFlapStrategy {
         bytes calldata stealthMetadata
     ) external nonReentrant {
         _verifyVoucher(
-            keccak256(abi.encode(RESERVE_CLAIM_TYPEHASH, claimId, stealthRecipient, amount, deadline)),
+            keccak256(
+                abi.encode(
+                    RESERVE_CLAIM_TYPEHASH,
+                    claimId,
+                    stealthRecipient,
+                    amount,
+                    deadline,
+                    keccak256(ephemeralPubKey),
+                    keccak256(stealthMetadata)
+                )
+            ),
             deadline,
             signature
         );

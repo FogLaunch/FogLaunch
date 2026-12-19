@@ -1,4 +1,4 @@
-# FogLaunch Security Audit & Hardening Report (v1.2.1)
+# FogLaunch Security Audit & Hardening Report (v1.2.2)
 
 > Scope: `src/FogLauncher.sol`, `src/FogFHEEngine.sol`, `src/FogVault.sol`, `src/ERC5564Announcer.sol`, `src/upgrade/UUPSBase.sol`, `src/upgrade/ERC1967Proxy.sol`, `server/index.mjs`, `web/api/[...path].js`, `web/vercel.json`, `web/app.js`  
 > Target Network: BNB Smart Chain Testnet (Chain ID 97)  
@@ -186,5 +186,17 @@ An independent line-by-line review of all contracts (`FogLauncher`, `FogFHEEngin
 | **F-36** | **Low** | `server/index.mjs:297-305` | `OPTIONS` CORS preflight omitted `authorization` in `access-control-allow-headers` and omitted `x-content-type-options`/`x-frame-options`. | **Fixed**: Aligned preflight headers with `sendJson`. |
 | **F-37** | **Low** | `web/app.js:669,759,1344` | `initNymHopCanvas()` lacked a `visibilitychange` resume handler (permanently pausing animation after tab switch) and did not repaint updated exit IP under `prefers-reduced-motion: reduce`; `startPolling()` lacked an in-flight overlap guard. | **Fixed**: Added `visibilitychange` resume, reduced-motion repaint on `foglaunch:nym-report`, and `inFlight` + `clearTimeout` guards in `startPolling()`. |
 | **F-38** | **Low** | `web/vercel.json:19` | CSP `connect-src` still allowed three unused external origins (`funcs.flap.sh`, `nym.com`, `api.ipify.org`) not called by the browser bundle. | **Fixed**: Tightened `connect-src` strictly to `'self'` and the three BSC Testnet 97 RPC URLs. |
-| **F-39** | **Medium (Tracked)** | `src/FogLauncher.sol:343,446` | `launchOnFlap()` does not explicitly assert `block.timestamp <= launchDeadline` (so an operator could front-run a late `enableTimeoutRefunds()` call), and `sweepPostLaunchUnusedCover()` does not store a cumulative dust-swept counter (cannot touch depositor cover, only unsolicited BNB sent directly to `receive()`). | **Documented (non-breaking)**: Kept `src/` byte-aligned with live BSC Testnet 97 `v1.2.1`; scheduled for optional `v1.2.2` UUPS upgrade if requested. |
-| **F-40** | **Medium (Tracked)** | `src/FogVault.sol:166,222` | `ephemeralPubKey` and `stealthMetadata` are not signed inside the EIP-712 `TaxClaim`/`ReserveClaim` struct. A mempool front-runner could strip `ephemeralPubKey` to empty bytes, paying `stealthRecipient` while suppressing the `ERC5564Announcer` event (mitigated when recipients retain ephemeral keys off-chain or submit via private RPC). | **Documented (EIP-712 schema trade-off)**: Binding `keccak256(ephemeralPubKey)` and `keccak256(stealthMetadata)` into `TAX_CLAIM_TYPEHASH`/`RESERVE_CLAIM_TYPEHASH` is recommended for a future `FogVault v2` schema release. |
+| **F-39** | **Medium** | `src/FogLauncher.sol:306,343,446` | `finalizeSettlement()` and `launchOnFlap()` did not enforce `block.timestamp <= launchDeadline`, and `sweepPostLaunchUnusedCover()` lacked a cumulative dust-swept tracker (`totalUnusedDustSwept`). | **Fixed in `v1.2.2`**: Enforced `block.timestamp <= launchDeadline` in both settlement & launch, and added slot-65 `totalUnusedDustSwept` (consuming 1 of 37 gap slots) capping cumulative sweeps strictly to `roundingDust`. Verified via `test_launchAndFinalizeRevertAfterLaunchDeadline` & `test_sweepUnusedDustCannotExceedRoundingDustEvenWithUnsolicitedBalance`. |
+| **F-40** | **Medium** | `src/FogVault.sol:25-29,166,222` & `server/index.mjs` | `ephemeralPubKey` and `stealthMetadata` were unsigned in EIP-712 `TaxClaim`/`ReserveClaim`, enabling mempool front-runners to strip `ephemeralPubKey` and suppress `ERC5564Announcer.Announcement`. | **Fixed in `v1.2.2`**: Bound `ephemeralPubKeyHash` (`keccak256(ephemeralPubKey)`) and `stealthMetadataHash` (`keccak256(stealthMetadata)`) into both EIP-712 structs and synced relayer signing (`server/index.mjs`). Verified via `test_vaultRejectsFrontRunStrippedEphemeralPubKeyOrMetadata` & `server/test.mjs`. |
+
+## Live BSC Testnet 97 UUPS v1.2.2 Upgrade Receipts (2026-12-19)
+
+Upgraded live BSC Testnet 97 `FogLauncher` and `FogVault` proxies to `v1.2.2` at block `149381370` (`0.15 gwei`, zero token launch, `FogFHEEngine` unchanged at `v1.2.1`):
+
+- **FogLauncher Proxy** (`0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90`) → Impl `0x0b69aA2589B51b55836599b6C81B9a2BA1796A00` (`v1.2.2`)
+  - Create Tx: `0x50a2fe3bf864167b127512275c9a26609a6ffb9871141e5078d82f143b2ec857`
+  - Upgrade Tx: `0x7a6787bbbbf116e5e0f0aefea2eb2bb72876b61d82112f50621a5faef89935e7`
+- **FogVault Proxy** (`0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2`) → Impl `0x41c6EB15157673651fA1A9C634c0d991c40bbF59` (`v1.2.2`)
+  - Create Tx: `0x644d6f07f5a5e2212682b300624d973a9e4ef9c17ac35c4aa6210d7a90723ae4`
+  - Upgrade Tx: `0x2e4bdb99ef7480dd7d6a6c10896a6aee741677eab62f78768b4741022d329f54`
+- **Post-Upgrade Readback**: `FogLauncher.version() == "1.2.2"`, `FogVault.version() == "1.2.2"`, `FogFHEEngine.version() == "1.2.1"`, `FogVault.TAX_CLAIM_TYPEHASH() == 0xcb56a5e32bac7c89db150e3961376d47d90c1af3bbff212002f727fc024f95d5`, `totalUnusedDustSwept == 0`, `totalDeposits == 0.1 tBNB`, `vaultBalance == 0.03 tBNB`.

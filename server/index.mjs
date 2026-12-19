@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { createPublicClient, http as viemHttp, isAddress, parseAbi, zeroAddress } from 'viem';
+import { createPublicClient, http as viemHttp, isAddress, keccak256, parseAbi, zeroAddress } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { bscTestnet } from 'viem/chains';
 
@@ -391,13 +391,31 @@ export function createServer(options = {}) {
         return;
       }
 
-      const allowedFields = new Set(['claimType', 'claimId', 'stealthRecipient', 'amountWei', 'vaultAddress', 'deadline']);
+      const allowedFields = new Set([
+        'claimType',
+        'claimId',
+        'stealthRecipient',
+        'amountWei',
+        'vaultAddress',
+        'deadline',
+        'ephemeralPubKey',
+        'stealthMetadata',
+      ]);
       if (Object.keys(body).some((field) => !allowedFields.has(field))) {
         sendJson(res, 400, { ok: false, error: 'INVALID_SCHEMA' }, { 'cache-control': 'no-store' });
         return;
       }
 
-      const { claimType, claimId, stealthRecipient, amountWei, vaultAddress, deadline } = body;
+      const {
+        claimType,
+        claimId,
+        stealthRecipient,
+        amountWei,
+        vaultAddress,
+        deadline,
+        ephemeralPubKey = '0x',
+        stealthMetadata = '0x',
+      } = body;
       if (claimType !== 'tax' && claimType !== 'reserve') {
         sendJson(res, 400, { ok: false, error: 'INVALID_CLAIM_TYPE' });
         return;
@@ -448,6 +466,20 @@ export function createServer(options = {}) {
         return;
       }
 
+      if (
+        typeof ephemeralPubKey !== 'string' ||
+        typeof stealthMetadata !== 'string' ||
+        !/^0x(?:[0-9a-fA-F]{2})*$/.test(ephemeralPubKey) ||
+        !/^0x(?:[0-9a-fA-F]{2})*$/.test(stealthMetadata) ||
+        ephemeralPubKey.length > 514 ||
+        stealthMetadata.length > 514
+      ) {
+        sendJson(res, 400, { ok: false, error: 'INVALID_STEALTH_DATA' }, { 'cache-control': 'no-store' });
+        return;
+      }
+      const ephemeralPubKeyHash = keccak256(ephemeralPubKey);
+      const stealthMetadataHash = keccak256(stealthMetadata);
+
       const primaryType = claimType === 'tax' ? 'TaxClaim' : 'ReserveClaim';
       usedNonces.set(normalizedClaimId, deadlineNum);
       let signature;
@@ -465,6 +497,8 @@ export function createServer(options = {}) {
               { name: 'recipient', type: 'address' },
               { name: 'amount', type: 'uint256' },
               { name: 'deadline', type: 'uint256' },
+              { name: 'ephemeralPubKeyHash', type: 'bytes32' },
+              { name: 'stealthMetadataHash', type: 'bytes32' },
             ],
           },
           primaryType,
@@ -473,6 +507,8 @@ export function createServer(options = {}) {
             recipient: stealthRecipient,
             amount: amountBig,
             deadline: BigInt(deadlineNum),
+            ephemeralPubKeyHash,
+            stealthMetadataHash,
           },
         });
       } catch {
@@ -491,6 +527,8 @@ export function createServer(options = {}) {
           stealthRecipient,
           amountWei: amountBig.toString(),
           deadline: deadlineNum,
+          ephemeralPubKeyHash,
+          stealthMetadataHash,
           signer: relayerAccount.address,
           signature,
         },

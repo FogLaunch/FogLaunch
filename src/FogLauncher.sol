@@ -140,6 +140,7 @@ contract FogLauncher is UUPSBase {
     mapping(address participant => bool claimedUnusedCover) public hasClaimedUnusedCover;
     uint256 public totalUnusedCoverClaimed;
     uint256 public unusedCoverClaimCount;
+    uint256 public totalUnusedDustSwept;
 
     event DepositCovered(address indexed participant, uint256 amount);
     event RefundModeEnabled(address indexed caller, string reason);
@@ -215,7 +216,7 @@ contract FogLauncher is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.2.1";
+        return "1.2.2";
     }
 
     /// @notice Immutable RED faction tokenomics preset locked before bidding begins.
@@ -307,7 +308,7 @@ contract FogLauncher is UUPSBase {
         external
         onlyAuthorizedOperator
     {
-        if (phase != Phase.Bidding) revert WindowClosed();
+        if (phase != Phase.Bidding || block.timestamp > launchDeadline) revert WindowClosed();
         fhe.finalizeSettlement(totalBid, redScore, blueScore, decryptionProof);
         phase = Phase.Settled;
     }
@@ -346,6 +347,7 @@ contract FogLauncher is UUPSBase {
         IFlapPortal.CreatorBuyParams calldata creatorBuy
     ) external onlyOwnerOrGuardian nonReentrant returns (address token, address pool) {
         if (phase != Phase.Settled) revert NotSettled();
+        if (block.timestamp > launchDeadline) revert WindowClosed();
         uint256 requiredQuote = params.poolQuote + params.creatorBuyQuote;
         if (params.poolQuote == 0 || requiredQuote > address(this).balance || requiredQuote > totalDeposits) {
             revert InsufficientPoolQuote();
@@ -449,13 +451,15 @@ contract FogLauncher is UUPSBase {
         uint256 unusedCover = totalDeposits > totalPoolQuoteUsed ? totalDeposits - totalPoolQuoteUsed : 0;
         uint256 participantShare = unusedCover / depositorCount;
         uint256 roundingDust = unusedCover % depositorCount;
+        uint256 remainingDust = roundingDust > totalUnusedDustSwept ? roundingDust - totalUnusedDustSwept : 0;
         if (
             to == address(0) || amount == 0 || unusedCoverClaimCount != depositorCount
                 || totalUnusedCoverClaimed != participantShare * depositorCount
-                || amount > roundingDust || amount > address(this).balance
+                || amount > remainingDust || amount > address(this).balance
         ) {
             revert ExcessCoverUnavailable();
         }
+        totalUnusedDustSwept += amount;
         (bool sent,) = to.call{value: amount}("");
         if (!sent) revert RefundFailed();
         emit UnusedCoverSwept(to, amount);
@@ -498,5 +502,5 @@ contract FogLauncher is UUPSBase {
         s.announcerAddress = address(announcer);
     }
 
-    uint256[37] private __gap;
+    uint256[36] private __gap;
 }

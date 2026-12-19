@@ -45,13 +45,13 @@ Standard meme and community token launches leak everything in the public mempool
 
 | Contract | Live BSC Testnet 97 Address | Type |
 |---|---|---|
-| **FogLauncher (Proxy)** | `0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90` | ERC-1967 UUPS Proxy (`v1.2.1`) |
+| **FogLauncher (Proxy)** | `0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90` | ERC-1967 UUPS Proxy (`v1.2.2`) |
 | **FogFHEEngine (Proxy)** | `0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B` | ERC-1967 UUPS Proxy (`v1.2.1`) |
-| **FogVault (Proxy)** | `0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2` | ERC-1967 UUPS Proxy (`v1.2.0`) |
+| **FogVault (Proxy)** | `0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2` | ERC-1967 UUPS Proxy (`v1.2.2`) |
 | **ERC5564Announcer** | `0x83f96715910f4FC5AAD9F9E1719e9A28411eeC98` | Stealth Discovery Announcer |
-| FogLauncher Impl (`v1.2.1`) | `0xAc6025609e5aAFf32f6c41C94350e0E4f38fB268` | Hardened UUPS Implementation |
+| FogLauncher Impl (`v1.2.2`) | `0x0b69aA2589B51b55836599b6C81B9a2BA1796A00` | Hardened UUPS Implementation |
 | FogFHEEngine Impl (`v1.2.1`) | `0xC4F9B0D36C9D2200f8f243FFaFb48d077B50a25a` | Hardened UUPS Implementation |
-| FogVault Impl (`v1.2.0`) | `0x87805dd464e292CDFb8f8723f9FaEBdcce17B338` | Hardened UUPS Implementation |
+| FogVault Impl (`v1.2.2`) | `0x41c6EB15157673651fA1A9C634c0d991c40bbF59` | Hardened UUPS Implementation |
 
 ### Verified Live BSC Testnet 97 Transactions
 
@@ -81,6 +81,8 @@ Standard meme and community token launches leak everything in the public mempool
 | **UUPS `v1.2.0` Upgrade (`FogVault`)** | Live 97 · block 149308455 | `0x609d449a309db1883660d9a93346079e90ea8732d207ca1a943fe1160bd9b25b` |
 | **UUPS `v1.2.1` Upgrade (`FogLauncher`)** | Live 97 · block 149373159 | `0xd65181a5b51e0e717ed835af2701cdc23554096ce01aacead3f5493957f94611` |
 | **UUPS `v1.2.1` Upgrade (`FogFHEEngine`)** | Live 97 · block 149373159 | `0x88479d92689b344a929bda171e8d170cf3c74093785de0d18f5d16c4596a48ea` |
+| **UUPS `v1.2.2` Upgrade (`FogLauncher`)** | Live 97 · block 149381370 | `0x7a6787bbbbf116e5e0f0aefea2eb2bb72876b61d82112f50621a5faef89935e7` |
+| **UUPS `v1.2.2` Upgrade (`FogVault`)** | Live 97 · block 149381370 | `0x2e4bdb99ef7480dd7d6a6c10896a6aee741677eab62f78768b4741022d329f54` |
 
 ### Round-3 `v1.2.0` FHE-Governed Tokenomics Closed Loop (Zero Mocks, BSC Testnet 97)
 
