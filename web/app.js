@@ -1422,8 +1422,62 @@ function startPolling() {
   });
 }
 
+function initCinemaAndAmbientVideo() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bgVideo = el('hero-bg-video');
+  if (bgVideo) {
+    if (reduced) {
+      bgVideo.pause();
+    } else {
+      bgVideo.play?.().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) bgVideo.pause();
+        else bgVideo.play?.().catch(() => {});
+      });
+    }
+  }
+
+  const cinema = el('demo-cinema-video');
+  if (!cinema) return;
+  const playBtn = el('cinema-play-btn');
+  const muteBtn = el('cinema-mute-btn');
+  const chips = all('.chapter-chip[data-seek]');
+
+  const syncActiveChip = () => {
+    const t = cinema.currentTime || 0;
+    let activeIdx = 0;
+    chips.forEach((chip, idx) => {
+      if (t >= Number(chip.dataset.seek || 0) - 0.25) activeIdx = idx;
+    });
+    chips.forEach((chip, idx) => chip.setAttribute('aria-pressed', String(idx === activeIdx)));
+  };
+
+  if (playBtn) {
+    playBtn.addEventListener('click', () => {
+      if (cinema.paused) cinema.play().catch(() => {});
+      else cinema.pause();
+    });
+  }
+  if (muteBtn) {
+    muteBtn.addEventListener('click', () => {
+      cinema.muted = !cinema.muted;
+      showToast(cinema.muted ? tr('Cinema audio muted', '影片配音已静音') : tr('Cinema voiceover enabled', '影片女声解说已开启'));
+    });
+  }
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const target = Number(chip.dataset.seek || 0);
+      cinema.currentTime = target;
+      cinema.play().catch(() => {});
+      syncActiveChip();
+    });
+  });
+  cinema.addEventListener('timeupdate', syncActiveChip);
+}
+
 // Init
 bindEvents();
+initCinemaAndAmbientVideo();
 try {
   if (window.sessionStorage.getItem('foglaunch-lang') === 'zh') {
     applyLanguage(true);

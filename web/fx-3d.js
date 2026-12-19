@@ -296,20 +296,34 @@
       faction: 'red', // 'red' | 'blue'
       observer: false,
       fogBlend: 0,
+      revealClock: 0, // >0 during 2.4s cinematic implosion -> KMS flash -> shockwave eruption
       pulses: [],
-      shards: Array.from({ length: 46 }, (_, i) => ({
-        theta: (i / 46) * Math.PI * 2,
-        phi: Math.acos(1 - 2 * ((i + 0.5) / 46)),
-        r: 1.32 + (i % 5) * 0.14,
-        speed: 0.25 + (i % 7) * 0.07,
-        size: 1.4 + (i % 3) * 0.9,
+      matrixCols: Array.from({ length: 18 }, (_, i) => ({
+        x: (i + 0.5) / 18,
+        y: (i * 0.29) % 1,
+        speed: 0.26 + (i % 5) * 0.08,
+        seed: i * 17 + 3,
+      })),
+      shards: Array.from({ length: 64 }, (_, i) => ({
+        theta: (i / 64) * Math.PI * 2,
+        phi: Math.acos(1 - 2 * ((i + 0.5) / 64)),
+        r: 1.28 + (i % 6) * 0.13,
+        speed: 0.24 + (i % 7) * 0.08,
+        size: 1.5 + (i % 3) * 0.95,
       })),
     };
 
     bindDragOrbit(canvas, state);
 
     function triggerPulse(color) {
-      state.pulses.push({ r: 18, maxR: 162, alpha: 0.95, color });
+      state.pulses.push({ r: 18, maxR: 168, alpha: 0.95, color });
+    }
+
+    function triggerRevealSequence() {
+      state.revealClock = 2.45;
+      state.velY += 0.14;
+      triggerPulse(COLORS.amber);
+      waapiPulse(document.getElementById('bids'), 0.992);
     }
 
     // Wire live DOM inputs
@@ -319,6 +333,18 @@
     const ownTab = document.getElementById('own');
     const obsTab = document.getElementById('observer');
     const depositBtn = document.getElementById('deposit-cover-btn');
+    const simRevealBtn = document.getElementById('hero-sim-reveal-btn');
+    const heroSection = document.getElementById('launch');
+    const bidsConsole = document.getElementById('bids');
+
+    const syncThemeClasses = () => {
+      const nextTheme = state.observer ? 'theme-fog' : (state.faction === 'blue' ? 'theme-blue' : 'theme-red');
+      for (const el of [heroSection, bidsConsole]) {
+        if (!el) continue;
+        el.classList.remove('theme-red', 'theme-blue', 'theme-fog');
+        el.classList.add(nextTheme);
+      }
+    };
 
     const syncFromDom = (pulse = false) => {
       if (ratioEl) {
@@ -330,11 +356,14 @@
       factionOla.set(state.faction === 'blue' ? 1 : 0, 0.48);
       state.observer = obsTab ? obsTab.getAttribute('aria-selected') === 'true' : false;
       fogOla.set(state.observer ? 1 : 0, 0.54);
+      syncThemeClasses();
       if (pulse) {
         triggerPulse(state.observer ? COLORS.amber : (state.faction === 'blue' ? COLORS.blue : COLORS.red));
         waapiPulse(document.getElementById('faction-rule-bar'), 0.988);
       }
     };
+
+    if (simRevealBtn) simRevealBtn.addEventListener('click', triggerRevealSequence);
 
     if (ratioEl) ratioEl.addEventListener('input', () => syncFromDom(false));
     document.querySelectorAll('.preset-btn').forEach((b) =>
@@ -361,10 +390,22 @@
 
       if (!REDUCED_MOTION) {
         t += 0.014;
-        state.ry += 0.0055 + state.velY;
+        const spinBoost = state.revealClock > 1.35 ? 0.055 : state.revealClock > 0 ? 0.018 : 0;
+        state.ry += 0.0055 + spinBoost + state.velY;
         state.rx += state.velX;
         state.velX *= 0.92;
         state.velY *= 0.92;
+        if (state.revealClock > 0) {
+          const prev = state.revealClock;
+          state.revealClock = Math.max(0, state.revealClock - 0.016);
+          // Burst triple shockwaves at the KMS unlock climax (clock crosses 1.45s)
+          if (prev > 1.45 && state.revealClock <= 1.45) {
+            const winColor = state.faction === 'blue' ? COLORS.blue : COLORS.red;
+            triggerPulse(COLORS.amber);
+            state.pulses.push({ r: 10, maxR: 185, alpha: 0.98, color: winColor });
+            state.pulses.push({ r: 28, maxR: 148, alpha: 0.78, color: '#fff4ea' });
+          }
+        }
       }
       state.ratio = ratioOla.get();
       state.fogBlend = fogOla.get();
@@ -409,19 +450,64 @@
       ctx.fillStyle = aura;
       ctx.fillRect(0, 0, w, h);
 
-      // Manim FHE ciphertext lattice scan plane when Public View seals the core
+      // Manim FHE ciphertext lattice scan plane + Matrix hex rain when Public View seals the core
       if (state.fogBlend > 0.08) {
+        const HEX = '0123456789abcdef';
+        ctx.save();
+        ctx.font = '600 9.5px "Geist Mono", ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        for (const col of state.matrixCols) {
+          if (!REDUCED_MOTION) col.y = (col.y + col.speed * 0.012) % 1;
+          const mx = cx + (col.x - 0.5) * 236;
+          const my = cy + (col.y - 0.5) * 210;
+          const dist = Math.hypot(mx - cx, my - cy);
+          if (dist < 112) {
+            const ch = HEX[(col.seed + Math.floor(t * 7)) % 16] + HEX[(col.seed * 3 + Math.floor(t * 5)) % 16];
+            ctx.fillStyle = `rgba(241, 163, 98, ${(0.42 * state.fogBlend * (1 - dist / 120)).toFixed(3)})`;
+            ctx.fillText(ch, mx, my);
+          }
+        }
+        ctx.restore();
+
         const scanY = cy + Math.sin(t * 2.1) * 86;
         const scanGrad = ctx.createLinearGradient(cx - 118, scanY, cx + 118, scanY);
         scanGrad.addColorStop(0, 'rgba(241,163,98,0)');
-        scanGrad.addColorStop(0.5, `rgba(241,163,98,${(0.58 * state.fogBlend).toFixed(3)})`);
+        scanGrad.addColorStop(0.5, `rgba(241,163,98,${(0.64 * state.fogBlend).toFixed(3)})`);
         scanGrad.addColorStop(1, 'rgba(241,163,98,0)');
         ctx.strokeStyle = scanGrad;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(cx - 118, scanY);
         ctx.lineTo(cx + 118, scanY);
         ctx.stroke();
+      }
+
+      // Cinematic Fog Reveal Sequence Overlay (Implosion -> KMS Flash -> Locked Tokenomics Banner)
+      if (state.revealClock > 0) {
+        const phase = 2.45 - state.revealClock;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = '700 11px "Geist Mono", ui-monospace, monospace';
+        if (phase < 1.0) {
+          const ringR = Math.max(18, 132 * (1 - phase));
+          ctx.strokeStyle = `rgba(241, 163, 98, ${(0.35 + phase * 0.6).toFixed(3)})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#ffe9d2';
+          ctx.fillText('ZAMA KMS · THRESHOLD DECRYPTING...', cx, cy + 122);
+        } else {
+          const fade = Math.min(1, state.revealClock / 0.45);
+          const winText = state.faction === 'blue'
+            ? 'KMS VERIFIED · BLUE WINS · 1%/1% AUTO-LP LOCKED'
+            : 'KMS VERIFIED · RED WINS · 1%/3% BURN LOCKED';
+          ctx.fillStyle = state.faction === 'blue'
+            ? `rgba(146, 183, 242, ${fade.toFixed(3)})`
+            : `rgba(250, 129, 119, ${fade.toFixed(3)})`;
+          ctx.fillText(winText, cx, cy + 122);
+        }
+        ctx.restore();
       }
 
       // Orbiting 3D Gyroscopic FHE Rings

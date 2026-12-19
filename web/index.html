@@ -58,11 +58,14 @@
   <div class="scroll-progress" aria-hidden="true"></div>
 
   <main id="main-content">
-    <section class="hero" id="launch" aria-labelledby="title">
-      <picture class="panorama">
-        <source media="(orientation:portrait)" srcset="/assets/hero-panorama-portrait.webp">
-        <img src="/assets/hero-panorama-landscape.webp" alt="Fog horizon over dark terrain with an amber launch beam rising at center" fetchpriority="high" width="1672" height="941">
-      </picture>
+    <section class="hero theme-red" id="launch" aria-labelledby="title">
+      <div class="hero-media-layer" aria-hidden="true">
+        <video class="hero-video" id="hero-bg-video" autoplay muted loop playsinline preload="auto" poster="/media/hero-poster.jpg">
+          <source src="/media/hero-fog-loop.mp4" type="video/mp4">
+        </video>
+        <div class="hero-faction-wash"></div>
+        <div class="hero-scan-grid"></div>
+      </div>
       <canvas class="stars" id="stars" aria-hidden="true"></canvas>
       <div class="hero-vignette" aria-hidden="true"></div>
 
@@ -71,11 +74,15 @@
           <div class="device" aria-hidden="true">
             <img src="/assets/foglaunch-symbol.svg" alt="" width="107" height="94">
           </div>
-          <h1 id="title"><span data-zh="隐私认购，">Bid in privacy.</span> <span data-zh="隐私治理代币的未来。">Shape the token.</span></h1>
+          <div class="hero-kicker">
+            <span class="kicker-dot"></span>
+            <span data-zh="BNB 隐私黑客松 · FLAP × ZAMA FHEVM × NYM · 实网 v1.2.2">BNB PRIVACY HACKATHON · FLAP × ZAMA FHEVM × NYM · LIVE v1.2.2</span>
+          </div>
+          <h1 id="title"><span data-zh="隐私认购，">Bid in privacy.</span> <span class="title-accent" data-zh="隐私治理代币的未来。">Shape the token.</span></h1>
           <p class="intro" data-zh="两大阵营，一枚代币。开雾之前，没人知道它将以何种方式诞生。&#10;每人存入等额 0.1 tBNB，通过 Zama FHE 加密投票决定发射税率与资金模型。">Two factions. One token. No one knows which way it launches. Deposit 0.1 tBNB and cast a Zama FHE sealed vote to lock the live Flap tokenomics on-chain.</p>
         </div>
 
-        <div class="console" id="bids">
+        <div class="console theme-red" id="bids">
           <div class="consoleBar">
             <div class="tabs" role="tablist" aria-label="Bid visibility">
               <button class="tab" id="own" type="button" role="tab" aria-selected="true" aria-controls="ownPanel">
@@ -147,7 +154,7 @@
                     </button>
                   </div>
                 </div>
-                <div class="faction-rule-bar" aria-live="polite">
+                <div class="faction-rule-bar" id="faction-rule-bar" aria-live="polite">
                   <span class="rule-pill rule-red" id="faction-rule-badge">RED WINS · DEFLATION BURN</span>
                   <span class="rule-desc" id="faction-rule-text">1% Buy / 3% Sell · 60% Buyback-Burn (DEFLATION) + 40% FogVault (enforced on-chain by v1.2.2)</span>
                 </div>
@@ -155,6 +162,10 @@
 
               <div class="cipher-stage">
                 <canvas id="cipher-core-3d" width="440" height="320" aria-label="Interactive 3D cipher core showing fixed 0.1 tBNB outer cover shell and sealed inner bid crystal"></canvas>
+                <div class="cipher-stage-actions">
+                  <button type="button" class="mini-btn cipher-reveal-btn" id="hero-sim-reveal-btn" data-zh="⚡ 模拟开雾坍缩">⚡ Simulate Reveal</button>
+                  <a class="mini-btn" href="#cinema" data-zh="▶ 观看实机演示视频">▶ Watch Demo Film</a>
+                </div>
               </div>
             </div>
 
@@ -168,7 +179,62 @@
 
       <div class="footline">
         <span><i class="sq"></i>BSC Testnet · 97 · Block <span id="hero-block">—</span></span>
-        <a href="#constellation"><span data-zh="探索星图">Explore the map</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+        <a href="#cinema"><span data-zh="观看实机影片">Watch Demo Film</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+      </div>
+    </section>
+
+    <div class="protocol-marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>🔴 RED FACTION · 1% BUY / 3% SELL · 60% DEFLATION BURN</span>
+        <span>🔵 BLUE FACTION · 1% BUY / 1% SELL · 60% AUTO-LP</span>
+        <span>⚡ ZAMA FHEVM EUINT64 SEALED GOVERNANCE</span>
+        <span>🛡️ FLAP POOL LAUNCH VANITY 7777 · ATOMIC</span>
+        <span>🌐 NYM 5-HOP MIXNET · ZERO APP BYPASS</span>
+        <span>👻 ERC-5564 STEALTH VAULT · EIP-712 BOUND</span>
+        <span>🔴 RED FACTION · 1% BUY / 3% SELL · 60% DEFLATION BURN</span>
+        <span>🔵 BLUE FACTION · 1% BUY / 1% SELL · 60% AUTO-LP</span>
+        <span>⚡ ZAMA FHEVM EUINT64 SEALED GOVERNANCE</span>
+        <span>🛡️ FLAP POOL LAUNCH VANITY 7777 · ATOMIC</span>
+        <span>🌐 NYM 5-HOP MIXNET · ZERO APP BYPASS</span>
+        <span>👻 ERC-5564 STEALTH VAULT · EIP-712 BOUND</span>
+      </div>
+    </div>
+
+    <section class="chapter cinema-section parallax-stage" id="cinema" aria-labelledby="cinemaTitle">
+      <div class="pipeline-head parallax-reveal io-reveal">
+        <div>
+          <div class="eyebrow"><i class="sq"></i><span data-zh="实机演示影院 · 1080P 女声双语字幕 · 零模拟闭环">Interactive Demo Cinema · Narrated Walkthrough · Zero-Mock Loop</span></div>
+          <h2 id="cinemaTitle" data-zh="3 分钟看懂隐私认购、FHE 治理与实网原子发射。">Watch the full zero-mock BSC 97 launch in motion.</h2>
+        </div>
+        <div class="cinema-head-actions">
+          <button type="button" class="btn primary" id="cinema-play-btn" data-zh="▶ 播放 / 暂停影片">▶ Play / Pause Film</button>
+          <button type="button" class="btn" id="cinema-mute-btn" data-zh="🔊 开启 / 静音解说">🔊 Toggle Voiceover</button>
+        </div>
+      </div>
+
+      <div class="cinema-shell io-reveal">
+        <div class="cinema-frame">
+          <video id="demo-cinema-video" class="cinema-video" controls playsinline preload="metadata" poster="/media/cinema-poster.jpg">
+            <source src="/media/foglaunch-cinema.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="cinema-chapters" role="group" aria-label="Demo film chapters">
+          <button type="button" class="chapter-chip" data-seek="0" aria-pressed="true">
+            <em>01</em><span data-zh="00:00 · 隐私认购与 3D 密文核">00:00 · Private Launch &amp; 3D Core</span>
+          </button>
+          <button type="button" class="chapter-chip" data-seek="37.4" aria-pressed="false">
+            <em>02</em><span data-zh="00:37 · 为何必须用 Zama FHE">00:37 · Why Zama FHE Governance</span>
+          </button>
+          <button type="button" class="chapter-chip" data-seek="64.5" aria-pressed="false">
+            <em>03</em><span data-zh="01:05 · 发射台历史星球地图">01:05 · Universe History Map</span>
+          </button>
+          <button type="button" class="chapter-chip" data-seek="94.6" aria-pressed="false">
+            <em>04</em><span data-zh="01:35 · 3D 沙盒与金库水晶">01:35 · 3D Arena &amp; Tax Vault</span>
+          </button>
+          <button type="button" class="chapter-chip" data-seek="121.3" aria-pressed="false">
+            <em>05</em><span data-zh="02:01 · BSC 97 实网闭环回执">02:01 · Live Chain 97 Receipts</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -237,7 +303,7 @@
           </div>
         </div>
 
-        <aside class="planet-inspector" aria-live="polite">
+        <aside class="planet-inspector" id="planet-inspector" aria-live="polite">
           <div>
             <span class="pi-tag tag-red" id="pi-tag">LIVE BSC 97 · RED WON (v1.2.0)</span>
             <h3 class="pi-name" id="pi-name">$FOG · Round-3</h3>
