@@ -1,0 +1,127 @@
+{
+  "round": "round-3-v120-fhe-governed-red-win",
+  "version": "1.2.0",
+  "network": "bsc-testnet-97",
+  "chainId": 97,
+  "executedAt": "2026-12-19T02:52:41.896Z",
+  "deployer": "0xA6aE2E0bb36017E0bCC526616fdCFe18c41Cd7aC",
+  "implementationsV120": {
+    "launcher": "0x7bc76a0a2c2596f01f133a1fdf2b416221803bcd",
+    "fhe": "0xee2463eb50b5300f22280fe00032f9d874fbfe13",
+    "vault": "0x87805dd464e292cdfb8f8723f9faebdcce17b338"
+  },
+  "metadataCid": "bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu",
+  "proxies": {
+    "fhe": "0xF20457A7A4d244c4BB8D9f85B8Bf38cf3CBe0d57",
+    "vault": "0xa8E2632D653FFf0a0B633A477a0fEC933eFa4DE1",
+    "launcher": "0xe140afe10d66981A17196D8C4685dDAD20b03F57"
+  },
+  "steps": {
+    "deployProxies": {
+      "fheTx": {
+        "hash": "0xdb4e8c4c7788ea85e3b031ad27ec8ad8d915f604d813cd3dfa24e34eb3b05d6f",
+        "blockNumber": "149308603",
+        "gasUsed": "440740",
+        "explorerUrl": "https://testnet.bscscan.com/tx/0xdb4e8c4c7788ea85e3b031ad27ec8ad8d915f604d813cd3dfa24e34eb3b05d6f"
+      },
+      "vaultTx": {
+        "hash": "0xe1210b482b36c0e513f0643cc21482a43c1045736e9c5be1bfa745084dc2b9ee",
+        "blockNumber": "149308604",
+        "gasUsed": "318078",
+        "explorerUrl": "https://testnet.bscscan.com/tx/0xe1210b482b36c0e513f0643cc21482a43c1045736e9c5be1bfa745084dc2b9ee"
+      },
+      "launcherTx": {
+        "hash": "0xa21e88f331fb63841e770015f79e8b81102c6c362769df4778ec52bcca21eba7",
+        "blockNumber": "149308604",
+        "gasUsed": "577054",
+        "explorerUrl": "https://testnet.bscscan.com/tx/0xa21e88f331fb63841e770015f79e8b81102c6c362769df4778ec52bcca21eba7"
+      }
+    },
+    "coverDeposits": {
+      "count": 16,
+      "totalDepositsTbnb": "1.6"
+    },
+    "fheGovernance": {
+      "bid1Tx": {
+        "hash": "0x1e6b1686bb2f63a1d9021a6b974cb4c6eb13f57c98a98bd7039ba98620e1e9ef",
+        "blockNumber": "149308674",
+        "gasUsed": "835931",
+        "explorerUrl": "https://testnet.bscscan.com/tx/0x1e6b1686bb2f63a1d9021a6b974cb4c6eb13f57c98a98bd7039ba98620e1e9ef"
+      },
+      "bid2Tx": {
+        "hash": "0xe5c476ca35489b8a239f58252a327286a6d2cf7bf01554ab44de5b0cc197bc06",
+        "blockNumber": "149308697",
+        "gasUsed": "822831",
+        "explorerUrl": "https://testnet.bscscan.com/tx/0xe5c476ca35489b8a239f58252a327286a6d2cf7bf01554ab44de5b0cc197bc06"
+      },
+      "closeTx": {
+        "hash": "0x7649816d6d800b7fcc13971304a95309f7979f8731be30e01f01d8b514f6f42d",
+        "blockNumber": "149308706",
+        "gasUsed": "157132",
+        "explorerUrl": "https://testnet.bscscan.com/tx/0x7649816d6d800b7fcc13971304a95309f7979f8731be30e01f01d8b514f6f42d"
+      },
+      "settleTx": {
+        "hash": "0xee8695231cb713c8f809cb24ba2580d81f8ec6b8f7acd55ec83b082f5072c4f2",
+        "blockNumber": "149308725",
+        "gasUsed": "427993",
+        "explorerUrl": "https://testnet.bscscan.com/tx/0xee8695231cb713c8f809cb24ba2580d81f8ec6b8f7acd55ec83b082f5072c4f2"
+      },
+      "disclosed": {
+        "totalBid": "125",
+        "redScore": "85",
+        "blueScore": "40",
+        "fairRate": "62",
+        "winningFaction": "RED"
+      }
+    },
+    "governedFlapLaunch": {
+      "wrongPresetRejectedOnChain": true,
+      "enforcedPreset": "RED · 1% Buy / 3% Sell · 60% DEFLATION Burn + 40% FogVault",
+      "finalBuyTaxBps": 100,
+      "finalSellTaxBps": 300,
+      "launchedToken": "0x6c8039B88B8CA474F21d004b7Cd5520E03C17777",
+      "launchedPool": "0xd8429D394E8f9EDFD3Cba40653632326b8126c9b",
+      "territorySeed": "0x155e345f558bfb20dfdebce8e35ad7168c0b38b801caa09101fbeb1188df88ac",
+      "reserveDocked": true,
+      "reserveBalanceFog": "200000000",
+      "launchTx": {
+        "hash": "0x657d8d8d9aebe90dffae2713a16617c8b7044c2ff296a660be49b274b4a48ce8",
+        "blockNumber": "149308737",
+        "gasUsed": "4542724",
+        "explorerUrl": "https://testnet.bscscan.com/tx/0x657d8d8d9aebe90dffae2713a16617c8b7044c2ff296a660be49b274b4a48ce8"
+      }
+    },
+    "stealthClaims": {
+      "reserveClaim": {
+        "stealthAddress": "0x21302d6ff77d1a5f0c05a69e6f71e06a3c5b7260",
+        "viewTag": "0x8d",
+        "receivedFog": "10000000",
+        "tx": {
+          "hash": "0x1705243b137a73b1f6a45717d356cfebe63e909be4d7819ff960bd5f7b7854cc",
+          "blockNumber": "149308748",
+          "gasUsed": "304103",
+          "explorerUrl": "https://testnet.bscscan.com/tx/0x1705243b137a73b1f6a45717d356cfebe63e909be4d7819ff960bd5f7b7854cc"
+        }
+      },
+      "taxClaim": {
+        "fundVaultTx": {
+          "hash": "0xcbdac55af54e3b06c229967f3388548c404a799a818cfc43bcf513162c822238",
+          "blockNumber": "149308759",
+          "gasUsed": "21037",
+          "explorerUrl": "https://testnet.bscscan.com/tx/0xcbdac55af54e3b06c229967f3388548c404a799a818cfc43bcf513162c822238"
+        },
+        "stealthAddress": "0xa1821ccd8d49290fb56e6550c740191434f6c4b6",
+        "viewTag": "0x35",
+        "receivedTbnb": "0.02",
+        "tx": {
+          "hash": "0x19681d2b0a46f3f4f40dc5a9232bef4c26ad75c69d56976421ca13df259ff67f",
+          "blockNumber": "149308769",
+          "gasUsed": "178887",
+          "explorerUrl": "https://testnet.bscscan.com/tx/0x19681d2b0a46f3f4f40dc5a9232bef4c26ad75c69d56976421ca13df259ff67f"
+        }
+      }
+    }
+  },
+  "deployerRemainingTbnb": "5.45432101545",
+  "status": "PASS_V120_FHE_GOVERNED_RED_WIN_BSC_97"
+}

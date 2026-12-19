@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0e0b0c">
-  <meta name="description" content="FogLaunch — Privacy-powered sealed-bid token launches on BSC Testnet 97 combining Zama FHEVM, Nym Mixnet, Flap Pool Launch, and ERC-5564 stealth claims.">
+  <meta name="description" content="FogLaunch — Bid in privacy. Shape the token. Two factions, one token: Zama FHE sealed-bid launch and FHE-governed tokenomics for Flap Pool Launch on BNB Chain.">
   <link rel="canonical" href="https://foglaunchpad.tech/">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FOG LAUNCH">
-  <meta property="og:title" content="FOG LAUNCH — Private bids. Public launch.">
-  <meta property="og:description" content="Everyone deposits 0.1 tBNB. Your bid and faction stay encrypted under Zama FHEVM &amp; Nym Mixnet. Only the totals go public.">
+  <meta property="og:title" content="FOG LAUNCH — Bid in privacy. Shape the token.">
+  <meta property="og:description" content="Two factions. One token. No one knows which way it launches. Sealed-bid Flap Pool Launch + Zama FHE tokenomics governance on BSC Testnet 97.">
   <meta property="og:url" content="https://foglaunchpad.tech/">
   <meta property="og:image" content="https://foglaunchpad.tech/assets/foglaunch-banner.jpg">
   <meta property="og:image:width" content="1500">
   <meta property="og:image:height" content="500">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="FOG LAUNCH — Private bids. Public launch.">
-  <meta name="twitter:description" content="Sealed-bid Flap Pool Launch &amp; Tax Vault on BSC Testnet 97 with Zama FHEVM, Nym Mixnet, and ERC-5564 stealth claims.">
+  <meta name="twitter:title" content="FOG LAUNCH — Bid in privacy. Shape the token.">
+  <meta name="twitter:description" content="Two factions. One token. Sealed-bid Flap Pool Launch + Zama FHE-governed tokenomics + ERC-5564 stealth tax vault on BSC Testnet 97.">
   <meta name="twitter:image" content="https://foglaunchpad.tech/assets/foglaunch-banner.jpg">
-  <title>FOG LAUNCH — Private bids. Public launch.</title>
+  <title>FOG LAUNCH — Bid in privacy. Shape the token.</title>
   <link rel="icon" href="/assets/foglaunch-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
@@ -71,8 +71,8 @@
           <div class="device" aria-hidden="true">
             <img src="/assets/foglaunch-symbol.svg" alt="" width="107" height="94">
           </div>
-          <h1 id="title"><span data-zh="暗标认购，">Private bids.</span> <span data-zh="公开发射。">Public launch.</span></h1>
-          <p class="intro" data-zh="每人存入 0.1 tBNB，出价和阵营全程密文。&#10;结算时仅公开汇总总额与红蓝星域占比。">Everyone deposits 0.1 tBNB. Your bid and faction stay encrypted. Only the totals go public.</p>
+          <h1 id="title"><span data-zh="隐私认购，">Bid in privacy.</span> <span data-zh="隐私治理代币的未来。">Shape the token.</span></h1>
+          <p class="intro" data-zh="两大阵营，一枚代币。开雾之前，没人知道它将以何种方式诞生。&#10;每人存入等额 0.1 tBNB，通过 Zama FHE 加密投票决定发射税率与资金模型。">Two factions. One token. No one knows which way it launches. Deposit 0.1 tBNB and cast a Zama FHE sealed vote to lock the live Flap tokenomics on-chain.</p>
         </div>
 
         <div class="console" id="bids">
@@ -131,8 +131,8 @@
 
                 <div class="operate">
                   <div id="sides" class="sides" role="group" aria-label="Faction">
-                    <button type="button" class="side" id="red" aria-pressed="true"><i></i><span data-zh="红队">Red</span></button>
-                    <button type="button" class="side" id="blue" aria-pressed="false"><i></i><span data-zh="蓝队">Blue</span></button>
+                    <button type="button" class="side" id="red" aria-pressed="true"><i></i><span data-zh="红队 · 1%/3% 燃烧">Red · Burn 1%/3%</span></button>
+                    <button type="button" class="side" id="blue" aria-pressed="false"><i></i><span data-zh="蓝队 · 1%/1% 厚池">Blue · LP 1%/1%</span></button>
                   </div>
                   <div class="privateData" id="privateData" hidden>
                     <svg class="icon" aria-hidden="true"><use href="#pad"/></svg><span data-zh="仅押金公开">Deposit only</span>
@@ -142,10 +142,14 @@
                       <span data-zh="存入 0.1 tBNB">Deposit 0.1 tBNB</span>
                     </button>
                     <button type="button" class="btn primary" id="reveal">
-                      <span data-zh="揭晓星图">Reveal totals</span>
+                      <span data-zh="探索宇宙星图">Explore universe</span>
                       <svg class="icon" aria-hidden="true"><use href="#down"/></svg>
                     </button>
                   </div>
+                </div>
+                <div class="faction-rule-bar" aria-live="polite">
+                  <span class="rule-pill rule-red" id="faction-rule-badge">RED WINS · DEFLATION BURN</span>
+                  <span class="rule-desc" id="faction-rule-text">1% Buy / 3% Sell · 60% Buyback-Burn (DEFLATION) + 40% FogVault (enforced on-chain by v1.2.0)</span>
                 </div>
               </div>
 
@@ -165,6 +169,93 @@
       <div class="footline">
         <span><i class="sq"></i>BSC Testnet · 97 · Block <span id="hero-block">—</span></span>
         <a href="#constellation"><span data-zh="探索星图">Explore the map</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+      </div>
+    </section>
+
+    <section class="chapter parallax-stage" id="governance" aria-labelledby="govTitle">
+      <div class="eyebrow"><i class="sq"></i><span data-zh="核心创新 · 隐私发射 × 隐私治理">Core innovation · Private Launch × Private Governance</span></div>
+      <h2 id="govTitle" data-zh="两大阵营，决定代币诞生的经济法则。">Two factions decide the token's economic DNA.</h2>
+      <p class="lead" data-zh="开发者在发射前将两套 Flap 经济模型锁入 FogLauncher v1.2.0 合约。认购期间所有出价与阵营投票均由 Zama FHEVM 加密；截标开雾瞬间，合约按 KMS 验签胜出阵营强制执行对应 feeConfigs 税率与资金分配，连项目方也无法篡改。">Before bidding opens, both Flap tokenomics presets are locked in <code>FogLauncher v1.2.0</code>. Every bid and faction vote stays encrypted under Zama FHEVM. At reveal, KMS unlocks the winning faction and the contract enforces the matching Flap <code>feeConfigs</code> on-chain — wrong parameters revert.</p>
+
+      <div class="preset-compare parallax-reveal io-reveal">
+        <article class="preset-box preset-box-red">
+          <span class="rule-pill rule-red" data-zh="红队胜出 · 红色星云">RED FACTION · DEFLATION NEBULA</span>
+          <h3 data-zh="通缩燃烧型（1% 买 / 3% 卖）">Deflationary Burn (1% Buy / 3% Sell)</h3>
+          <p data-zh="60% 税收自动进入 Flap DEFLATION 插槽执行回购销毁、持续通缩；40% 税收注入 FogVault 供 ERC-5564 隐身领奖。"><code>60%</code> of trading tax routes to Flap <code>DEFLATION</code> for continuous buyback-and-burn; <code>40%</code> streams into <code>FogVault</code> for ERC-5564 stealth claims.</p>
+        </article>
+        <article class="preset-box preset-box-blue">
+          <span class="rule-pill rule-blue" data-zh="蓝队胜出 · 蓝色星云">BLUE FACTION · DEEP LIQUIDITY</span>
+          <h3 data-zh="低税厚池型（1% 买 / 1% 卖）">Deep Liquidity (1% Buy / 1% Sell)</h3>
+          <p data-zh="60% 税收自动进入 Flap LP_BPS 插槽持续增厚 PancakeSwap V2 流动性；40% 税收注入 FogVault 供 ERC-5564 隐身领奖。"><code>60%</code> of trading tax routes to Flap <code>LP_BPS</code> to auto-compound PancakeSwap V2 pool depth; <code>40%</code> streams into <code>FogVault</code> for ERC-5564 stealth claims.</p>
+        </article>
+      </div>
+
+      <div class="gov-grid parallax-reveal io-reveal">
+        <article class="gov-card">
+          <span class="step-num"><i class="sq"></i> PUBLIC GOVERNANCE (WITHOUT FHE)</span>
+          <h3 data-zh="明牌投票的四大死穴">Why Public Tokenomics Votes Break</h3>
+          <ul class="gov-list">
+            <li data-zh="大户实时盯盘比分，在截止前一秒精准算出翻盘所需票数强行逆转">Whales watch live scores and calculate the exact last-second flip margin</li>
+            <li data-zh="项目方可根据公开差距临时调动资金操纵最终税率与池子参数">Deployers can observe the live gap and shift funds to rig the outcome</li>
+            <li data-zh="散户盲目跟风领先方，失去真实社区偏好表达">Retail participants herd behind the visible leader instead of true conviction</li>
+            <li data-zh="MEV 抢跑机器人提前预判通缩或厚池属性，抢先埋伏割韭菜">MEV bots front-run the winning tax regime before the pool even opens</li>
+          </ul>
+        </article>
+        <article class="gov-card gov-sealed">
+          <span class="step-num"><i class="sq"></i> FOGLAUNCH + ZAMA FHEVM v1.2.0</span>
+          <h3 data-zh="Zama FHE 隐私治理：开雾前全盲，开雾即链上强制执行">Sealed Until Reveal, Enforced On-Chain</h3>
+          <ul class="gov-list">
+            <li data-zh="隐私发射：等额 0.1 tBNB 押金 + 密文出价，别人看不到你买多少">Private Launch: uniform 0.1 tBNB cover + encrypted bids hide position size</li>
+            <li data-zh="隐私治理：红蓝阵营与实时比分全在 euint64 密文累加，零提前泄露">Private Governance: Red vs Blue votes &amp; running scores stay euint64 encrypted</li>
+            <li data-zh="开雾瞬间：Zama KMS 仅揭晓三项汇总值，杜绝大户读秒翻盘">Reveal Moment: Zama KMS verifies only final aggregates — zero last-minute flips</li>
+            <li data-zh="合约强锁：FogLauncher v1.2.0 校验 Flap feeConfigs，违背胜出阵营直接回滚">Contract Enforced: <code>FogLauncher v1.2.0</code> reverts any launch violating the winning preset</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="chapter parallax-stage" id="universe" aria-labelledby="universeTitle">
+      <div class="pipeline-head parallax-reveal io-reveal">
+        <div>
+          <div class="eyebrow"><i class="sq"></i><span data-zh="发射平台历史星图 · 点击任意星球验真">Launchpad history map · Click any planet to inspect</span></div>
+          <h2 id="universeTitle" data-zh="每一颗星球，都是一枚诞生的代币。">Every planet is a launched token.</h2>
+        </div>
+        <a class="btn" href="/judge"><span data-zh="查看全部实网闭环交易">Inspect live Chain 97 receipts</span><svg class="icon" aria-hidden="true"><use href="#upRight"/></svg></a>
+      </div>
+      <p class="lead parallax-reveal io-reveal" data-zh="红色星球代表通缩燃烧型代币，蓝色星球代表低税厚池型代币，迷雾星球代表正在秘密认购中的项目。星球大小代表实际流动性，星球光晕亮度代表交易活跃度。点击星图中的任意星球查看投票结果、最终税率与金库状态。">Red planets represent deflationary burn tokens, blue planets represent deep-liquidity tokens, and fog planets represent active sealed-bid campaigns. Planet size encodes liquidity; halo glow encodes trading activity. Click any planet to inspect its vote result, enforced tax rate, and vault state.</p>
+
+      <div class="planet-grid parallax-media io-reveal">
+        <div class="planet-stage">
+          <canvas id="planetMapCanvas" width="900" height="540" aria-label="Interactive launchpad universe map showing red deflation planets, blue liquidity planets, and white fog campaigns"></canvas>
+          <div class="planet-pills" role="group" aria-label="Select a planet">
+            <button type="button" class="planet-pill" data-planet="fog-r3" aria-pressed="true">🔴 $FOG · Round-3 (LIVE 97)</button>
+            <button type="button" class="planet-pill" data-planet="fog-r1" aria-pressed="false">⚪ $FOG · Round-1 (IN FOG)</button>
+            <button type="button" class="planet-pill" data-planet="fog-r2" aria-pressed="false">🔴 $FOG · Round-2 (LIVE 97)</button>
+            <button type="button" class="planet-pill" data-planet="blue-aero" aria-pressed="false">🔵 $AERO-FOG (BLUE LP)</button>
+            <button type="button" class="planet-pill" data-planet="red-ember" aria-pressed="false">🔴 $EMBER-FOG (RED BURN)</button>
+            <button type="button" class="planet-pill" data-planet="fog-nebula" aria-pressed="false">⚪ $NEBULA (IN FOG)</button>
+          </div>
+        </div>
+
+        <aside class="planet-inspector" aria-live="polite">
+          <div>
+            <span class="pi-tag tag-red" id="pi-tag">LIVE BSC 97 · RED WON (v1.2.0)</span>
+            <h3 class="pi-name" id="pi-name">$FOG · Round-3</h3>
+          </div>
+          <dl class="pi-rows">
+            <div><dt data-zh="KMS 隐私投票结果">KMS Governance Vote</dt><dd id="pi-vote">—</dd></div>
+            <div><dt data-zh="链上强制最终税率">Enforced Tax Rate</dt><dd id="pi-tax">—</dd></div>
+            <div><dt data-zh="Flap 资金分配插槽">Flap FeeConfig Split</dt><dd id="pi-split">—</dd></div>
+            <div><dt data-zh="初始池流动性">Pool Liquidity</dt><dd id="pi-liq">—</dd></div>
+            <div><dt id="pi-metric-label" data-zh="销毁 / 预留与隐身领奖">Reserve / Burn Metric</dt><dd id="pi-metric-val">—</dd></div>
+            <div><dt data-zh="FogVault 金库余额">FogVault Balance</dt><dd id="pi-vault">—</dd></div>
+            <div><dt data-zh="链上合约地址">Contract Address</dt><dd id="pi-addr">—</dd></div>
+          </dl>
+          <a class="btn primary" id="pi-link" href="https://testnet.bscscan.com/token/0x6c8039B88B8CA474F21d004b7Cd5520E03C17777" target="_blank" rel="noopener noreferrer">
+            <span data-zh="在 BscScan / 验真页查看">Inspect on BscScan / Proofs</span>
+            <svg class="icon" aria-hidden="true"><use href="#upRight"/></svg>
+          </a>
+        </aside>
       </div>
     </section>
 

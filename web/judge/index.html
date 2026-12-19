@@ -245,8 +245,8 @@
 
     <section class="chapter parallax-stage" aria-labelledby="closed-loop-title">
       <div class="eyebrow"><i class="sq"></i><span data-zh="实网完整闭环证据 · BSC Testnet 97">End-to-end live closed loop · BSC Testnet 97</span></div>
-      <h2 id="closed-loop-title" data-zh="第二轮全流程链上闭环（零模拟）">Round-2 Full On-Chain Closed Loop (Zero Mocks)</h2>
-      <p class="lead" data-zh="保留第一轮处于 Bidding 状态供评委实时测试 depositCover() 的同时，第二轮已在 BSC Testnet 97 独立跑通零模拟全闭环：16 笔等额 0.1 tBNB 掩护入金 → 真实 Zama FHEVM 密文出价 → Zama KMS 门限解密链上验签 → 单笔 Flap Pool Launch 发射 7777 税币与建池锁仓 → ERC-5564 隐身地址领取 FOG 与 tBNB。">While Round-1 stays live in active <code>Bidding</code> for judges to test <code>depositCover()</code>, Round-2 completed the full zero-mock lifecycle on BSC Testnet 97: 16 uniform 0.1 tBNB cover deposits → live Zama FHEVM encrypted bids → on-chain Zama KMS threshold decryption → atomic Flap Pool Launch (<code>7777</code> vanity token + PancakeSwap V2 pool + 200M TokenDock reserve) → ERC-5564 stealth FOG &amp; tBNB claims.</p>
+      <h2 id="closed-loop-title" data-zh="实网零模拟全流程闭环（含 v1.2.0 隐私治理红队胜出）">Live Zero-Mock On-Chain Closed Loops (v1.2.0 FHE Governance)</h2>
+      <p class="lead" data-zh="保留第一轮处于 Bidding 状态供评委实时测试 depositCover() 的同时，第三轮已在 BSC Testnet 97 跑通 v1.2.0 隐私治理全闭环：Zama FHE 密文投票（RED 85 vs BLUE 40）→ 合约链上拦截错误蓝队参数 → 强制按红队 1%/3% 通缩燃烧模型（60% DEFLATION + 40% FogVault）发射 7777 税币并完成 ERC-5564 隐身领奖。">While Round-1 stays live in active <code>Bidding</code> for judges to test <code>depositCover()</code>, Round-3 executed the full zero-mock <code>v1.2.0</code> FHE-governed lifecycle on BSC Testnet 97: encrypted Red/Blue vote (RED 85 vs BLUE 40) → on-chain revert on tampered BLUE params → atomic Flap launch enforcing RED's 1%/3% deflationary burn preset (<code>60% DEFLATION</code> + <code>40% FogVault</code>) on vanity <code>7777</code> token + ERC-5564 stealth claims.</p>
 
       <div class="panel-card io-reveal">
         <div class="table-wrap">
@@ -259,6 +259,32 @@
               </tr>
             </thead>
             <tbody>
+              <tr>
+                <td><strong>Round-3 · v1.2.0 FHE-Governed RED Launch</strong></td>
+                <td>
+                  <code>0x6c8039B88B8CA474F21d004b7Cd5520E03C17777</code>
+                  <div class="cell-actions">
+                    <button type="button" class="mini-btn" data-copy="0x6c8039B88B8CA474F21d004b7Cd5520E03C17777" data-copy-label="Round-3 RED Deflation FOG Token">Copy</button>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/token/0x6c8039B88B8CA474F21d004b7Cd5520E03C17777" target="_blank" rel="noopener noreferrer">RED FOG Token ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/address/0xd8429D394E8f9EDFD3Cba40653632326b8126c9b" target="_blank" rel="noopener noreferrer">V2 Pool ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x657d8d8d9aebe90dffae2713a16617c8b7044c2ff296a660be49b274b4a48ce8" target="_blank" rel="noopener noreferrer">Launch Tx ↗</a>
+                  </div>
+                </td>
+                <td class="good">RED 85 vs BLUE 40 · 1%/3% · 60% Burn + 40% Vault (tampered BLUE reverted)</td>
+              </tr>
+              <tr>
+                <td>Round-3 · Zama FHE Votes + KMS + Stealth</td>
+                <td>
+                  <code>0xee8695231cb713c8f809cb24ba2580d81f8ec6b8f7acd55ec83b082f5072c4f2</code>
+                  <div class="cell-actions">
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x1e6b1686bb2f63a1d9021a6b974cb4c6eb13f57c98a98bd7039ba98620e1e9ef" target="_blank" rel="noopener noreferrer">RED Bid ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0xe5c476ca35489b8a239f58252a327286a6d2cf7bf01554ab44de5b0cc197bc06" target="_blank" rel="noopener noreferrer">BLUE Bid ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x1705243b137a73b1f6a45717d356cfebe63e909be4d7819ff960bd5f7b7854cc" target="_blank" rel="noopener noreferrer">10M FOG Stealth ↗</a>
+                    <a class="mini-btn" href="https://testnet.bscscan.com/tx/0x19681d2b0a46f3f4f40dc5a9232bef4c26ad75c69d56976421ca13df259ff67f" target="_blank" rel="noopener noreferrer">0.02 tBNB Stealth ↗</a>
+                  </div>
+                </td>
+                <td class="good">KMS verified · 200M Docked · 10M FOG + 0.02 tBNB stealth paid</td>
+              </tr>
               <tr>
                 <td>Round-2 Proxies (UUPS v1.1.5)</td>
                 <td>

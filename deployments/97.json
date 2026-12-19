@@ -10,9 +10,9 @@
     "vault": "0xac794cde2dbbd391c811dda3e32aa137117bc6f2"
   },
   "implementations": {
-    "launcher": "0xc2651385da9328e02f46fa4287ad1879a8b35c41",
-    "fhe": "0x47f01f4cd1889c7ae9e7492514abfa98b4eeb27b",
-    "vault": "0x51de51c56d35508fbf92a051934982910795e2dd"
+    "launcher": "0x7bc76a0a2c2596f01f133a1fdf2b416221803bcd",
+    "fhe": "0xee2463eb50b5300f22280fe00032f9d874fbfe13",
+    "vault": "0x87805dd464e292cdfb8f8723f9faebdcce17b338"
   },
   "announcer": "0x83f96715910f4fc5aad9f9e1719e9a28411eec98",
   "transactions": [
@@ -66,8 +66,8 @@
       "explorerUrl": "https://testnet.bscscan.com/tx/0x7a5f3dfd37318274a7dd76219d0bb14be0b6e2924e499438c8ca613561352975"
     }
   ],
-  "version": "1.1.5",
-  "upgradedAt": "2026-12-18T10:13:45.000Z",
+  "version": "1.2.0",
+  "upgradedAt": "2026-12-19T02:52:40.698Z",
   "implementationsV1_0": {
     "launcher": "0x27b748ec687e60de7aeea4decb12f46757505b5e",
     "fhe": "0xcb835ab3ca1c04078a930f8a689c3a9ea4a872e3",
@@ -146,6 +146,24 @@
       "version": "1.1.5",
       "impl": "0x51de51c56d35508fbf92a051934982910795e2dd",
       "hash": "0xd9ed97311d2d7fd55dbbb0082d1222f7802db1990254d75b0efaf2ace6c48df8"
+    },
+    {
+      "contract": "FogLauncher",
+      "version": "1.2.0",
+      "impl": "0x7bc76a0a2c2596f01f133a1fdf2b416221803bcd",
+      "hash": "0x495f090066986f433958db7571bdddca13032b6641a51259cac45c42ab2b9409"
+    },
+    {
+      "contract": "FogFHEEngine",
+      "version": "1.2.0",
+      "impl": "0xee2463eb50b5300f22280fe00032f9d874fbfe13",
+      "hash": "0xf0ae9339a27ad975bb997f018a3ed0370ea80e060b8fce0fe3c7fae5e159a943"
+    },
+    {
+      "contract": "FogVault",
+      "version": "1.2.0",
+      "impl": "0x87805dd464e292cdfb8f8723f9faebdcce17b338",
+      "hash": "0x95e2d441dd99fc72553d3d88493ebd2454d17ca38c702402dc0e3efb4e5f7236"
     }
   ]
 }

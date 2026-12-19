@@ -100,7 +100,7 @@ contract FogLaunchForkTest is Test {
             )
         );
         assertEq(launcherProxy, predictedLauncher);
-        assertEq(FogLauncher(payable(launcherProxy)).version(), "1.1.5");
+        assertEq(FogLauncher(payable(launcherProxy)).version(), "1.2.0");
         assertEq(FogLauncher(payable(launcherProxy)).implementation(), address(launcherImpl));
 
         // Compare every campaign state field around a UUPS upgrade on the BSC Testnet 97 fork.
@@ -115,7 +115,8 @@ contract FogLaunchForkTest is Test {
             keccak256(bytes(currentVersion)) == keccak256("1.1.2")
                 || keccak256(bytes(currentVersion)) == keccak256("1.1.3")
                 || keccak256(bytes(currentVersion)) == keccak256("1.1.4")
-                || keccak256(bytes(currentVersion)) == keccak256("1.1.5"),
+                || keccak256(bytes(currentVersion)) == keccak256("1.1.5")
+                || keccak256(bytes(currentVersion)) == keccak256("1.2.0"),
             "unexpected pre-upgrade version"
         );
         bytes32 launcherStateBefore = _launcherStateFingerprint(liveLauncher);
@@ -139,9 +140,9 @@ contract FogLaunchForkTest is Test {
         assertEq(liveLauncher.implementation(), address(launcherImpl));
         assertEq(liveFhe.implementation(), address(fheImpl));
         assertEq(liveVault.implementation(), address(vaultImpl));
-        assertEq(liveLauncher.version(), "1.1.5");
-        assertEq(liveFhe.version(), "1.1.5");
-        assertEq(liveVault.version(), "1.1.5");
+        assertEq(liveLauncher.version(), "1.2.0");
+        assertEq(liveFhe.version(), "1.2.0");
+        assertEq(liveVault.version(), "1.2.0");
         assertEq(_launcherStateFingerprint(liveLauncher), launcherStateBefore, "launcher state changed");
         assertEq(_fheStateFingerprint(liveFhe), fheStateBefore, "FHE state changed");
         assertEq(_vaultStateFingerprint(liveVault), vaultStateBefore, "vault state changed");

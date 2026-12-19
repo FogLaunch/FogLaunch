@@ -74,6 +74,23 @@ Standard meme and community token launches leak everything in the public mempool
 | **UUPS `v1.1.5` Upgrade (`FogLauncher`)** | Live 97 | `0xff65242f8066126c4a11675723193bf2546a8596af7838deb09497683d5d263d` |
 | **UUPS `v1.1.5` Upgrade (`FogFHEEngine`)** | Live 97 | `0xfa7e2fce5a65150ceac660b6a5fd09931bfb2f29da0eff4552f88fa14227eb7a` |
 | **UUPS `v1.1.5` Upgrade (`FogVault`)** | Live 97 | `0xd9ed97311d2d7fd55dbbb0082d1222f7802db1990254d75b0efaf2ace6c48df8` |
+| **UUPS `v1.2.0` Upgrade (`FogLauncher`)** | Live 97 | `0x495f090066986f433958db7571bdddca13032b6641a51259cac45c42ab2b9409` |
+| **UUPS `v1.2.0` Upgrade (`FogFHEEngine`)** | Live 97 | `0xf0ae9339a27ad975bb997f018a3ed0370ea80e060b8fce0fe3c7fae5e159a943` |
+| **UUPS `v1.2.0` Upgrade (`FogVault`)** | Live 97 | `0x95e2d441dd99fc72553d3d88493ebd2454d17ca38c702402dc0e3efb4e5f7236` |
+
+### Round-3 `v1.2.0` FHE-Governed Tokenomics Closed Loop (Zero Mocks, BSC Testnet 97)
+
+> **Bid in privacy. Shape the token. Two factions. One token. No one knows which way it launches.**
+
+`FogLauncher v1.2.0` locks both Flap tokenomics presets on-chain before bidding starts and **reverts any launch call that violates the Zama KMS-verified winning faction**:
+- **RED Wins (`faction == 0`)**: `1% Buy / 3% Sell` · `60% DEFLATION` (buyback-burn) + `40% MARKETING → FogVault`
+- **BLUE Wins (`faction == 1`)**: `1% Buy / 1% Sell` · `60% LP_BPS` (auto-liquidity) + `40% MARKETING → FogVault`
+
+Live BSC Testnet 97 Round-3 proof (`evidence/phase-5/bsc-97-v120-governed-loop.json`):
+- **Encrypted Votes + KMS Proof**: RED `85` vs BLUE `40` → **RED WON** (`0xee8695231cb713c8f809cb24ba2580d81f8ec6b8f7acd55ec83b082f5072c4f2`)
+- **On-Chain Enforcement**: Attempting to pass BLUE params (`1%/1% · LP_BPS`) reverted on-chain (`InvalidLaunchParams`)
+- **Atomic Flap Launch (`RED` Enforced)**: Tx `0x657d8d8d9aebe90dffae2713a16617c8b7044c2ff296a660be49b274b4a48ce8` · Vanity `7777` Token `0x6c8039B88B8CA474F21d004b7Cd5520E03C17777` · PancakeSwap V2 Pool `0xd8429D394E8f9EDFD3Cba40653632326b8126c9b` (`1.6 tBNB` + `800M FOG` LP burned + `200M FOG` TokenDock)
+- **ERC-5564 Stealth Claims**: `10,000,000 FOG` (`0x1705243b...854cc`) & `0.02 tBNB` (`0x19681d2b...ff67f`)
 
 ### Round-2 Full End-to-End Closed Loop (Zero Mocks, BSC Testnet 97)
 

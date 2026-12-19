@@ -369,9 +369,9 @@ contract FogLaunchTest is FhevmTest {
         vm.deal(alice, 1 ether);
         vm.prank(alice);
         launcher.depositCover{value: 0.1 ether}();
-        assertEq(launcher.version(), "1.1.5");
-        assertEq(launcher.vault().version(), "1.1.5");
-        assertEq(launcher.fhe().version(), "1.1.5");
+        assertEq(launcher.version(), "1.2.0");
+        assertEq(launcher.vault().version(), "1.2.0");
+        assertEq(launcher.fhe().version(), "1.2.0");
 
         FogLauncherV2 newLauncherImpl = new FogLauncherV2();
         FogVaultV2 newVaultImpl = new FogVaultV2();
@@ -701,9 +701,12 @@ contract FogLaunchTest is FhevmTest {
         assertEq(fhe.disclosedWinningFaction(), 0);
         assertEq(fhe.disclosedFairRate(), 55);
 
-        IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](1);
+        IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](2);
         fees[0] = IFlapPortal.FeeConfig({
-            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 10000, configData: abi.encode(address(vault))
+            feeType: IFlapPortal.FeeSlotType.DEFLATION, bps: 6000, configData: ""
+        });
+        fees[1] = IFlapPortal.FeeConfig({
+            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 4000, configData: abi.encode(address(vault))
         });
         address[] memory emptyExempt = new address[](0);
         IFlapPortal.CreateTaxTokenParams memory params = IFlapPortal.CreateTaxTokenParams({
@@ -716,8 +719,8 @@ contract FogLaunchTest is FhevmTest {
             dexId: 0,
             poolQuote: 0.11 ether,
             poolToken: 500_000 ether,
-            buyTaxRate: 200,
-            sellTaxRate: 200,
+            buyTaxRate: 100,
+            sellTaxRate: 300,
             taxDuration: 30 days,
             antiFarmerDuration: 1 days,
             feeConfigs: fees,
@@ -911,7 +914,11 @@ contract FogLaunchTest is FhevmTest {
         (uint256[] memory clearVals, bytes memory proof) = publicDecrypt(handles);
         launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), proof);
 
-        IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](0);
+        IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](2);
+        fees[0] = IFlapPortal.FeeConfig({feeType: IFlapPortal.FeeSlotType.DEFLATION, bps: 6000, configData: ""});
+        fees[1] = IFlapPortal.FeeConfig({
+            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 4000, configData: abi.encode(address(vault))
+        });
         address[] memory emptyExempt = new address[](0);
         IFlapPortal.CreateTaxTokenParams memory params = IFlapPortal.CreateTaxTokenParams({
             name: "FogLaunch",
@@ -923,8 +930,8 @@ contract FogLaunchTest is FhevmTest {
             dexId: 0,
             poolQuote: 0.06 ether,
             poolToken: 500_000 ether,
-            buyTaxRate: 200,
-            sellTaxRate: 200,
+            buyTaxRate: 100,
+            sellTaxRate: 300,
             taxDuration: 30 days,
             antiFarmerDuration: 1 days,
             feeConfigs: fees,
@@ -1200,5 +1207,167 @@ contract FogLaunchTest is FhevmTest {
         vm.chainId(56);
         vm.expectRevert(UUPSBase.UnsupportedChain.selector);
         launcher.upgradeToAndCall(address(nextImpl), "");
+    }
+
+    function test_blueFactionWinEnforcesLowTaxDeepLiquidityTokenomics() public {
+        FogFHEEngine fhe = launcher.fhe();
+        FogVault vault = launcher.vault();
+        vm.deal(alice, 1 ether);
+        vm.deal(bob, 1 ether);
+
+        // Alice bids 25% RED, Bob bids 90% BLUE -> BLUE wins (90 > 25)
+        (externalEuint64 aBid, externalEuint64 aSide, bytes memory aProof) = _encryptBid(alice, address(fhe), 25, 0);
+        (externalEuint64 bBid, externalEuint64 bSide, bytes memory bProof) = _encryptBid(bob, address(fhe), 90, 1);
+
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(aBid, aSide, aProof);
+        vm.stopPrank();
+
+        vm.startPrank(bob);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(bBid, bSide, bProof);
+        vm.stopPrank();
+
+        launcher.closeBidding();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory proof) = publicDecrypt(handles);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), proof);
+
+        assertEq(fhe.disclosedWinningFaction(), 1);
+        FogLauncher.TokenomicsPreset memory win = launcher.activeWinningPreset();
+        assertEq(win.faction, 1);
+        assertEq(win.buyTaxBps, 100);
+        assertEq(win.sellTaxBps, 100);
+        assertEq(uint8(win.primarySlot), uint8(IFlapPortal.FeeSlotType.LP_BPS));
+
+        IFlapPortal.FeeConfig[] memory redFees = new IFlapPortal.FeeConfig[](2);
+        redFees[0] = IFlapPortal.FeeConfig({feeType: IFlapPortal.FeeSlotType.DEFLATION, bps: 6000, configData: ""});
+        redFees[1] = IFlapPortal.FeeConfig({
+            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 4000, configData: abi.encode(address(vault))
+        });
+        address[] memory emptyExempt = new address[](0);
+        IFlapPortal.CreateTaxTokenParams memory p = IFlapPortal.CreateTaxTokenParams({
+            name: "FogLaunch",
+            symbol: "FOG",
+            meta: launcher.metadataCid(),
+            totalSupply: 1_000_000 ether,
+            salt: bytes32(uint256(7777)),
+            quoteToken: address(0),
+            dexId: 0,
+            poolQuote: 0.11 ether,
+            poolToken: 500_000 ether,
+            buyTaxRate: 100,
+            sellTaxRate: 300, // RED sell tax must be rejected when BLUE won!
+            taxDuration: 30 days,
+            antiFarmerDuration: 1 days,
+            feeConfigs: redFees,
+            antiSniperMode: 0,
+            exemptWindow: 0,
+            exemptAddrs: emptyExempt,
+            creatorBuyQuote: 0,
+            extensionID: bytes32(0),
+            extensionData: "",
+            commissionReceiver: address(0)
+        });
+        IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: address(vault),
+            amount: uint128(500_000 ether),
+            configData: ""
+        });
+        IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
+
+        // Attempting RED tokenomics after BLUE won must revert
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(p, dist, cBuy);
+
+        // Switching to BLUE taxes but keeping RED DEFLATION slot must still revert
+        p.sellTaxRate = 100;
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(p, dist, cBuy);
+
+        // Exact BLUE preset (1% / 1%, 60% LP_BPS + 40% FogVault) succeeds
+        IFlapPortal.FeeConfig[] memory blueFees = new IFlapPortal.FeeConfig[](2);
+        blueFees[0] = IFlapPortal.FeeConfig({feeType: IFlapPortal.FeeSlotType.LP_BPS, bps: 6000, configData: ""});
+        blueFees[1] = IFlapPortal.FeeConfig({
+            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 4000, configData: abi.encode(address(vault))
+        });
+        p.feeConfigs = blueFees;
+        (address token, address pool) = launcher.launchOnFlap(p, dist, cBuy);
+        assertTrue(token != address(0) && pool != address(0));
+        assertEq(launcher.buyTaxBps(), 100);
+        assertEq(launcher.sellTaxBps(), 100);
+    }
+
+    function test_redFactionWinRejectsWrongPresetOrDivertedFeeVault() public {
+        FogFHEEngine fhe = launcher.fhe();
+        FogVault vault = launcher.vault();
+        vm.deal(alice, 1 ether);
+        (externalEuint64 aBid, externalEuint64 aSide, bytes memory aProof) = _encryptBid(alice, address(fhe), 80, 0);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(aBid, aSide, aProof);
+        vm.stopPrank();
+
+        launcher.closeBidding();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory proof) = publicDecrypt(handles);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), proof);
+
+        IFlapPortal.FeeConfig[] memory badVaultFees = new IFlapPortal.FeeConfig[](2);
+        badVaultFees[0] = IFlapPortal.FeeConfig({feeType: IFlapPortal.FeeSlotType.DEFLATION, bps: 6000, configData: ""});
+        badVaultFees[1] = IFlapPortal.FeeConfig({
+            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 4000, configData: abi.encode(attacker)
+        });
+        address[] memory emptyExempt = new address[](0);
+        IFlapPortal.CreateTaxTokenParams memory p = IFlapPortal.CreateTaxTokenParams({
+            name: "FogLaunch",
+            symbol: "FOG",
+            meta: launcher.metadataCid(),
+            totalSupply: 1_000_000 ether,
+            salt: bytes32(uint256(7777)),
+            quoteToken: address(0),
+            dexId: 0,
+            poolQuote: 0.06 ether,
+            poolToken: 500_000 ether,
+            buyTaxRate: 100,
+            sellTaxRate: 300,
+            taxDuration: 30 days,
+            antiFarmerDuration: 1 days,
+            feeConfigs: badVaultFees,
+            antiSniperMode: 0,
+            exemptWindow: 0,
+            exemptAddrs: emptyExempt,
+            creatorBuyQuote: 0,
+            extensionID: bytes32(0),
+            extensionData: "",
+            commissionReceiver: address(0)
+        });
+        IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: address(vault),
+            amount: uint128(500_000 ether),
+            configData: ""
+        });
+        IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
+
+        // Diverting the 40% MARKETING fee slot away from FogVault must revert
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(p, dist, cBuy);
+
+        // Wrong 50/50 split must revert
+        badVaultFees[0].bps = 5000;
+        badVaultFees[1].bps = 5000;
+        badVaultFees[1].configData = abi.encode(address(vault));
+        p.feeConfigs = badVaultFees;
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(p, dist, cBuy);
     }
 }

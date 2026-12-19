@@ -373,13 +373,13 @@
       ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
       ctx.fillStyle = 'rgba(243, 203, 202, 0.65)';
       ctx.textAlign = 'left';
-      ctx.fillText('OUTER SHELL · 0.100 tBNB FIXED', 14, 22);
+      ctx.fillText('SHELL · 0.1 tBNB FIXED', 14, 22);
       ctx.textAlign = 'right';
       ctx.fillStyle = state.fogBlend > 0.5 ? COLORS.amber : coreHex;
       ctx.fillText(
         state.fogBlend > 0.5
           ? 'FOG SHROUD · SEALED'
-          : `INNER CORE · ${Math.round(state.ratio)}% ${state.faction.toUpperCase()}`,
+          : `CORE · ${Math.round(state.ratio)}% ${state.faction === 'red' ? 'RED (1%/3%)' : 'BLUE (1%/1%)'}`,
         w - 14,
         22,
       );
@@ -1167,9 +1167,379 @@
     requestAnimationFrame(frame);
   }
 
+  // =========================================================================
+  // 6. HERO FACTION TOKENOMICS PREVIEW + LAUNCHPAD UNIVERSE PLANET MAP
+  // =========================================================================
+  function initFactionGovernancePreview() {
+    const redBtn = document.getElementById('red');
+    const blueBtn = document.getElementById('blue');
+    const badge = document.getElementById('faction-rule-badge');
+    const ruleText = document.getElementById('faction-rule-text');
+    if (!redBtn || !blueBtn || !badge || !ruleText) return;
+
+    const renderRule = (side) => {
+      const isCn = document.documentElement.lang.startsWith('zh');
+      if (side === 'blue') {
+        badge.textContent = isCn ? '蓝队胜出 · 厚池流动模型' : 'BLUE WINS · DEEP LIQUIDITY';
+        badge.classList.remove('rule-red');
+        badge.classList.add('rule-blue');
+        ruleText.textContent = isCn
+          ? '1% 买税 / 1% 卖税 · 60% 自动注入 LP + 40% 进 FogVault（合约 v1.2.0 链上强制执行）'
+          : '1% Buy / 1% Sell · 60% Auto-LP (LP_BPS) + 40% FogVault (enforced on-chain by v1.2.0)';
+      } else {
+        badge.textContent = isCn ? '红队胜出 · 通缩燃烧模型' : 'RED WINS · DEFLATION BURN';
+        badge.classList.remove('rule-blue');
+        badge.classList.add('rule-red');
+        ruleText.textContent = isCn
+          ? '1% 买税 / 3% 卖税 · 60% 回购销毁 (DEFLATION) + 40% 进 FogVault（合约 v1.2.0 链上强制执行）'
+          : '1% Buy / 3% Sell · 60% Buyback-Burn (DEFLATION) + 40% FogVault (enforced on-chain by v1.2.0)';
+      }
+    };
+
+    redBtn.addEventListener('click', () => renderRule('red'));
+    blueBtn.addEventListener('click', () => renderRule('blue'));
+    document.getElementById('language')?.addEventListener('click', () => {
+      setTimeout(() => renderRule(blueBtn.getAttribute('aria-pressed') === 'true' ? 'blue' : 'red'), 20);
+    });
+    renderRule(blueBtn.getAttribute('aria-pressed') === 'true' ? 'blue' : 'red');
+  }
+
+  function initPlanetUniverseMap() {
+    const canvas = document.getElementById('planetMapCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const PLANETS = [
+      {
+        id: 'fog-r3',
+        name: '$FOG · Round-3',
+        type: 'red',
+        live: true,
+        tagEn: 'LIVE BSC 97 · RED WON (v1.2.0)',
+        tagZh: 'BSC 97 实网 · 红队胜出 (v1.2.0)',
+        x: 0.28, y: 0.42, r: 44, brightness: 0.98,
+        voteEn: 'RED 85 vs BLUE 40 (68% Red · KMS Verified)',
+        voteZh: '红队 85 vs 蓝队 40（红队 68% · KMS 链上验签）',
+        tax: '1% Buy / 3% Sell',
+        splitEn: '60% DEFLATION Burn · 40% FogVault',
+        splitZh: '60% DEFLATION 回购销毁 · 40% FogVault',
+        liquidity: '1.60 tBNB + 800M FOG',
+        metricLabelEn: 'Reserved / Stealth Claimed',
+        metricLabelZh: '预留锁仓 / 隐身已领',
+        metricVal: '200M Docked · 10M Claimed',
+        vaultBal: '0.0300 tBNB',
+        address: '0x6c8039B88B8CA474F21d004b7Cd5520E03C17777',
+        explorer: 'https://testnet.bscscan.com/token/0x6c8039B88B8CA474F21d004b7Cd5520E03C17777',
+      },
+      {
+        id: 'fog-r1',
+        name: '$FOG · Round-1',
+        type: 'fog',
+        live: true,
+        tagEn: 'LIVE BSC 97 · SEALED BIDDING',
+        tagZh: 'BSC 97 实网 · 秘密认购中',
+        x: 0.52, y: 0.50, r: 38, brightness: 0.86,
+        voteEn: 'ENCRYPTED (Zama FHEVM euint64 · Live)',
+        voteZh: '全程加密中（Zama FHEVM euint64 · 开雾前不可见）',
+        tax: 'TBD (1%/3% Burn OR 1%/1% LP)',
+        splitEn: 'Locked on-chain · Decided at KMS Reveal',
+        splitZh: '双模型已锁入合约 · 截标开雾瞬间生效',
+        liquidity: '0.10 tBNB Escrowed (Live)',
+        metricLabelEn: 'Protection Mode',
+        metricLabelZh: '隐私防护状态',
+        metricVal: 'Uniform 0.1 tBNB Cover + Nym IPR',
+        vaultBal: '0.0300 tBNB',
+        address: '0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90',
+        explorer: 'https://testnet.bscscan.com/address/0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90',
+      },
+      {
+        id: 'fog-r2',
+        name: '$FOG · Round-2',
+        type: 'red',
+        live: true,
+        tagEn: 'LIVE BSC 97 · LAUNCHED (v1.1.5)',
+        tagZh: 'BSC 97 实网 · 已完成闭环 (v1.1.5)',
+        x: 0.72, y: 0.34, r: 34, brightness: 0.82,
+        voteEn: 'RED 80 vs BLUE 55 (59% Red · KMS Verified)',
+        voteZh: '红队 80 vs 蓝队 55（红队 59% · KMS 链上验签）',
+        tax: '2% Buy / 2% Sell',
+        splitEn: '100% FogVault · 200M TokenDock Reserve',
+        splitZh: '100% FogVault 税收金库 · 2 亿 TokenDock 锁仓',
+        liquidity: '1.60 tBNB + 800M FOG',
+        metricLabelEn: 'Stealth Payouts Verified',
+        metricLabelZh: '实网隐身发放',
+        metricVal: '10M FOG + 0.02 tBNB',
+        vaultBal: '0.0300 tBNB',
+        address: '0x9A755681ec5CCCfF0C75BE7f9699892988AE7777',
+        explorer: 'https://testnet.bscscan.com/token/0x9A755681ec5CCCfF0C75BE7f9699892988AE7777',
+      },
+      {
+        id: 'blue-aero',
+        name: '$AERO-FOG',
+        type: 'blue',
+        live: false,
+        tagEn: 'SIMULATION · BLUE DEEP LP',
+        tagZh: '演示星球 · 蓝队厚池流动型',
+        x: 0.78, y: 0.68, r: 52, brightness: 0.94,
+        voteEn: 'BLUE 64% vs RED 36% (Deep LP Mandate)',
+        voteZh: '蓝队 64% vs 红队 36%（低税厚池胜出）',
+        tax: '1% Buy / 1% Sell',
+        splitEn: '60% LP_BPS Auto-Liquidity · 40% FogVault',
+        splitZh: '60% LP_BPS 自动厚池 · 40% FogVault',
+        liquidity: '4.80 tBNB Deep Pool',
+        metricLabelEn: 'Auto-Compounded LP',
+        metricLabelZh: '累计自动注入 LP',
+        metricVal: '+1.42 tBNB LP Burned',
+        vaultBal: '0.9460 tBNB',
+        address: 'Simulated Blue-Winner Planet',
+        explorer: '/judge',
+      },
+      {
+        id: 'red-ember',
+        name: '$EMBER-FOG',
+        type: 'red',
+        live: false,
+        tagEn: 'SIMULATION · RED DEFLATION',
+        tagZh: '演示星球 · 红队通缩燃烧型',
+        x: 0.22, y: 0.74, r: 40, brightness: 0.78,
+        voteEn: 'RED 71% vs BLUE 29% (Deflation Mandate)',
+        voteZh: '红队 71% vs 蓝队 29%（通缩燃烧胜出）',
+        tax: '1% Buy / 3% Sell',
+        splitEn: '60% DEFLATION Buyback-Burn · 40% FogVault',
+        splitZh: '60% DEFLATION 回购销毁 · 40% FogVault',
+        liquidity: '3.20 tBNB Pool',
+        metricLabelEn: 'Cumulative Burned',
+        metricLabelZh: '累计回购销毁量',
+        metricVal: '18,420,000 EMBER (1.84%)',
+        vaultBal: '0.6840 tBNB',
+        address: 'Simulated Red-Winner Planet',
+        explorer: '/judge',
+      },
+      {
+        id: 'fog-nebula',
+        name: '$NEBULA',
+        type: 'fog',
+        live: false,
+        tagEn: 'SIMULATION · IN FOG',
+        tagZh: '演示星球 · 秘密认购迷雾中',
+        x: 0.48, y: 0.20, r: 28, brightness: 0.65,
+        voteEn: 'SEALED · 24 Uniform 0.1 tBNB Deposits',
+        voteZh: '加密封印中 · 24 笔等额 0.1 tBNB 押金',
+        tax: 'Revealed at KMS Settlement',
+        splitEn: '60% Burn OR 60% LP + 40% FogVault',
+        splitZh: '开雾揭晓 60% 销毁或 60% 厚池 + 40% 金库',
+        liquidity: '2.40 tBNB Escrowed',
+        metricLabelEn: 'MEV Snipers Blinded',
+        metricLabelZh: '致盲 MEV 狙击',
+        metricVal: '100% Zero Live Score Leak',
+        vaultBal: 'Pending Launch',
+        address: 'Simulated Fog Campaign',
+        explorer: '#arena',
+      },
+    ];
+
+    let selectedId = PLANETS[0].id;
+    let hoveredId = null;
+    const bgStars = Array.from({ length: 140 }, (_, i) => ({
+      x: ((i * 73.13) % 100) / 100,
+      y: ((i * 39.71) % 100) / 100,
+      s: 0.7 + (i % 3) * 0.55,
+      a: 0.18 + (i % 5) * 0.11,
+    }));
+
+    function updateInspector() {
+      const p = PLANETS.find((x) => x.id === selectedId) || PLANETS[0];
+      const isCn = document.documentElement.lang.startsWith('zh');
+      const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      set('pi-name', p.name);
+      set('pi-tag', isCn ? p.tagZh : p.tagEn);
+      set('pi-vote', isCn ? p.voteZh : p.voteEn);
+      set('pi-tax', p.tax);
+      set('pi-split', isCn ? p.splitZh : p.splitEn);
+      set('pi-liq', p.liquidity);
+      set('pi-metric-label', isCn ? p.metricLabelZh : p.metricLabelEn);
+      set('pi-metric-val', p.metricVal);
+      set('pi-vault', p.vaultBal);
+      set('pi-addr', p.address);
+      const tagEl = document.getElementById('pi-tag');
+      if (tagEl) {
+        tagEl.classList.remove('tag-red', 'tag-blue', 'tag-fog');
+        tagEl.classList.add(p.type === 'red' ? 'tag-red' : p.type === 'blue' ? 'tag-blue' : 'tag-fog');
+      }
+      const linkEl = document.getElementById('pi-link');
+      if (linkEl) {
+        linkEl.setAttribute('href', p.explorer);
+        if (p.explorer.startsWith('http')) {
+          linkEl.setAttribute('target', '_blank');
+          linkEl.setAttribute('rel', 'noopener noreferrer');
+        } else {
+          linkEl.removeAttribute('target');
+          linkEl.removeAttribute('rel');
+        }
+      }
+      document.querySelectorAll('.planet-pill[data-planet]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.getAttribute('data-planet') === selectedId));
+      });
+    }
+
+    document.querySelectorAll('.planet-pill[data-planet]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedId = btn.getAttribute('data-planet');
+        updateInspector();
+      });
+    });
+    document.getElementById('language')?.addEventListener('click', () => setTimeout(updateInspector, 25));
+
+    const hitTest = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      const mx = ((pt.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+      const my = ((pt.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+      for (const p of PLANETS) {
+        const px = p.x * canvas.width;
+        const py = p.y * canvas.height;
+        if (Math.hypot(mx - px, my - py) <= p.r + 18) return p.id;
+      }
+      return null;
+    };
+    canvas.addEventListener('pointermove', (e) => { hoveredId = hitTest(e); }, { passive: true });
+    canvas.addEventListener('click', (e) => {
+      const hit = hitTest(e);
+      if (hit) { selectedId = hit; updateInspector(); }
+    });
+
+    updateInspector();
+
+    let t = 0;
+    function frame() {
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (!REDUCED_MOTION) t += 0.016;
+
+      // Deep space radial background
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.48, 30, w * 0.5, h * 0.5, w * 0.68);
+      bg.addColorStop(0, '#181113');
+      bg.addColorStop(1, '#0b0809');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Background starfield
+      for (const s of bgStars) {
+        const twinkle = 0.65 + 0.35 * Math.sin(t * 1.4 + s.x * 20);
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.s, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(243,203,202,${(s.a * twinkle).toFixed(3)})`;
+        ctx.fill();
+      }
+
+      // Faint orbital coordinate arcs connecting planets
+      ctx.strokeStyle = 'rgba(243,203,202,0.06)';
+      ctx.lineWidth = 1;
+      for (const rad of [130, 235, 340]) {
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, h * 0.5, rad * 1.35, rad * 0.68, -0.14, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Draw each planet
+      for (const p of PLANETS) {
+        const px = p.x * w;
+        const py = p.y * h + Math.sin(t + p.x * 8) * 3.5;
+        const isSel = p.id === selectedId;
+        const isHov = p.id === hoveredId;
+        const rgb = p.type === 'red' ? '250,129,119' : p.type === 'blue' ? '146,183,242' : '243,203,202';
+        const hex = p.type === 'red' ? COLORS.red : p.type === 'blue' ? COLORS.blue : COLORS.blush;
+
+        // Luminosity halo (Brightness = Trading Activity)
+        const pulse = 1 + Math.sin(t * 2.2 + p.y * 10) * 0.08;
+        const haloR = p.r * (1.85 + p.brightness * 0.85) * pulse;
+        const halo = ctx.createRadialGradient(px, py, p.r * 0.3, px, py, haloR);
+        halo.addColorStop(0, `rgba(${rgb}, ${(0.34 * p.brightness).toFixed(3)})`);
+        halo.addColorStop(0.55, `rgba(${rgb}, ${(0.11 * p.brightness).toFixed(3)})`);
+        halo.addColorStop(1, 'rgba(14,11,12,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(px, py, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Planet sphere body with directional 3D lighting
+        const body = ctx.createRadialGradient(px - p.r * 0.32, py - p.r * 0.32, p.r * 0.12, px, py, p.r);
+        if (p.type === 'fog') {
+          body.addColorStop(0, 'rgba(255,244,242,0.72)');
+          body.addColorStop(0.55, 'rgba(120,104,106,0.52)');
+          body.addColorStop(1, 'rgba(20,16,18,0.92)');
+        } else {
+          body.addColorStop(0, '#fff4f2');
+          body.addColorStop(0.35, hex);
+          body.addColorStop(1, '#1a1113');
+        }
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = body;
+        ctx.fill();
+
+        // Tilted planetary ring for launched tokens / swirling fog ring for sealed ones
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(p.type === 'blue' ? 0.32 : -0.28);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r * 1.55, p.r * 0.42, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${rgb}, ${p.type === 'fog' ? '0.45' : '0.62'})`;
+        ctx.lineWidth = isSel ? 2.2 : 1.2;
+        if (p.type === 'fog') ctx.setLineDash([5, 6]);
+        ctx.stroke();
+        ctx.restore();
+
+        // Active orbital target reticle when selected or hovered
+        if (isSel || isHov) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(t * 0.7);
+          ctx.strokeStyle = isSel ? COLORS.amber : 'rgba(243,203,202,0.55)';
+          ctx.lineWidth = isSel ? 2 : 1.2;
+          ctx.setLineDash([12, 10]);
+          ctx.beginPath();
+          ctx.arc(0, 0, p.r + 14, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Planet label + live badge
+        ctx.textAlign = 'center';
+        ctx.font = '700 12px "Geist Mono", ui-monospace, monospace';
+        ctx.fillStyle = isSel ? COLORS.amber : '#fff4f2';
+        ctx.fillText(p.name, px, py + p.r + 30);
+        ctx.font = '600 10px "Geist Mono", ui-monospace, monospace';
+        ctx.fillStyle = p.live ? COLORS.mint : 'rgba(243,203,202,0.55)';
+        ctx.fillText(
+          p.live
+            ? (p.type === 'fog' ? '● LIVE 97 · IN FOG' : '● LIVE 97 · ON-CHAIN')
+            : (p.type === 'blue' ? 'BLUE LP · SIM' : p.type === 'red' ? 'RED BURN · SIM' : 'IN FOG · SIM'),
+          px,
+          py + p.r + 45,
+        );
+      }
+
+      // Legend bar (top-left)
+      ctx.textAlign = 'left';
+      ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
+      ctx.fillStyle = COLORS.red; ctx.fillText('● RED = 1%/3% BURN', 20, 26);
+      ctx.fillStyle = COLORS.blue; ctx.fillText('● BLUE = 1%/1% DEEP LP', 175, 26);
+      ctx.fillStyle = COLORS.blush; ctx.fillText('● FOG = SEALED BIDDING', 355, 26);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(243,203,202,0.52)';
+      ctx.fillText('SIZE = LIQUIDITY · GLOW = ACTIVITY · CLICK ANY PLANET', w - 20, 26);
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
   // Boot all 3D modules cleanly
   initHeroCipherCore();
+  initFactionGovernancePreview();
   initPrivacyTradeArena();
+  initPlanetUniverseMap();
   initPipeline3D();
   initVaultCrystal3D();
   initPrivacyShield3D();

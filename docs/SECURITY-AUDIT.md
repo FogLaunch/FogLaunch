@@ -1,4 +1,4 @@
-# FogLaunch Security Audit & Hardening Report (v1.1.5)
+# FogLaunch Security Audit & Hardening Report (v1.2.0)
 
 > Scope: `src/FogLauncher.sol`, `src/FogFHEEngine.sol`, `src/FogVault.sol`, `src/ERC5564Announcer.sol`, `src/upgrade/UUPSBase.sol`, `src/upgrade/ERC1967Proxy.sol`, `server/index.mjs`, `web/api/[...path].js`, `web/vercel.json`, `web/app.js`  
 > Target Network: BNB Smart Chain Testnet (Chain ID 97)  

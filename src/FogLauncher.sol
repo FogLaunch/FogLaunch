@@ -33,9 +33,27 @@ contract FogLauncher is UUPSBase {
     uint256 public constant TESTNET_CHAIN_ID = 97;
     uint256 public constant LOCAL_CHAIN_ID = 31337;
     uint256 public constant STANDARD_DEPOSIT = 0.1 ether;
-    uint256 public constant MIN_TAX_BPS = 100;
-    uint256 public constant MAX_TAX_BPS = 1000;
+    uint16 public constant MIN_TAX_BPS = 100;
+    uint16 public constant MAX_TAX_BPS = 1000;
     uint256 public constant MAX_GAS_CAP = 16_777_216;
+
+    /// @notice FHE-governed RED preset: Deflationary Burn (1% buy / 3% sell · 60% DEFLATION + 40% FogVault).
+    uint16 public constant RED_BUY_TAX_BPS = 100;
+    uint16 public constant RED_SELL_TAX_BPS = 300;
+    /// @notice FHE-governed BLUE preset: Deep Liquidity (1% buy / 1% sell · 60% LP_BPS + 40% FogVault).
+    uint16 public constant BLUE_BUY_TAX_BPS = 100;
+    uint16 public constant BLUE_SELL_TAX_BPS = 100;
+    uint16 public constant PRIMARY_FEE_SLOT_BPS = 6000;
+    uint16 public constant VAULT_FEE_SLOT_BPS = 4000;
+
+    struct TokenomicsPreset {
+        uint8 faction;
+        uint16 buyTaxBps;
+        uint16 sellTaxBps;
+        IFlapPortal.FeeSlotType primarySlot;
+        uint16 primaryBps;
+        uint16 vaultBps;
+    }
 
     enum Phase {
         Bidding,
@@ -117,6 +135,14 @@ contract FogLauncher is UUPSBase {
     event RelayerUpdated(address indexed previousRelayer, address indexed newRelayer);
     event MetadataCidUpdated(string previousCid, string newCid);
     event UnusedCoverSwept(address indexed to, uint256 amount);
+    event TokenomicsEnforced(
+        uint8 indexed winningFaction,
+        uint16 buyTaxBps,
+        uint16 sellTaxBps,
+        IFlapPortal.FeeSlotType primarySlot,
+        uint16 primaryBps,
+        uint16 vaultBps
+    );
     event LaunchExecuted(
         address indexed portal,
         address indexed token,
@@ -175,7 +201,37 @@ contract FogLauncher is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.1.5";
+        return "1.2.0";
+    }
+
+    /// @notice Immutable RED faction tokenomics preset locked before bidding begins.
+    function redPreset() public pure returns (TokenomicsPreset memory) {
+        return TokenomicsPreset({
+            faction: 0,
+            buyTaxBps: RED_BUY_TAX_BPS,
+            sellTaxBps: RED_SELL_TAX_BPS,
+            primarySlot: IFlapPortal.FeeSlotType.DEFLATION,
+            primaryBps: PRIMARY_FEE_SLOT_BPS,
+            vaultBps: VAULT_FEE_SLOT_BPS
+        });
+    }
+
+    /// @notice Immutable BLUE faction tokenomics preset locked before bidding begins.
+    function bluePreset() public pure returns (TokenomicsPreset memory) {
+        return TokenomicsPreset({
+            faction: 1,
+            buyTaxBps: BLUE_BUY_TAX_BPS,
+            sellTaxBps: BLUE_SELL_TAX_BPS,
+            primarySlot: IFlapPortal.FeeSlotType.LP_BPS,
+            primaryBps: PRIMARY_FEE_SLOT_BPS,
+            vaultBps: VAULT_FEE_SLOT_BPS
+        });
+    }
+
+    /// @notice Returns the KMS-enforced winning preset once settled (reverts before settlement).
+    function activeWinningPreset() public view returns (TokenomicsPreset memory) {
+        if (phase != Phase.Settled && phase != Phase.Launched) revert NotSettled();
+        return fhe.disclosedWinningFaction() == 1 ? bluePreset() : redPreset();
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
@@ -255,7 +311,7 @@ contract FogLauncher is UUPSBase {
         emit Refunded(msg.sender, STANDARD_DEPOSIT);
     }
 
-    /// @notice Executes the single-transaction Flap Pool Launch using the Launcher's escrowed BNB deposits.
+    /// @notice Executes the single-transaction Flap Pool Launch enforcing the FHE-governed winning faction tokenomics.
     function launchOnFlap(
         IFlapPortal.CreateTaxTokenParams calldata params,
         IFlapPortal.Distribution calldata distribution,
@@ -268,12 +324,26 @@ contract FogLauncher is UUPSBase {
         }
         if (params.buyTaxRate > MAX_TAX_BPS || params.sellTaxRate > MAX_TAX_BPS) revert InvalidTax();
         if (params.buyTaxRate < MIN_TAX_BPS && params.sellTaxRate < MIN_TAX_BPS) revert InvalidTax();
+
+        TokenomicsPreset memory win = activeWinningPreset();
         if (
             params.quoteToken != address(0)
                 || keccak256(bytes(params.name)) != keccak256(bytes(tokenName))
                 || keccak256(bytes(params.symbol)) != keccak256(bytes(tokenSymbol))
                 || keccak256(bytes(params.meta)) != keccak256(bytes(metadataCid))
-                || params.buyTaxRate != buyTaxBps || params.sellTaxRate != sellTaxBps
+                || params.buyTaxRate != win.buyTaxBps
+                || params.sellTaxRate != win.sellTaxBps
+        ) revert InvalidLaunchParams();
+        if (params.feeConfigs.length != 2) revert InvalidLaunchParams();
+        if (
+            params.feeConfigs[0].feeType != win.primarySlot
+                || params.feeConfigs[0].bps != win.primaryBps
+                || params.feeConfigs[0].configData.length != 0
+        ) revert InvalidLaunchParams();
+        if (
+            params.feeConfigs[1].feeType != IFlapPortal.FeeSlotType.MARKETING
+                || params.feeConfigs[1].bps != win.vaultBps
+                || keccak256(params.feeConfigs[1].configData) != keccak256(abi.encode(address(vault)))
         ) revert InvalidLaunchParams();
         if (
             distribution.target != IFlapPortal.DistributionTarget.NONE
@@ -281,6 +351,8 @@ contract FogLauncher is UUPSBase {
         ) revert InvalidLaunchParams();
 
         phase = Phase.Launched;
+        buyTaxBps = win.buyTaxBps;
+        sellTaxBps = win.sellTaxBps;
         totalPoolQuoteUsed = requiredQuote;
 
         (token, pool) = IFlapPortal(flapPortal).launchTaxTokenV2{value: requiredQuote, gas: MAX_GAS_CAP - 2_300}(
@@ -292,6 +364,9 @@ contract FogLauncher is UUPSBase {
         launchedPool = pool;
         launchBlockHash = blockhash(block.number - 1);
 
+        emit TokenomicsEnforced(
+            win.faction, win.buyTaxBps, win.sellTaxBps, win.primarySlot, win.primaryBps, win.vaultBps
+        );
         emit LaunchExecuted(flapPortal, token, pool, requiredQuote, territorySeed());
     }
 
