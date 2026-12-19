@@ -251,21 +251,22 @@ try {
         assert.equal((await page.locator('#pi-vault').innerText()).trim(), '—');
 
         if (viewport.width === 1440) {
-          await page.evaluate(() => document.getElementById('governance').scrollIntoView({ block: 'start' }));
+          await page.evaluate(() => document.getElementById('governance').scrollIntoView({ block: 'start', behavior: 'instant' }));
           await page.waitForTimeout(1050);
           const offscreenStart = await page.evaluate(() => window.__foglaunchRafRequests);
           await page.waitForTimeout(500);
           const offscreenEnd = await page.evaluate(() => window.__foglaunchRafRequests);
           assert.ok(offscreenEnd - offscreenStart <= 2, `Offscreen canvas animations should pause (got ${offscreenEnd - offscreenStart} rAF)`);
 
+          await page.evaluate(() => document.getElementById('planetMapCanvas').scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await page.waitForTimeout(120);
           const visibleStart = await page.evaluate(() => window.__foglaunchRafRequests);
-          await page.evaluate(() => document.getElementById('planetMapCanvas').scrollIntoView({ block: 'center' }));
           await page.waitForTimeout(1000);
           const visibleEnd = await page.evaluate(() => window.__foglaunchRafRequests);
           visibleAnimationFramesPerSecond = visibleEnd - visibleStart;
-          assert.ok(visibleAnimationFramesPerSecond >= 20, 'Visible canvas animation should render at least 20 frames per second');
+          assert.ok(visibleAnimationFramesPerSecond >= 20, `Visible canvas animation should render at least 20 frames per second (got ${visibleAnimationFramesPerSecond})`);
 
-          await page.evaluate(() => document.getElementById('governance').scrollIntoView({ block: 'start' }));
+          await page.evaluate(() => document.getElementById('governance').scrollIntoView({ block: 'start', behavior: 'instant' }));
           await page.waitForTimeout(500);
           const pausedStart = await page.evaluate(() => window.__foglaunchRafRequests);
           await page.waitForTimeout(500);

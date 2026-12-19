@@ -356,7 +356,8 @@ const themeClass = computed(() =>
 
 const liveModeText = computed(() => {
   if (!fogStore.campaign) return 'BSC 97 · LIVE';
-  return `97 · ${fogStore.campaign.phase.toUpperCase()} (${fogStore.campaign.participantCount})`;
+  const phase = String(fogStore.campaign.phase || 'LIVE').toUpperCase();
+  return `97 · ${phase} (${fogStore.campaign.participantCount ?? 0})`;
 });
 
 const vaultText = computed(() =>

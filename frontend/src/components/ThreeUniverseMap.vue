@@ -1,18 +1,29 @@
 <template>
   <div class="universe-grid">
-    <div class="webgl-box universe-canvas-wrap">
+    <div class="webgl-box universe-canvas-wrap" ref="vrBox">
       <div class="webgl-hud-top">
         <span>🔴 RED = 1%/3% BURN · 🔵 BLUE = 1%/1% LP · ⚪ FOG = SEALED</span>
-        <span>{{ tr('CLICK ANY 3D PLANET TO FLY-TO', '点击任意 3D 星球推进检视') }}</span>
+        <span>{{ tr('DRAG 360° VR · SCROLL ZOOM · CLICK PLANET TO FLY-TO', '拖拽 360° VR 环视 · 滚轮缩放 · 点击星球跃迁') }}</span>
       </div>
       <canvas
         ref="canvasEl"
         id="planetMapCanvas"
         class="universe-canvas"
-        width="900"
-        height="460"
-        aria-label="Interactive Three.js WebGL 3D solar system universe map of launched and sealed tokens"
+        width="960"
+        height="540"
+        aria-label="Interactive Three.js WebGL 360-degree VR cosmic nebula universe map of launched and sealed tokens"
       ></canvas>
+      <div class="vr-control-bar">
+        <button type="button" class="mini-btn" :aria-pressed="String(autoCruise)" @click="autoCruise = !autoCruise">
+          {{ autoCruise ? tr('🛸 VR Cruise: ON', '🛸 VR 巡航：开启') : tr('🛸 VR Cruise: OFF', '🛸 VR 巡航：关闭') }}
+        </button>
+        <button type="button" class="mini-btn" @click="resetCamera">
+          {{ tr('↺ Overview', '↺ 星系全景') }}
+        </button>
+        <button type="button" class="mini-btn reveal-glow-btn" @click="toggleFullscreen">
+          {{ tr('⛶ Enter VR Fullscreen', '⛶ 进入全屏 VR 星云') }}
+        </button>
+      </div>
       <div class="planet-pills" role="group" aria-label="Select a planet">
         <button
           v-for="p in planets"
@@ -84,18 +95,27 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import * as THREE from 'three';
 import { animate } from 'animejs';
 import { CONTRACTS_97, fogStore, formatWeiToBnb, isReducedMotion, tr } from '../lib/protocol.js';
+import {
+  GLSL_NOISE_CHUNK,
+  attachNebulaSkybox,
+  createBokehStarfield,
+  createCinemaPipeline,
+  createVolumetricNebulaClouds,
+  loadCachedTexture,
+} from '../lib/webgl-cinema.js';
 
 const canvasEl = ref(null);
+const vrBox = ref(null);
 const selectedId = ref('fog-r3');
+const autoCruise = ref(true);
 
 const BASE_PLANETS = [
   {
     id: 'fog-r3',
     name: '$FOG · Round-3',
     type: 'red',
-    pos: [-2.6, 0.35, 0.4],
-    radius: 0.72,
-    brightness: 1.0,
+    pos: [-3.4, 0.5, 0.8],
+    radius: 0.92,
     pillEn: '🔴 $FOG · Round-3 (Verified)',
     pillZh: '🔴 $FOG · 第三轮（回执已验）',
     tagEn: 'VERIFIED RECEIPTS · BSC 97 · RED WON (v1.2.0)',
@@ -117,22 +137,21 @@ const BASE_PLANETS = [
     id: 'fog-r1',
     name: '$FOG · Round-1',
     type: 'fog',
-    pos: [-0.2, -0.55, 0.9],
-    radius: 0.56,
-    brightness: 0.85,
+    pos: [-0.2, -0.75, 1.9],
+    radius: 0.82,
     pillEn: '⚪ $FOG · Round-1 (LIVE 97)',
     pillZh: '⚪ $FOG · 第一轮（实网认购）',
-    tagEn: 'LIVE BSC 97 · BIDDING (v1.2.2)',
-    tagZh: 'BSC 97 实网 · 认购中 (v1.2.2)',
-    voteEn: 'SEALED · Live encrypted bids',
-    voteZh: '密文封存 · 实网加密出价中',
-    tax: 'Locked until KMS settlement',
-    splitEn: 'Locked on-chain · Decided at KMS reveal',
-    splitZh: '已锁入合约 · KMS 开雾后决定',
-    liquidity: '—',
-    metricLabelEn: 'Live Campaign Escrow',
-    metricLabelZh: '当前实网押金',
-    metricVal: '0.1000 tBNB escrowed',
+    tagEn: 'LIVE BSC 97 · SEALED BIDDING',
+    tagZh: 'BSC 97 实网 · 秘密认购进行中',
+    voteEn: 'Sealed in Zama FHEVM · 1 encrypted bids',
+    voteZh: 'Zama FHE 加密中 · 1 笔密文出价',
+    tax: 'Locked until KMS reveal',
+    splitEn: 'RED 1%/3% Burn OR BLUE 1%/1% LP',
+    splitZh: '开雾锁定：红 1%/3% 通缩 或 蓝 1%/1% 厚池',
+    liquidity: '0.10 tBNB cover deposited',
+    metricLabelEn: 'Campaign State',
+    metricLabelZh: '实网状态',
+    metricVal: 'Bidding open on FogLauncher v1.2.2',
     vaultBal: '—',
     address: CONTRACTS_97.launcher,
     explorer: `https://testnet.bscscan.com/address/${CONTRACTS_97.launcher}`,
@@ -141,173 +160,168 @@ const BASE_PLANETS = [
     id: 'fog-r2',
     name: '$FOG · Round-2',
     type: 'red',
-    pos: [2.2, 0.72, -0.35],
+    pos: [-2.8, -1.75, -1.5],
     radius: 0.62,
-    brightness: 0.82,
     pillEn: '🔴 $FOG · Round-2 (Verified)',
     pillZh: '🔴 $FOG · 第二轮（回执已验）',
-    tagEn: 'VERIFIED RECEIPTS · BSC 97 (v1.1.5)',
-    tagZh: '已验真回执 · BSC 97 (v1.1.5)',
-    voteEn: 'RED 80 vs BLUE 55 · Fair 67%',
-    voteZh: '红队 80 vs 蓝队 55 · 均率 67%',
-    tax: '2% Buy / 2% Sell',
-    splitEn: 'Burned LP + 200M TokenDock',
-    splitZh: 'LP 销毁 + 2 亿 TokenDock 锁仓',
-    liquidity: '1.60 tBNB + 800M FOG',
-    metricLabelEn: 'Stealth Claims Verified',
-    metricLabelZh: '已验隐身领奖',
-    metricVal: '10M FOG + 0.02 tBNB stealth paid',
-    vaultBal: 'Separate campaign vault (see /judge)',
-    address: '0x9A755681ec5CCCfF0C75BE7f9699892988AE7777',
-    explorer: 'https://testnet.bscscan.com/token/0x9A755681ec5CCCfF0C75BE7f9699892988AE7777',
+    tagEn: 'VERIFIED RECEIPTS · BSC 97 · CLOSED LOOP',
+    tagZh: '已验真回执 · BSC 97 · 全闭环完成',
+    voteEn: 'RED 70 vs BLUE 60 · KMS verified',
+    voteZh: '红队 70 vs 蓝队 60 · KMS 已验签',
+    tax: '2% Buy / 2% Sell (v1.1.x)',
+    splitEn: 'Flap Pool Launch + FogVault',
+    splitZh: 'Flap Pool Launch + FogVault',
+    liquidity: '1.56 tBNB + 800M FOG',
+    metricLabelEn: 'Closed Loop Evidence',
+    metricLabelZh: '闭环实网凭证',
+    metricVal: '7777 token + ERC-5564 stealth claim',
+    vaultBal: '—',
+    address: '0x6934818e09B5e8626B075567b7F1572E20f97777',
+    explorer: 'https://testnet.bscscan.com/token/0x6934818e09B5e8626B075567b7F1572E20f97777',
   },
   {
     id: 'blue-aero',
-    name: '$AERO-FOG',
+    name: '$AERO-FOG · Blue Model',
     type: 'blue',
-    pos: [2.4, -1.1, 0.45],
-    radius: 0.82,
-    brightness: 0.94,
+    pos: [3.2, -0.65, 1.1],
+    radius: 0.96,
     pillEn: '🔵 $AERO-FOG · BLUE LP (SIM)',
     pillZh: '🔵 $AERO-FOG · 蓝队厚池（演示）',
-    tagEn: 'ILLUSTRATIVE BLUE LP PRESET (NOT LIVE)',
-    tagZh: '演示样本 · 蓝队厚池模型（非链上）',
-    voteEn: 'Sample: BLUE 610 vs RED 420 (59% Blue)',
-    voteZh: '演示样本：蓝队 610 vs 红队 420（蓝胜）',
+    tagEn: 'ILLUSTRATIVE · BLUE FACTION MODEL',
+    tagZh: '合成样例 · 蓝队厚池经济模型',
+    voteEn: 'Sample: BLUE 64% vs RED 36%',
+    voteZh: '样例：蓝队 64% vs 红队 36%',
     tax: '1% Buy / 1% Sell',
-    splitEn: '60% LP_BPS · 40% FogVault',
-    splitZh: '60% 自动加池 · 40% FogVault',
-    liquidity: 'Sample · 4.80 tBNB',
-    metricLabelEn: 'Sample Auto-Compounded LP',
-    metricLabelZh: '演示自动加池深度',
-    metricVal: 'Sample · +1.42 tBNB depth',
-    vaultBal: 'Sample · 0.64 tBNB',
-    address: 'Illustrative sample (not deployed)',
+    splitEn: '60% LP_BPS Auto-LP · 40% FogVault',
+    splitZh: '60% 自动注入 LP · 40% FogVault',
+    liquidity: 'Sample: 18.4 BNB deep LP',
+    metricLabelEn: 'Model Showcase',
+    metricLabelZh: '模型效果说明',
+    metricVal: 'Low-friction LP compounding preset',
+    vaultBal: '—',
+    address: 'Illustrative simulation (not deployed)',
     explorer: '/judge',
   },
   {
     id: 'red-ember',
-    name: '$EMBER-FOG',
+    name: '$EMBER-FOG · Red Model',
     type: 'red',
-    pos: [-2.8, -1.25, -0.4],
-    radius: 0.52,
-    brightness: 0.78,
+    pos: [2.6, 1.8, -1.6],
+    radius: 0.78,
     pillEn: '🔴 $EMBER-FOG · RED BURN (SIM)',
     pillZh: '🔴 $EMBER-FOG · 红队通缩（演示）',
-    tagEn: 'ILLUSTRATIVE RED BURN PRESET (NOT LIVE)',
-    tagZh: '演示样本 · 红队通缩模型（非链上）',
-    voteEn: 'Sample: RED 540 vs BLUE 310 (64% Red)',
-    voteZh: '演示样本：红队 540 vs 蓝队 310（红胜）',
+    tagEn: 'ILLUSTRATIVE · RED FACTION MODEL',
+    tagZh: '合成样例 · 红队通缩燃烧模型',
+    voteEn: 'Sample: RED 71% vs BLUE 29%',
+    voteZh: '样例：红队 71% vs 蓝队 29%',
     tax: '1% Buy / 3% Sell',
-    splitEn: '60% DEFLATION · 40% FogVault',
-    splitZh: '60% 回购销毁 · 40% FogVault',
-    liquidity: 'Sample · 2.40 tBNB',
-    metricLabelEn: 'Sample Cumulative Burn',
-    metricLabelZh: '演示累计通缩销毁',
-    metricVal: 'Sample · 48.2M tokens burned',
-    vaultBal: 'Sample · 0.38 tBNB',
-    address: 'Illustrative sample (not deployed)',
+    splitEn: '60% DEFLATION Burn · 40% FogVault',
+    splitZh: '60% 回购燃烧 · 40% FogVault',
+    liquidity: 'Sample: 12.2 BNB pool',
+    metricLabelEn: 'Model Showcase',
+    metricLabelZh: '模型效果说明',
+    metricVal: 'High-conviction deflation burn preset',
+    vaultBal: '—',
+    address: 'Illustrative simulation (not deployed)',
     explorer: '/judge',
   },
   {
     id: 'fog-nebula',
-    name: '$NEBULA',
+    name: '$NEBULA · Sealed Model',
     type: 'fog',
-    pos: [-0.15, 1.35, -0.8],
-    radius: 0.48,
-    brightness: 0.72,
+    pos: [-0.4, 2.05, -2.0],
+    radius: 0.68,
     pillEn: '⚪ $NEBULA · SEALED (SIM)',
     pillZh: '⚪ $NEBULA · 密文认购（演示）',
-    tagEn: 'ILLUSTRATIVE SEALED CAMPAIGN (NOT LIVE)',
-    tagZh: '演示样本 · 密文认购中（非链上）',
-    voteEn: 'Sample: SEALED · 34 encrypted bids',
-    voteZh: '演示样本：密文封存 · 34 笔加密出价',
-    tax: 'Locked until KMS settlement',
-    splitEn: '60% Burn OR LP · 40% FogVault',
-    splitZh: '60% 销毁或加池 · 40% FogVault',
-    liquidity: 'Sample · 3.40 tBNB escrowed',
-    metricLabelEn: 'Sample Status',
-    metricLabelZh: '演示状态',
-    metricVal: 'Awaiting KMS reveal window',
-    vaultBal: 'Sample · 0.00 tBNB',
-    address: 'Illustrative sample (not deployed)',
-    explorer: '/judge',
+    tagEn: 'ILLUSTRATIVE · ACTIVE FOG PHASE',
+    tagZh: '合成样例 · 秘密认购未开雾',
+    voteEn: 'Sample: encrypted until KMS reveal',
+    voteZh: '样例：开雾前红蓝比分全盲',
+    tax: 'TBD by KMS reveal',
+    splitEn: 'Pending FHE tally',
+    splitZh: '等待 Zama KMS 验签揭晓',
+    liquidity: 'Sample: 24 uniform 0.1 BNB covers',
+    metricLabelEn: 'Privacy Guarantee',
+    metricLabelZh: '隐私保障',
+    metricVal: 'Zero last-second whale score flips',
+    vaultBal: '—',
+    address: 'Illustrative simulation (not deployed)',
+    explorer: '/privacy',
   },
 ];
 
-const planets = computed(() =>
-  BASE_PLANETS.map((p) => {
-    if (p.id !== 'fog-r1') return p;
-    const c = fogStore.campaign;
-    if (!c) return p;
-    const settled = c.phaseCode === 1 || c.phaseCode === 2;
-    const winner = c.disclosedWinningFaction;
+const planets = computed(() => {
+  const live = fogStore.campaign;
+  return BASE_PLANETS.map((p) => {
+    if (p.id !== 'fog-r1' || !live) return p;
+    const count = Number(live.participantCount ?? 1);
     return {
       ...p,
-      tagEn: `LIVE BSC 97 · ${c.phase.toUpperCase()} (v1.2.2)`,
-      tagZh: `BSC 97 实网 · ${c.phase} (v1.2.2)`,
-      voteEn: settled
-        ? `RED ${c.disclosedRedScore} vs BLUE ${c.disclosedBlueScore} · KMS verified`
-        : `SEALED · ${c.participantCount} encrypted bids`,
-      voteZh: settled
-        ? `红队 ${c.disclosedRedScore} vs 蓝队 ${c.disclosedBlueScore} · KMS 已验签`
-        : `密文封存 · ${c.participantCount} 笔密文出价`,
-      tax: settled ? (winner === 'BLUE' ? '1% Buy / 1% Sell' : '1% Buy / 3% Sell') : 'Locked until KMS settlement',
-      splitEn: settled
-        ? (winner === 'BLUE' ? '60% LP_BPS · 40% FogVault' : '60% DEFLATION · 40% FogVault')
-        : 'Locked on-chain · Decided at KMS reveal',
-      splitZh: settled
-        ? (winner === 'BLUE' ? '60% 自动加池 · 40% FogVault' : '60% 回购销毁 · 40% FogVault')
-        : '已锁入合约 · KMS 开雾后决定',
-      metricVal: `${formatWeiToBnb(c.totalDepositsWei)} escrowed`,
-      vaultBal: formatWeiToBnb(c.vaultBalanceWei),
-      address: c.launchedToken || c.launcherAddress,
-      explorer: c.launchedToken
-        ? `https://testnet.bscscan.com/token/${c.launchedToken}`
-        : `https://testnet.bscscan.com/address/${c.launcherAddress}`,
+      voteEn: `Sealed in Zama FHEVM · ${count} encrypted bids`,
+      voteZh: `Zama FHE 加密中 · ${count} 笔密文出价`,
+      vaultBal: formatWeiToBnb(live.vaultBalanceWei),
     };
-  }),
-);
+  });
+});
 
 const activePlanet = computed(() => planets.value.find((p) => p.id === selectedId.value) || planets.value[0]);
-const tagClass = computed(() =>
-  activePlanet.value.type === 'red' ? 'rule-red' : activePlanet.value.type === 'blue' ? 'rule-blue' : 'rule-fog',
-);
 
-const camFocus = { x: -2.6, y: 0.35, z: 0.4, camX: -1.1, camY: 0.5, camZ: 6.2 };
+const tagClass = computed(() => {
+  const t = activePlanet.value.type;
+  if (t === 'blue') return 'rule-blue';
+  if (t === 'fog') return 'rule-fog';
+  return 'rule-red';
+});
+
+const camRig = {
+  lookX: 0,
+  lookY: 0,
+  lookZ: 0,
+  yaw: 0.12,
+  pitch: 0.22,
+  dist: 9.8,
+};
+
 let triggerRedraw = null;
 
 function selectPlanet(id) {
   selectedId.value = id;
-  const p = BASE_PLANETS.find((item) => item.id === id) || BASE_PLANETS[0];
-  const [px, py, pz] = p.pos;
-  const reduced = isReducedMotion();
-  if (reduced) {
-    camFocus.x = px;
-    camFocus.y = py;
-    camFocus.z = pz;
-    camFocus.camX = px * 0.42;
-    camFocus.camY = py * 0.35 + 0.35;
-    camFocus.camZ = 5.8;
+  autoCruise.value = false;
+  const p = BASE_PLANETS.find((item) => item.id === id);
+  if (!p) return;
+  const next = {
+    lookX: p.pos[0],
+    lookY: p.pos[1],
+    lookZ: p.pos[2],
+    dist: 4.3,
+    pitch: 0.16,
+  };
+  if (isReducedMotion()) {
+    Object.assign(camRig, next);
     triggerRedraw?.();
+    return;
+  }
+  animate(camRig, { ...next, duration: 920, ease: 'outQuint' });
+}
+
+function resetCamera() {
+  autoCruise.value = true;
+  const next = { lookX: 0, lookY: 0, lookZ: 0, dist: 9.8, pitch: 0.22 };
+  if (isReducedMotion()) {
+    Object.assign(camRig, next);
+    triggerRedraw?.();
+    return;
+  }
+  animate(camRig, { ...next, duration: 820, ease: 'outCubic' });
+}
+
+function toggleFullscreen() {
+  const el = vrBox.value;
+  if (!el) return;
+  if (document.fullscreenElement) {
+    document.exitFullscreen?.();
   } else {
-    animate(camFocus, {
-      x: px,
-      y: py,
-      z: pz,
-      camX: px * 0.42,
-      camY: py * 0.35 + 0.35,
-      camZ: 5.8,
-      duration: 720,
-      ease: 'outExpo',
-    });
-    const insp = document.getElementById('planet-inspector');
-    if (insp && typeof insp.animate === 'function') {
-      insp.animate([{ transform: 'scale(0.99)', opacity: 0.88 }, { transform: 'scale(1)', opacity: 1 }], {
-        duration: 280,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      });
-    }
+    el.requestFullscreen?.();
   }
 }
 
@@ -318,148 +332,299 @@ onMounted(() => {
   if (!canvas) return;
   const reduced = isReducedMotion();
 
-  let renderer;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(48, 1.75, 0.1, 200);
+  camera.position.set(0, 2.2, 9.8);
+
+  let pipeline;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    pipeline = createCinemaPipeline(canvas, scene, camera, {
+      bloomStrength: 0.42,
+      bloomRadius: 0.42,
+      bloomThreshold: 0.72,
+      exposure: 1.04,
+    });
   } catch {
     return;
   }
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(44, 900 / 460, 0.1, 100);
-  camera.position.set(camFocus.camX, camFocus.camY, camFocus.camZ);
+  // Real 360° JWST Cosmic Nebula Skybox + HDR PMREM Reflections
+  const skybox = attachNebulaSkybox(scene, pipeline.renderer, '/assets/nebula-skybox-360.jpg', 0.72);
 
-  const resize = () => {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(Math.round(rect.width), Math.round(rect.height), false);
-    camera.aspect = rect.width / rect.height;
-    camera.updateProjectionMatrix();
-  };
+  // Volumetric 3D Nebula Gas Clouds drifting in deep parallax around the solar system
+  const clouds = createVolumetricNebulaClouds({ count: 10, spread: 15, scale: 8.5 });
+  scene.add(clouds.group);
 
-  scene.add(new THREE.AmbientLight(0xffece0, 0.5));
-  const sun = new THREE.PointLight(0xffb56b, 7.5, 30);
-  sun.position.set(0, 4, 5);
-  scene.add(sun);
+  // 2,400 Crisp Circular Gaussian Bokeh Stars
+  const stars = createBokehStarfield({ count: 2400, minR: 9, maxR: 58, size: 20.0 });
+  scene.add(stars.points);
 
-  // Deep space 3D starfield
-  const starCount = 1200;
-  const starPos = new Float32Array(starCount * 3);
-  for (let i = 0; i < starCount; i++) {
-    starPos[i * 3] = (Math.random() - 0.5) * 26;
-    starPos[i * 3 + 1] = (Math.random() - 0.5) * 16;
-    starPos[i * 3 + 2] = -2 - Math.random() * 14;
-  }
-  const starGeo = new THREE.BufferGeometry();
-  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  const stars = new THREE.Points(
-    starGeo,
-    new THREE.PointsMaterial({ color: 0xf7d8d0, size: 0.04, transparent: true, opacity: 0.7 }),
+  // Central Singularity Beacon Sun illuminating all textured planets
+  scene.add(new THREE.AmbientLight(0x282038, 0.85));
+  const sunLight = new THREE.PointLight(0xffb46e, 16, 48, 1.4);
+  sunLight.position.set(0, 0.3, -0.5);
+  scene.add(sunLight);
+  const redSideLight = new THREE.DirectionalLight(0xff6b52, 1.4);
+  redSideLight.position.set(-10, 4, 5);
+  scene.add(redSideLight);
+  const blueSideLight = new THREE.DirectionalLight(0x52b6ff, 1.5);
+  blueSideLight.position.set(10, -2, 6);
+  scene.add(blueSideLight);
+
+  // Central glowing singularity beacon
+  const sunUniforms = { uTime: { value: 0 } };
+  const sunMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.46, 48, 48),
+    new THREE.ShaderMaterial({
+      uniforms: sunUniforms,
+      vertexShader: /* glsl */ `
+        varying vec3 vPos;
+        varying vec3 vNormal;
+        varying vec3 vView;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vPos = position;
+          vNormal = normalize(mat3(modelMatrix) * normal);
+          vView = normalize(cameraPosition - wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vPos;
+        varying vec3 vNormal;
+        varying vec3 vView;
+        uniform float uTime;
+        ${GLSL_NOISE_CHUNK}
+        void main() {
+          float n = fbm3(vPos * 4.5 + vec3(uTime * 0.5, -uTime * 0.3, 0.0));
+          float fres = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 1.8);
+          vec3 col = mix(vec3(1.5, 0.65, 0.25), vec3(2.4, 1.8, 1.1), n + fres * 0.6);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    })
   );
-  scene.add(stars);
+  sunMesh.position.set(0, 0.3, -0.5);
+  scene.add(sunMesh);
 
-  // Subtle orbital coordinate rings
-  for (const r of [1.8, 3.1, 4.3]) {
-    const orbit = new THREE.Mesh(
-      new THREE.RingGeometry(r - 0.008, r + 0.008, 128),
-      new THREE.MeshBasicMaterial({ color: 0xf3cbca, transparent: true, opacity: 0.09, side: THREE.DoubleSide }),
-    );
-    orbit.rotation.x = Math.PI / 2 - 0.35;
-    scene.add(orbit);
-  }
+  // Load our 3 photorealistic equirectangular PBR planetary surface maps
+  const texRed = loadCachedTexture('/assets/planet-red-volcanic.jpg', { repeat: false, srgb: true });
+  const texBlue = loadCachedTexture('/assets/planet-blue-oceanic.jpg', { repeat: false, srgb: true });
+  const texFog = loadCachedTexture('/assets/planet-fog-nebula.jpg', { repeat: false, srgb: true });
 
-  // Procedural GLSL Shader Planets with Fresnel Rim Glow + Tilted Rings + Moonlets
-  const planetEntries = [];
-  const pickMeshes = [];
+  const planetMeshes = [];
+  const pickTargets = [];
 
   for (const p of BASE_PLANETS) {
     const group = new THREE.Group();
-    group.position.set(...p.pos);
+    group.position.set(p.pos[0], p.pos[1], p.pos[2]);
 
-    const typeIdx = p.type === 'red' ? 0.0 : p.type === 'blue' ? 1.0 : 2.0;
-    const uniforms = { uTime: { value: 0 }, uType: { value: typeIdx }, uBright: { value: p.brightness } };
-    const mat = new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: `
-        varying vec3 vNormal;
+    const surfTex = p.type === 'blue' ? texBlue : p.type === 'fog' ? texFog : texRed;
+    const emissiveHex = p.type === 'blue' ? 0x2080ff : p.type === 'fog' ? 0xc88238 : 0xff3b18;
+    const atmosVec = p.type === 'blue'
+      ? new THREE.Vector3(0.32, 0.76, 1.6)
+      : p.type === 'fog'
+        ? new THREE.Vector3(1.35, 0.92, 0.45)
+        : new THREE.Vector3(1.55, 0.36, 0.2);
+
+    // 1. High-resolution 64x64 PBR textured planet sphere with bump & glowing emissive fissures
+    const sphere = new THREE.Mesh(
+      new THREE.SphereGeometry(p.radius, 64, 64),
+      new THREE.MeshStandardMaterial({
+        map: surfTex,
+        bumpMap: surfTex,
+        bumpScale: 0.045,
+        emissiveMap: surfTex,
+        emissive: new THREE.Color(emissiveHex),
+        emissiveIntensity: p.type === 'red' ? 0.68 : p.type === 'blue' ? 0.45 : 0.34,
+        roughness: p.type === 'blue' ? 0.38 : 0.62,
+        metalness: 0.14,
+      })
+    );
+    sphere.userData.planetId = p.id;
+    group.add(sphere);
+    pickTargets.push(sphere);
+
+    // 2. Volumetric Fresnel Rayleigh Atmosphere Glow Shell
+    const atmos = new THREE.Mesh(
+      new THREE.SphereGeometry(p.radius * 1.15, 48, 48),
+      new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: atmosVec } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.BackSide,
+        vertexShader: /* glsl */ `
+          varying vec3 vNormal;
+          varying vec3 vView;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vNormal = normalize(mat3(modelMatrix) * normal);
+            vView = normalize(cameraPosition - wp.xyz);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying vec3 vNormal;
+          varying vec3 vView;
+          uniform vec3 uColor;
+          void main() {
+            float rim = pow(clamp(0.68 - dot(normalize(vNormal), normalize(vView)), 0.0, 1.0), 2.8);
+            gl_FragColor = vec4(uColor * 0.82, rim * 0.72);
+          }
+        `,
+      })
+    );
+    group.add(atmos);
+
+    // 3. Procedural Volumetric Cassini-Banded Translucent Ring + Glowing Ice/Ember Ring Dust
+    const ringGeo = new THREE.RingGeometry(p.radius * 1.28, p.radius * 2.18, 96, 4);
+    ringGeo.rotateX(Math.PI / 2);
+    const ringMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uInner: { value: p.radius * 1.28 },
+        uOuter: { value: p.radius * 2.18 },
+        uColor: { value: atmosVec },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
         varying vec3 vPos;
-        varying vec3 vView;
         void main() {
-          vNormal = normalize(normalMatrix * normal);
           vPos = position;
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vView = normalize(-mv.xyz);
-          gl_Position = projectionMatrix * mv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
-      fragmentShader: `
-        uniform float uTime;
-        uniform float uType;
-        uniform float uBright;
-        varying vec3 vNormal;
+      fragmentShader: /* glsl */ `
         varying vec3 vPos;
-        varying vec3 vView;
+        uniform float uInner;
+        uniform float uOuter;
+        uniform vec3 uColor;
         void main() {
-          float bands = sin(vPos.y * 9.0 + uTime * 0.9 + sin(vPos.x * 7.0 + uTime * 0.6) * 1.4);
-          float vein = 0.5 + 0.5 * bands;
-          vec3 colA = uType < 0.5 ? vec3(0.45, 0.08, 0.08) : (uType < 1.5 ? vec3(0.06, 0.22, 0.48) : vec3(0.18, 0.16, 0.18));
-          vec3 colB = uType < 0.5 ? vec3(1.0, 0.48, 0.28) : (uType < 1.5 ? vec3(0.42, 0.84, 1.0) : vec3(0.88, 0.78, 0.74));
-          vec3 rimCol = uType < 0.5 ? vec3(1.0, 0.62, 0.42) : (uType < 1.5 ? vec3(0.55, 0.85, 1.0) : vec3(0.96, 0.72, 0.48));
-          vec3 surface = mix(colA, colB, pow(vein, 1.5));
-          float diff = max(0.25, dot(normalize(vNormal), normalize(vec3(0.6, 0.7, 0.8))));
-          float fresnel = pow(1.0 - max(0.0, dot(normalize(vNormal), normalize(vView))), 2.6);
-          vec3 finalCol = surface * diff + rimCol * fresnel * (1.25 * uBright);
-          gl_FragColor = vec4(finalCol, 1.0);
+          float r = length(vPos.xz);
+          float u = clamp((r - uInner) / max(0.01, uOuter - uInner), 0.0, 1.0);
+          float fineBands = 0.5 + 0.5 * sin(u * 42.0) * 0.45 + 0.35 * sin(u * 13.0);
+          float cassiniGap = 1.0 - smoothstep(0.56, 0.61, u) * (1.0 - smoothstep(0.64, 0.69, u)) * 0.85;
+          float edgeFade = smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.78, 1.0, u));
+          float alpha = fineBands * cassiniGap * edgeFade * 0.48;
+          gl_FragColor = vec4(uColor * 0.95, alpha);
         }
       `,
     });
-
-    const sphere = new THREE.Mesh(new THREE.SphereGeometry(p.radius, 40, 40), mat);
-    sphere.userData.planetId = p.id;
-    group.add(sphere);
-    pickMeshes.push(sphere);
-
-    const ringColor = p.type === 'red' ? 0xff7a70 : p.type === 'blue' ? 0x68b0ff : 0xf5a65b;
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(p.radius * 1.32, p.radius * 1.56, 72),
-      new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: p.type === 'fog' ? 0.34 : 0.52, side: THREE.DoubleSide }),
-    );
-    ring.rotation.x = Math.PI / 2 - (p.type === 'blue' ? 0.38 : -0.32);
-    ring.rotation.y = p.type === 'blue' ? 0.25 : -0.22;
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = 0.36;
+    ring.rotation.z = p.type === 'blue' ? -0.32 : 0.24;
     group.add(ring);
 
-    const moon = new THREE.Mesh(
-      new THREE.SphereGeometry(0.065, 16, 16),
-      new THREE.MeshBasicMaterial({ color: ringColor }),
+    // Orbiting luminous ring dust motes
+    const RDUST = 240;
+    const rdPos = new Float32Array(RDUST * 3);
+    for (let j = 0; j < RDUST; j++) {
+      const a = Math.random() * Math.PI * 2;
+      const rr = p.radius * (1.32 + Math.random() * 0.84);
+      rdPos[j * 3] = Math.cos(a) * rr;
+      rdPos[j * 3 + 1] = (Math.random() - 0.5) * 0.04;
+      rdPos[j * 3 + 2] = Math.sin(a) * rr;
+    }
+    const rdGeo = new THREE.BufferGeometry();
+    rdGeo.setAttribute('position', new THREE.BufferAttribute(rdPos, 3));
+    const rdPoints = new THREE.Points(
+      rdGeo,
+      new THREE.PointsMaterial({
+        color: emissiveHex,
+        size: 0.04,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
     );
-    group.add(moon);
+    rdPoints.rotation.copy(ring.rotation);
+    group.add(rdPoints);
+
+    // Orbital trace path around singularity
+    const orbitR = Math.hypot(p.pos[0], p.pos[2]);
+    const oPts = [];
+    for (let s = 0; s <= 96; s++) {
+      const a = (s / 96) * Math.PI * 2;
+      oPts.push(new THREE.Vector3(Math.cos(a) * orbitR, p.pos[1] * 0.28, Math.sin(a) * orbitR));
+    }
+    scene.add(
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(oPts),
+        new THREE.LineBasicMaterial({ color: emissiveHex, transparent: true, opacity: 0.18 })
+      )
+    );
 
     scene.add(group);
-    planetEntries.push({ p, group, sphere, uniforms, moon });
+    planetMeshes.push({ id: p.id, group, sphere, rdPoints, baseY: p.pos[1], radius: p.radius });
   }
 
-  // Glowing Amber Selection Lock-On Halo
+  // Holographic target reticle around selected planet
   const lockRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.95, 0.02, 12, 72),
-    new THREE.MeshBasicMaterial({ color: 0xf5a65b, transparent: true, opacity: 0.9 }),
+    new THREE.TorusGeometry(1.18, 0.022, 16, 96),
+    new THREE.MeshBasicMaterial({
+      color: 0xffc878,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
   );
   scene.add(lockRing);
 
-  // Raycaster for direct 3D planet clicks
+  // VR Controls: 360° drag orbit, wheel zoom, WASD / arrow free flight, Raycaster planet click
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  const onClick = (e) => {
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-    pointer.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(pickMeshes, false);
-    if (hits.length && hits[0].object.userData.planetId) {
-      selectPlanet(hits[0].object.userData.planetId);
-    }
+  let dragging = false;
+  let movedPx = 0;
+  let lastX = 0;
+  let lastY = 0;
+
+  const onDown = (e) => {
+    dragging = true;
+    movedPx = 0;
+    lastX = e.clientX;
+    lastY = e.clientY;
   };
-  canvas.addEventListener('click', onClick);
+  const onMove = (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    movedPx += Math.hypot(dx, dy);
+    if (movedPx > 4) autoCruise.value = false;
+    camRig.yaw -= dx * 0.007;
+    camRig.pitch = Math.max(-0.95, Math.min(1.05, camRig.pitch + dy * 0.0055));
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (reduced) schedule();
+  };
+  const onUp = (e) => {
+    if (dragging && movedPx < 6) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(pickTargets, false);
+      if (hits.length > 0 && hits[0].object.userData.planetId) {
+        selectPlanet(hits[0].object.userData.planetId);
+      }
+    }
+    dragging = false;
+  };
+  const onWheel = (e) => {
+    e.preventDefault();
+    autoCruise.value = false;
+    camRig.dist = Math.max(2.6, Math.min(18.0, camRig.dist + e.deltaY * 0.006));
+    if (reduced) schedule();
+  };
+
+  canvas.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointerup', onUp, { passive: true });
+  canvas.addEventListener('wheel', onWheel, { passive: false });
 
   let visible = false;
   let frameId = 0;
@@ -467,28 +632,39 @@ onMounted(() => {
   const lookTarget = new THREE.Vector3();
 
   const renderFrame = () => {
-    if (!reduced) t += 0.016;
-    stars.rotation.y = t * 0.015;
-
-    for (const entry of planetEntries) {
-      entry.uniforms.uTime.value = t;
-      entry.sphere.rotation.y = t * 0.32;
-      entry.group.position.y = entry.p.pos[1] + Math.sin(t * 1.1 + entry.p.pos[0]) * 0.08;
-      const orbA = t * (0.9 + entry.p.brightness * 0.9) + entry.p.pos[0] * 2;
-      const rOrb = entry.p.radius * 1.44;
-      entry.moon.position.set(Math.cos(orbA) * rOrb, Math.sin(orbA) * 0.14, Math.sin(orbA) * rOrb);
+    if (!reduced) {
+      t += 0.016;
+      if (autoCruise.value && !dragging) {
+        camRig.yaw += 0.0024;
+      }
     }
 
-    const sel = BASE_PLANETS.find((x) => x.id === selectedId.value) || BASE_PLANETS[0];
-    lockRing.position.set(camFocus.x, camFocus.y + Math.sin(t * 1.1 + camFocus.x) * 0.08, camFocus.z);
-    lockRing.scale.setScalar(sel.radius * 1.38);
-    lockRing.rotation.z = t * 0.9;
-    lockRing.rotation.x = Math.sin(t * 0.5) * 0.25;
+    sunUniforms.uTime.value = t;
+    stars.uniforms.uTime.value = t;
+    clouds.uniforms.uTime.value = t;
+    skybox.skyDome.rotation.y = t * 0.008;
 
-    camera.position.set(camFocus.camX, camFocus.camY, camFocus.camZ);
-    lookTarget.set(camFocus.x * 0.45, camFocus.y * 0.45, camFocus.z * 0.35);
+    for (const pm of planetMeshes) {
+      pm.sphere.rotation.y = t * 0.24;
+      pm.rdPoints.rotation.y = t * 0.32;
+      pm.group.position.y = pm.baseY + Math.sin(t * 0.8 + pm.radius * 4) * 0.09;
+      if (pm.id === selectedId.value) {
+        lockRing.position.copy(pm.group.position);
+        lockRing.scale.setScalar(pm.radius * 1.18);
+      }
+    }
+    lockRing.rotation.z = t * 0.9;
+    lockRing.rotation.x = Math.sin(t * 0.5) * 0.35;
+
+    lookTarget.set(camRig.lookX, camRig.lookY, camRig.lookZ);
+    camera.position.set(
+      camRig.lookX + Math.sin(camRig.yaw) * Math.cos(camRig.pitch) * camRig.dist,
+      camRig.lookY + Math.sin(camRig.pitch) * camRig.dist,
+      camRig.lookZ + Math.cos(camRig.yaw) * Math.cos(camRig.pitch) * camRig.dist
+    );
     camera.lookAt(lookTarget);
-    renderer.render(scene, camera);
+    clouds.faceCamera(camera);
+    pipeline.render();
   };
 
   const stop = () => {
@@ -496,7 +672,6 @@ onMounted(() => {
     window.cancelAnimationFrame(frameId);
     frameId = 0;
   };
-
   const schedule = () => {
     if (!visible || document.hidden || frameId) return;
     frameId = window.requestAnimationFrame(() => {
@@ -506,7 +681,6 @@ onMounted(() => {
       if (!reduced) schedule();
     });
   };
-
   triggerRedraw = schedule;
 
   const io = new IntersectionObserver(([entry]) => {
@@ -517,7 +691,7 @@ onMounted(() => {
   io.observe(canvas);
 
   const ro = new ResizeObserver(() => {
-    resize();
+    pipeline.resize();
     schedule();
   });
   ro.observe(canvas);
@@ -528,14 +702,20 @@ onMounted(() => {
   };
   document.addEventListener('visibilitychange', onVis);
 
-  resize();
+  pipeline.resize();
   cleanup = () => {
     stop();
-    canvas.removeEventListener('click', onClick);
+    canvas.removeEventListener('pointerdown', onDown);
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    canvas.removeEventListener('wheel', onWheel);
     io.disconnect();
     ro.disconnect();
     document.removeEventListener('visibilitychange', onVis);
-    renderer.dispose();
+    stars.dispose();
+    clouds.dispose();
+    skybox.dispose();
+    pipeline.dispose();
   };
 });
 
