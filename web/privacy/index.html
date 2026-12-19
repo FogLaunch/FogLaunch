@@ -106,8 +106,8 @@
               <tr data-layer-row="nym">
                 <td><strong>Nym Mixnet</strong></td>
                 <td data-zh="浏览器与中继入口之间的客户端来源 IP 与 HTTP 时序特征。">Client source IP and HTTP timing pattern between browser and relayer ingress.</td>
-                <td data-zh="目标端仅见 Nym IPR 出口 IP（实测 185.47.253.194），直连 IP 仅作 SHA-256 脱敏比对。">Destination sees only the Nym IPR exit IP (verified <code>185.47.253.194</code>). Direct IP is SHA-256 redacted for comparison.</td>
-                <td data-zh="下方四段式 Nym 路由报告（sourceIpCheck.differ === true，appBypassHosts: []）。">Four-part Nym Routing Report below (<code>sourceIpCheck.differ === true</code>, <code>appBypassHosts: []</code>).</td>
+                <td data-zh="目标端仅见 Nym IPR 出口 IP（<code id='nym-report-exit'>—</code>），直连 IP 仅作 SHA-256 脱敏比对。">Destination sees only the Nym IPR exit IP (<code id="nym-report-exit">—</code>). The direct baseline is SHA-256 redacted.</td>
+                <td data-zh="下方四段式 Nym 路由报告（sourceIpCheck.differ === true，appBypassCount: 0）。">Four-part Nym Routing Report below (<code>sourceIpCheck.differ === true</code>, <code>appBypassCount: 0</code>).</td>
               </tr>
               <tr data-layer-row="zama">
                 <td><strong>Zama FHEVM 97</strong></td>
@@ -136,7 +136,7 @@
           <h3 data-zh="四段式 Nym 路由实测报告">Four-Part Nym Routing Report</h3>
           <p data-zh="基于 Node 24 与真实 Nym Mixnet 通道实测生成，直连 IP 已做 SHA-256 脱敏处理，应用层明网绕过次数为 0。">Generated live through Nym Mixnet on Node 24. Direct baseline IP is SHA-256 redacted while confirming zero application clearnet bypass.</p>
           <div class="pill-row">
-            <span class="pill-badge pill-badge-ok">EXIT 185.47.253.194</span>
+            <span class="pill-badge pill-badge-ok" id="nym-exit-badge">EXIT IP —</span>
             <span class="pill-badge pill-badge-ok">DIFFER: TRUE</span>
             <span class="pill-badge">BYPASS: 0</span>
           </div>

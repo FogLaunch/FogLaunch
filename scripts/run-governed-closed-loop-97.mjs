@@ -92,6 +92,7 @@ const LAUNCHER_ABI = parseAbi([
   'function closeBidding()',
   'function finalizeSettlement(uint64 totalBid, uint64 redScore, uint64 blueScore, bytes decryptionProof)',
   'function launchOnFlap(CreateTaxTokenParams params, Distribution distribution, CreatorBuyParams creatorBuy) returns (address token, address pool)',
+  'function biddingDeadline() view returns (uint256)',
   'function launchedToken() view returns (address)',
   'function launchedPool() view returns (address)',
   'function buyTaxBps() view returns (uint16)',
@@ -127,6 +128,14 @@ async function waitTx(hash, label) {
   return { hash, blockNumber: receipt.blockNumber.toString(), gasUsed: receipt.gasUsed.toString(), explorerUrl: `https://testnet.bscscan.com/tx/${hash}` };
 }
 
+async function waitForBiddingDeadline(launcherAddress) {
+  const deadline = await publicClient.readContract({ address: launcherAddress, abi: LAUNCHER_ABI, functionName: 'biddingDeadline' });
+  console.log(`Waiting for the encrypted bidding window to close at ${deadline}...`);
+  while (BigInt((await publicClient.getBlock()).timestamp) <= deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+
 function mineVanity7777Salt() {
   const initCode = `0x3d602d80600a3d3981f3363d3d373d3d3d363d73${FLAP_DIRECT_TAX_TOKEN_IMPL.slice(2).toLowerCase()}5af43d82803e903d91602b57fd5bf3`;
   const initCodeHash = keccak256(initCode);
@@ -155,7 +164,7 @@ const launcherInit = encodeFunctionData({
     flapPortal: FLAP_PORTAL_97, scamWordChecker: FLAP_SCAM_WORD_97,
     fheProxy: predictedFhe, vaultProxy: predictedVault, announcer: manifest.announcer,
     name: 'FogLaunch', symbol: 'FOG', metadataCid: METADATA_CID,
-    buyTaxBps: 100, sellTaxBps: 300, biddingDuration: 86400n, launchGraceDuration: 86400n,
+    buyTaxBps: 100, sellTaxBps: 300, biddingDuration: 600n, launchGraceDuration: 86400n,
   }],
 });
 
@@ -204,6 +213,7 @@ try {
   const e2 = await sdk.encrypt({ values: [{ value: 40n, type: 'euint64' }, { value: 1n, type: 'euint64' }], contractAddress: predictedFhe, userAddress: p1.address });
   const bid2Tx = await waitTx(await p1Wc.writeContract({ address: predictedFhe, abi: FHE_ABI, functionName: 'submitBid', args: [toHex32(e2.encryptedValues[0]), toHex32(e2.encryptedValues[1]), toHex(e2.inputProof)], gasPrice: GAS_PRICE }), 'Zama FHE Bid #2 (40%, BLUE)');
 
+  await waitForBiddingDeadline(predictedLauncher);
   const closeTx = await waitTx(await walletClient.writeContract({ address: predictedLauncher, abi: LAUNCHER_ABI, functionName: 'closeBidding', gasPrice: GAS_PRICE }), 'FogLauncher.closeBidding()');
 
   const [hTotal, hRed, hBlue] = await Promise.all([

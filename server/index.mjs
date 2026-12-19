@@ -368,6 +368,10 @@ export function createServer(options = {}) {
         sendJson(res, 401, { ok: false, error: 'UNAUTHORIZED_VOUCHER_REQUEST' }, { 'cache-control': 'no-store' });
         return;
       }
+      if (!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type'] || ''))) {
+        sendJson(res, 415, { ok: false, error: 'UNSUPPORTED_MEDIA_TYPE' }, { 'cache-control': 'no-store' });
+        return;
+      }
 
       let body;
       try {
@@ -379,6 +383,12 @@ export function createServer(options = {}) {
       }
       if (!body || typeof body !== 'object' || Array.isArray(body)) {
         sendJson(res, 400, { ok: false, error: 'INVALID_JSON' });
+        return;
+      }
+
+      const allowedFields = new Set(['claimType', 'claimId', 'stealthRecipient', 'amountWei', 'vaultAddress', 'deadline']);
+      if (Object.keys(body).some((field) => !allowedFields.has(field))) {
+        sendJson(res, 400, { ok: false, error: 'INVALID_SCHEMA' }, { 'cache-control': 'no-store' });
         return;
       }
 

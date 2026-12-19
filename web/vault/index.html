@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0e0b0c">
-  <meta name="description" content="FogVault tax and reserve console: Flap Pool Launch Token Dock integration, live BSC Testnet 97 vault balance, deterministic seed calculator, and ERC-5564 stealth scanner.">
+  <meta name="description" content="FogVault tax accounting, verified BSC Testnet 97 stealth-claim receipts, and clearly labeled local illustrations.">
   <link rel="canonical" href="https://foglaunchpad.tech/vault">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FOG LAUNCH">
   <meta property="og:title" content="FogVault &amp; Stealth Claims — FOG LAUNCH">
-  <meta property="og:description" content="Flap Pool Launch TokenDockRouter + balance-delta tax vault with client-side ERC-5564 stealth address derivation and view-tag scanner.">
+  <meta property="og:description" content="FogVault tax accounting, verified BSC Testnet 97 stealth-claim receipts, and clearly labeled local illustrations.">
   <meta property="og:url" content="https://foglaunchpad.tech/vault">
   <meta property="og:image" content="https://foglaunchpad.tech/assets/foglaunch-banner.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -87,35 +87,35 @@
     </section>
 
     <section class="chapter parallax-stage" aria-labelledby="stealth-title">
-      <div class="eyebrow"><i class="sq"></i><span data-zh="隐身领奖与本地视图标签扫描">Stealth claims &amp; local view-tag scanner</span></div>
-      <h2 id="stealth-title" data-zh="本地派生与扫描一次性隐身地址">Derive &amp; scan fresh stealth addresses locally</h2>
+      <div class="eyebrow"><i class="sq"></i><span data-zh="隐身领取回执与本地示意工具">Stealth-claim receipts &amp; local illustrations</span></div>
+      <h2 id="stealth-title" data-zh="链上回执与本地演示工具">On-chain receipts and local demonstrations</h2>
 
       <div class="grid-2">
         <article class="panel-card parallax-copy io-reveal">
-          <span class="step-num"><i class="sq"></i> ERC-5564 / CLIENT-SIDE STEALTH TOOLKIT</span>
-          <h3 data-zh="派生隐身地址并测试公告扫描">Generate Stealth Key &amp; Scan Events</h3>
-          <p data-zh="通过浏览器 Web Crypto 在本地生成一次性隐身收款地址与 1 字节视图标签，随后可直接模拟扫描链上 ERC-5564 公告事件，验证本地零泄漏匹配速度。">Derive a single-use stealth receive address and 1-byte view tag locally with Web Crypto, then run a live local announcement scan to verify rapid private matching.</p>
+          <span class="step-num"><i class="sq"></i> LOCAL ILLUSTRATION · NO SPENDABLE KEY</span>
+          <h3 data-zh="本地生成示意值并扫描样例">Generate an illustration and scan sample events</h3>
+          <p data-zh="下方按钮只生成不可花费的演示字符串，并扫描合成样例行。它们不是 ERC-5564 密钥、隐身地址或链上公告。真实领取交易回执见评委验真页。">The controls below generate non-spendable illustrative strings and synthetic sample rows. They are not ERC-5564 keys, stealth addresses, or on-chain announcements. Verified claim receipts are linked from the Judge page.</p>
           <div class="visual-frame">
             <img src="/assets/visual-stealth-flow.svg" alt="Four-step ERC-5564 stealth derivation, EIP-712 voucher, vault payout, and local announcement scan" width="900" height="220">
           </div>
           <div class="action-row">
             <button class="btn primary" id="gen-stealth-btn" type="button">
-              <span data-zh="1. 生成隐身地址">1. Generate stealth address</span>
+              <span data-zh="1. 生成示意值">1. Generate illustration</span>
             </button>
             <button class="btn" id="scan-stealth-btn" type="button" disabled>
-              <span data-zh="2. 扫描 8 条链上公告">2. Scan 8 announcements</span>
+              <span data-zh="2. 扫描 8 条样例公告">2. Scan 8 sample events</span>
             </button>
             <button class="btn" id="copy-stealth-btn" type="button" disabled>
-              <span data-zh="复制地址">Copy address</span>
+              <span data-zh="复制样例值">Copy sample value</span>
             </button>
           </div>
-          <pre class="log-box" id="stealth-output" tabindex="0">Click "1. Generate stealth address" to derive a fresh ephemeral stealth address, view tag, and ERC-5564 announcement payload locally.</pre>
+          <pre class="log-box" id="stealth-output" tabindex="0">This local illustration is not a valid ERC-5564 key or spendable address. Do not use it for a claim.</pre>
           <div class="scan-list" id="scan-results" aria-live="polite"></div>
         </article>
 
         <article class="panel-card parallax-media io-reveal">
-          <span class="step-num"><i class="sq"></i> DETERMINISTIC TERRITORY / ZERO VRF</span>
-          <h3 data-zh="金库参数、实时余额与确定性种子">Vault Rules, Live Balance &amp; Seed</h3>
+          <span class="step-num"><i class="sq"></i> VAULT RULES · LOCAL HASH ILLUSTRATION</span>
+          <h3 data-zh="金库规则、实时余额与本地哈希示意">Vault Rules, Live Balance &amp; Local Hash Illustration</h3>
           <dl class="metric-list">
             <div>
               <dt>FogVault Proxy (97)</dt>
@@ -134,14 +134,14 @@
           </dl>
 
           <div class="control-group">
-            <label class="control-label" for="seed-red-input"><span data-zh="交互式领地种子验算（红队积分）">Interactive Territory Seed · Red Score</span><span>ZERO VRF</span></label>
+            <label class="control-label" for="seed-red-input"><span data-zh="样例哈希示意（红队积分）">Sample Hash Illustration · Red Score</span><span>SHA-256 SAMPLE</span></label>
             <input class="text-input" id="seed-red-input" type="number" min="0" max="100000" value="1575">
           </div>
           <div class="control-group">
-            <label class="control-label" for="seed-blue-input"><span data-zh="蓝队积分">Blue Score</span><span>DETERMINISTIC</span></label>
+            <label class="control-label" for="seed-blue-input"><span data-zh="样例蓝队积分">Sample Blue Score</span><span>LOCAL INPUT</span></label>
             <input class="text-input" id="seed-blue-input" type="number" min="0" max="100000" value="1550">
           </div>
-          <pre class="log-box" id="territory-seed-out" tabindex="0">Computing deterministic territory seed...</pre>
+          <pre class="log-box" id="territory-seed-out" tabindex="0">This local SHA-256 sample is not the on-chain territorySeed.</pre>
         </article>
       </div>
     </section>

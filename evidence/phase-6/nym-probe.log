@@ -1,0 +1,54 @@
+{
+  "report": "nym-routing-report",
+  "status": "pass",
+  "generatedAt": "2026-12-19T08:57:25.225Z",
+  "node": "v24.18.0",
+  "outboundFlows": [
+    {
+      "flow": "api.ipify source IP check",
+      "route": "mixnet"
+    },
+    {
+      "flow": "api.ipify direct baseline",
+      "route": "clearnet",
+      "reason": "redacted baseline comparison"
+    },
+    {
+      "flow": "Nym topology and gateway",
+      "route": "clearnet",
+      "reason": "required by the tunnel itself"
+    }
+  ],
+  "sourceIpCheck": {
+    "mixnetIp": "185.246.188.202",
+    "directIpSha256": "3c6b8f0e7d1a382bbf8b41269d01a54743667d5bf9e60edc7b941094a0781888",
+    "mixnetIpSha256": "5e6dad3175d151786cb8f2a63268e2add7dfc8d5066966d1596464883bce86f1",
+    "differ": true
+  },
+  "bypassCheck": {
+    "setupHostCount": 2,
+    "setupHostSha256": [
+      "1a5d7215aa03590fb78261fceb6eda19a90e49d339bb82a6d0abaaa3737c4f0f",
+      "4538522cdfa8e81d75cccf2b4752f6be68e63f5e0aa86441328f5e9ff73c915e"
+    ],
+    "appBypassCount": 0,
+    "appBypassHostSha256": [],
+    "pass": true
+  },
+  "latency": {
+    "mixnetMs": [
+      12306,
+      681,
+      2417
+    ],
+    "directMs": [
+      562,
+      263,
+      263
+    ]
+  },
+  "elapsedMs": 28110,
+  "privacy": "The direct IP is hashed. Nym hides the request source from the destination through the IPR, while the destination still sees the IPR address."
+}
+
+[smolmix] tunnel shut down

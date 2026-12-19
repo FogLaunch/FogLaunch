@@ -1,0 +1,36 @@
+frontend checks passed (5 routes, 15 assets, strict CSP)
+✔ GET /health reports BSC 97 relayer status (16.442958ms)
+✔ GET /api/routing-report returns valid Nym routing report JSON (2.254208ms)
+✔ GET /api/state queries BSC 97 with cache-control headers (487.864959ms)
+✔ POST /api/relayer/voucher rejects unauthenticated callers and validates inputs when authorized (72.524875ms)
+✔ GET /api/state never exposes the selected RPC endpoint or provider errors (2.83875ms)
+✔ concurrent voucher requests consume a claim ID atomically (22.972167ms)
+✔ failed voucher signing releases its claim ID reservation (31.640917ms)
+✔ edge proxy rejects non-JSON and upstream failure bodies without disclosure (5046.747042ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5114.038042
+$ node scripts/audit-browser.mjs
+{
+  "routes": 15,
+  "screenshots": 30,
+  "liveChainId": 97,
+  "liveBlockNumber": "149357253",
+  "judgeProbeResults": [
+    "VERIFIED · v1.2.0 · 119 B · 400ms",
+    "VERIFIED · v1.2.0 · 119 B · 399ms",
+    "VERIFIED · v1.2.0 · 119 B · 398ms",
+    "VERIFIED · 2,787 B · 393ms"
+  ],
+  "observedCanvasFps": 60,
+  "reducedMotionIdleFrames": 0,
+  "reducedMotionInteractionFrames": 2,
+  "undersizedMobileTargets": [],
+  "resultsPath": "evidence/phase-6/browser-results.json"
+}
+ship dry-run passed (frontend checks + API tests + headless browser matrix green).

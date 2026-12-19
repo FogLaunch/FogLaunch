@@ -6,9 +6,10 @@ cd "$root"
 
 ./check-frontend
 node --test server/test.mjs test/edge-proxy.test.mjs
+pnpm run test:browser
 
 if [[ "${1:-}" == "--dry-run" ]]; then
-  printf '%s\n' 'ship dry-run passed (frontend checks + relayer tests green).'
+  printf '%s\n' 'ship dry-run passed (frontend checks + API tests + headless browser matrix green).'
   exit 0
 fi
 

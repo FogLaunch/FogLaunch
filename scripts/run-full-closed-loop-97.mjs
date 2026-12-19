@@ -102,6 +102,7 @@ const LAUNCHER_ABI = parseAbi([
   'function finalizeSettlement(uint64 totalBid, uint64 redScore, uint64 blueScore, bytes decryptionProof)',
   'function launchOnFlap(CreateTaxTokenParams params, Distribution distribution, CreatorBuyParams creatorBuy) returns (address token, address pool)',
   'function phase() view returns (uint8)',
+  'function biddingDeadline() view returns (uint256)',
   'function totalDeposits() view returns (uint256)',
   'function launchedToken() view returns (address)',
   'function launchedPool() view returns (address)',
@@ -147,6 +148,14 @@ async function waitTx(hash, label) {
     gasUsed: receipt.gasUsed.toString(),
     explorerUrl: `https://testnet.bscscan.com/tx/${hash}`,
   };
+}
+
+async function waitForBiddingDeadline(launcherAddress) {
+  const deadline = await publicClient.readContract({ address: launcherAddress, abi: LAUNCHER_ABI, functionName: 'biddingDeadline' });
+  console.log(`Waiting for the encrypted bidding window to close at ${deadline}...`);
+  while (BigInt((await publicClient.getBlock()).timestamp) <= deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
 }
 
 function mineVanity7777Salt() {
@@ -207,7 +216,7 @@ const launcherInit = encodeFunctionData({
       metadataCid: METADATA_CID,
       buyTaxBps: 200,
       sellTaxBps: 200,
-      biddingDuration: 86400n,
+      biddingDuration: 600n,
       launchGraceDuration: 86400n,
     },
   ],
@@ -394,6 +403,7 @@ try {
 
   // === STEP 4: Close Bidding + Zama KMS Public Decryption + On-Chain KMS Verification ===
   console.log('\n=== STEP 4: closeBidding + Zama KMS Threshold Decryption + finalizeSettlement ===');
+  await waitForBiddingDeadline(predictedLauncher);
   closeTx = await waitTx(
     await walletClient.writeContract({
       address: predictedLauncher,

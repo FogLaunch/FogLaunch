@@ -5,7 +5,7 @@
 
 - **Live Public Demo:** https://foglaunchpad.tech
 - **Live Chain-97 State & Relayer Health API:** https://foglaunchpad.tech/health
-- **Multi-Page Routes:** `/` (Sealed-Bid Console & Constellation) · `/privacy` (Privacy Boundary & Nym Report) · `/vault` (FogVault & ERC-5564 Stealth Scanner) · `/judge` (60-Second Judge Verification Pack)
+- **Multi-Page Routes:** `/` (Sealed-Bid Console & Constellation) · `/privacy` (Privacy Boundary & Nym Report) · `/vault` (FogVault, verified stealth-claim receipts, and labeled local illustrations) · `/judge` (60-Second Judge Verification Pack)
 
 ---
 
@@ -22,6 +22,8 @@ Standard meme and community token launches leak everything in the public mempool
 2. **One-Transaction Settlement & Flap Pool Launch (`launchTaxTokenV2`):**
    - When bidding closes, Zama KMS signs public decryption of **only three aggregates** (`totalBid`, `redScore`, `blueScore`). Individual bids remain encrypted under FHE ACL (with optional participant-controlled selective disclosure via `grantAuditorAccess(address)`).
    - `FogLauncher` verifies the KMS signature, derives the fair allocation rate and winning faction deterministically on-chain, and invokes Flap's `launchTaxTokenV2` in a single transaction—creating the tax token, seeding Pancake V2 liquidity, burning LP, and routing reserved supply into `FogVault` via `initializeDistribution` + Flap's `TokenDockRouter`.
+   - An exact Red/Blue score tie awards RED.
+   - After a successful launch, any unused equal-deposit cover is claimable in equal shares by depositors. Only division dust can be swept after every depositor claims.
    - If the campaign fails or expires past `launchDeadline`, **any participant** can permissionlessly unlock 100% full deposit refunds via `enableTimeoutRefunds()`.
 3. **Post-Launch Tax Vault & ERC-5564 Stealth Claims (`FogVault` + `ERC5564Announcer`):**
    - Ongoing buy/sell tax revenue enters `FogVault` under Flap's balance-delta accounting spec with a fixed, auditable `claimBudget`.
@@ -33,9 +35,9 @@ Standard meme and community token launches leak everything in the public mempool
 
 | Layer | What Stays Private | When & Who Can See | How Anyone Verifies Trustlessly |
 |---|---|---|---|
-| **Nym Mixnet** | Client source IP and request timing between browser and relayer ingress. | Relayer sees only Nym IPR exit IP (`185.47.253.194`); direct IP is SHA-256 redacted. | Four-part Nym Routing Report (`/api/routing-report` & `evidence/phase-0/nym-routing-report.json`). |
+| **Nym Mixnet** | Client source IP and request timing between browser and relayer ingress. | The current Nym IPR exit IP is read from the routing report; direct IP is SHA-256 redacted. | Four-part Nym Routing Report (`/api/routing-report` & `evidence/phase-0/nym-routing-report.json`). |
 | **Zama FHEVM 97** | Per-user bid ratio (`0–100`) and faction (`RED`/`BLUE`) stored as `euint64`. | Owner via FHE ACL; optional auditor via `grantAuditorAccess(auditor)`; public sees only 3 KMS-verified aggregates on settlement. | ZKPoK input proof on write + `FHE.checkSignatures` over `(totalBid, redScore, blueScore)` on settlement. |
-| **ERC-5564 Stealth** | Link between a user's funding wallet and their fresh token/tax receiving wallet. | Recipient scans announcements locally using their view key. Public sees relayer tx, announcement event, and payout amount. | EIP-712 chain-97 signature check, one-time `claimId`, fixed `claimBudget`, and `ERC5564Announcer` logs. |
+| **ERC-5564 Stealth** | Recipient view key and the method for identifying an announcement stay with the recipient. | Recipient scans announcements locally using the valid view key. The chain still exposes the paying contract, recipient address, and amount. | EIP-712 chain-97 signature check, one-time `claimId`, fixed `claimBudget`, and `ERC5564Announcer` logs. |
 
 ---
 
@@ -43,13 +45,13 @@ Standard meme and community token launches leak everything in the public mempool
 
 | Contract | Live BSC Testnet 97 Address | Type |
 |---|---|---|
-| **FogLauncher (Proxy)** | `0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90` | ERC-1967 UUPS Proxy (`v1.1.5`) |
-| **FogFHEEngine (Proxy)** | `0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B` | ERC-1967 UUPS Proxy (`v1.1.5`) |
-| **FogVault (Proxy)** | `0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2` | ERC-1967 UUPS Proxy (`v1.1.5`) |
+| **FogLauncher (Proxy)** | `0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90` | ERC-1967 UUPS Proxy (`v1.2.0`) |
+| **FogFHEEngine (Proxy)** | `0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B` | ERC-1967 UUPS Proxy (`v1.2.0`) |
+| **FogVault (Proxy)** | `0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2` | ERC-1967 UUPS Proxy (`v1.2.0`) |
 | **ERC5564Announcer** | `0x83f96715910f4FC5AAD9F9E1719e9A28411eeC98` | Stealth Discovery Announcer |
-| FogLauncher Impl (`v1.1.5`) | `0xc2651385Da9328E02F46Fa4287ad1879A8B35C41` | Hardened UUPS Implementation |
-| FogFHEEngine Impl (`v1.1.5`) | `0x47F01F4Cd1889c7AE9e7492514AbfA98b4eeB27B` | Hardened UUPS Implementation |
-| FogVault Impl (`v1.1.5`) | `0x51De51C56d35508Fbf92A051934982910795e2DD` | Hardened UUPS Implementation |
+| FogLauncher Impl (`v1.2.0`) | `0x7bc76a0a2c2596f01f133a1fdf2b416221803bcd` | Hardened UUPS Implementation |
+| FogFHEEngine Impl (`v1.2.0`) | `0xee2463eb50b5300f22280fe00032f9d874fbfe13` | Hardened UUPS Implementation |
+| FogVault Impl (`v1.2.0`) | `0x87805dd464e292cdfb8f8723f9faebdcce17b338` | Hardened UUPS Implementation |
 
 ### Verified Live BSC Testnet 97 Transactions
 
@@ -74,9 +76,9 @@ Standard meme and community token launches leak everything in the public mempool
 | **UUPS `v1.1.5` Upgrade (`FogLauncher`)** | Live 97 | `0xff65242f8066126c4a11675723193bf2546a8596af7838deb09497683d5d263d` |
 | **UUPS `v1.1.5` Upgrade (`FogFHEEngine`)** | Live 97 | `0xfa7e2fce5a65150ceac660b6a5fd09931bfb2f29da0eff4552f88fa14227eb7a` |
 | **UUPS `v1.1.5` Upgrade (`FogVault`)** | Live 97 | `0xd9ed97311d2d7fd55dbbb0082d1222f7802db1990254d75b0efaf2ace6c48df8` |
-| **UUPS `v1.2.0` Upgrade (`FogLauncher`)** | Live 97 | `0x495f090066986f433958db7571bdddca13032b6641a51259cac45c42ab2b9409` |
-| **UUPS `v1.2.0` Upgrade (`FogFHEEngine`)** | Live 97 | `0xf0ae9339a27ad975bb997f018a3ed0370ea80e060b8fce0fe3c7fae5e159a943` |
-| **UUPS `v1.2.0` Upgrade (`FogVault`)** | Live 97 | `0x95e2d441dd99fc72553d3d88493ebd2454d17ca38c702402dc0e3efb4e5f7236` |
+| **UUPS `v1.2.0` Upgrade (`FogLauncher`)** | Live 97 · block 149308455 | `0xf0ae9339a27ad975bb997f018a3ed0370ea80e060b8fce0fe3c7fae5e159a943` |
+| **UUPS `v1.2.0` Upgrade (`FogFHEEngine`)** | Live 97 · block 149308455 | `0x99b09e28752a73e02874e784536f67be5a0ade1dd3b2a0b1eec34b024d07d117` |
+| **UUPS `v1.2.0` Upgrade (`FogVault`)** | Live 97 · block 149308455 | `0x609d449a309db1883660d9a93346079e90ea8732d207ca1a943fe1160bd9b25b` |
 
 ### Round-3 `v1.2.0` FHE-Governed Tokenomics Closed Loop (Zero Mocks, BSC Testnet 97)
 

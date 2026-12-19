@@ -1,11 +1,25 @@
 import crypto from 'node:crypto';
 import dc from 'node:diagnostics_channel';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createMixFetch, disconnectMixTunnel, setupMixTunnel } from '@nymproject/mix-fetch';
 
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const echoUrl = 'https://api.ipify.org?format=json';
 const startedAt = Date.now();
 const connections = [];
 let phase = 'setup';
+let exitStatus = 0;
+const reportLog = console.log.bind(console);
+const originalConsoleMethods = {
+  log: console.log,
+  info: console.info,
+  warn: console.warn,
+  error: console.error,
+  debug: console.debug,
+};
+for (const method of Object.keys(originalConsoleMethods)) console[method] = () => {};
 const onSocket = ({ socket }) => {
   const openedIn = phase;
   let host;
@@ -20,6 +34,10 @@ const onSocket = ({ socket }) => {
 
 function hash(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function hashHosts(hosts) {
+  return [...hosts].map((host) => hash(host)).sort();
 }
 
 async function readIp(fetchFn) {
@@ -75,8 +93,10 @@ try {
       differ: mixIp !== directIp,
     },
     bypassCheck: {
-      setupHosts: [...setupHosts],
-      appBypassHosts: [...bypassHosts],
+      setupHostCount: setupHosts.size,
+      setupHostSha256: hashHosts(setupHosts),
+      appBypassCount: bypassHosts.size,
+      appBypassHostSha256: hashHosts(bypassHosts),
       pass: bypassHosts.size === 0,
     },
     latency: {
@@ -86,9 +106,19 @@ try {
     elapsedMs: Date.now() - startedAt,
     privacy: 'The direct IP is hashed. Nym hides the request source from the destination through the IPR, while the destination still sees the IPR address.',
   };
-  console.log(JSON.stringify(output, null, 2));
+  for (const [method, logger] of Object.entries(originalConsoleMethods)) console[method] = logger;
+  const reportJson = `${JSON.stringify(output, null, 2)}\n`;
+  fs.writeFileSync(path.join(ROOT, 'evidence/phase-0/nym-routing-report.json'), reportJson);
+  fs.writeFileSync(path.join(ROOT, 'web/evidence/nym-routing-report.json'), reportJson);
+  reportLog(reportJson);
   if (output.status !== 'pass') process.exitCode = 1;
+} catch {
+  exitStatus = 1;
+  for (const [method, logger] of Object.entries(originalConsoleMethods)) console[method] = logger;
+  reportLog(JSON.stringify({ report: 'nym-routing-report', status: 'fail', error: 'Nym probe could not complete' }));
 } finally {
   dc.unsubscribe('net.client.socket', onSocket);
   await disconnectMixTunnel();
+  for (const [method, logger] of Object.entries(originalConsoleMethods)) console[method] = logger;
+  setTimeout(() => process.exit(exitStatus || process.exitCode || 0), 250);
 }

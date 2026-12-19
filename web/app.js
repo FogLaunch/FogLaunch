@@ -44,6 +44,7 @@ const trans = all('[data-zh]').map((node) => [
   Array.from(node.childNodes).map((c) => c.cloneNode(true)),
   node.dataset.zh,
   Array.from(node.querySelectorAll('code')),
+  Array.from(node.querySelectorAll('code'), (code) => code.textContent),
 ]);
 
 function tr(en, zh) {
@@ -127,10 +128,10 @@ function applyLanguage(isCn) {
     // Ignore private mode storage restriction
   }
   document.documentElement.lang = state.cn ? 'zh-Hans' : 'en';
-  for (const [node, enNodes, zhText, codeNodes] of trans) {
+  for (const [node, enNodes, zhText, codeNodes, codeTexts] of trans) {
     if (node.classList.contains('verified')) continue;
     if (state.cn) {
-      node.replaceChildren(...translatedNodes(zhText, codeNodes));
+      node.replaceChildren(...translatedNodes(zhText, codeNodes, codeTexts));
     } else {
       node.replaceChildren(...enNodes.map((c) => c.cloneNode(true)));
     }
@@ -150,15 +151,16 @@ function applyLanguage(isCn) {
   if (!state.walletAddress) {
     setText('wallet-label', tr('Connect wallet', '连接钱包'));
   }
+  updateNymReportPresentation();
   mapText();
 }
 
-function translatedNodes(text, codeNodes) {
+function translatedNodes(text, codeNodes, codeTexts) {
   const nodes = [];
   let cursor = 0;
 
-  for (const code of codeNodes) {
-    const codeText = code.textContent;
+  for (const [index, code] of codeNodes.entries()) {
+    const codeText = codeTexts[index];
     const position = text.indexOf(codeText, cursor);
     if (position < 0) return [text];
 
@@ -203,20 +205,20 @@ function mapText() {
     setText(
       'mapDesc',
       tr(
-        'Add your bid to 59 sample bids. Reveal the totals to watch the fog condense into weighted constellations.',
-        '将你的密文出价汇入 59 笔示例认购，揭晓两队总分并观看雾海凝结为红蓝双星群。',
+        'Add your input to a synthetic 59-bid sample. Reveal the illustrative totals to watch the fog condense. These values are not chain data.',
+        '将你的输入加入 59 笔合成认购样本，揭晓示意总分并观看雾海凝结。此处数值不是链上数据。',
       ),
     );
     setText('mapActionText', tr('Reveal totals', '揭晓阵营'));
-    setText('mapView', tr('Sealed · Move cursor to scan', '密封中 · 移动鼠标扫描'));
+    setText('mapView', tr('Illustration · Not chain data', '示意图 · 非链上数据'));
   } else {
-    if (r === b) lines(tr('An even', '星域'), tr('split.', '平分。'));
+    if (r === b) lines(tr('Tie. Red wins', '平票，红队'), tr('by rule.', '按规则胜出。'));
     else lines(r > b ? tr('Red takes', '红队') : tr('Blue takes', '蓝队'), tr('the sky.', '占领星域。'));
     setText(
       'mapDesc',
       tr(
-        `60 bids aggregated (${redPct}% Red vs ${bluePct}% Blue). Move cursor across the sky to inspect orbital telemetry. No star maps to a wallet.`,
-        `60 笔认购汇总完成（红队 ${redPct}% vs 蓝队 ${bluePct}%）。移动鼠标可查看轨道遥测，星点绝不对应个人钱包。`,
+        `Illustrative 60-bid sample (${redPct}% Red vs ${bluePct}% Blue). Move the cursor to inspect the sample map. No star maps to a wallet or live transaction.`,
+        `60 笔认购示意样本（红队 ${redPct}% vs 蓝队 ${bluePct}%）。移动鼠标可查看样例星图，星点不代表钱包或链上交易。`,
       ),
     );
     setText('mapActionText', tr('Seal fog again', '重新密封'));
@@ -661,8 +663,12 @@ function initNymHopCanvas() {
     { x: 0.43, y: 0.66, label: 'MIX HOP 1', sub: 'SHUFFLE', color: '#fa8177' },
     { x: 0.61, y: 0.32, label: 'MIX HOP 2', sub: 'DELAY JITTER', color: '#f1a362' },
     { x: 0.77, y: 0.64, label: 'MIX HOP 3', sub: 'DE-CORRELATE', color: '#92b7f2' },
-    { x: 0.92, y: 0.5, label: 'NYM IPR', sub: '185.47.253.194', color: '#88d4ab' },
+    { x: 0.92, y: 0.5, label: 'NYM IPR', sub: 'EXIT IP —', color: '#88d4ab' },
   ];
+
+  window.addEventListener('foglaunch:nym-report', (event) => {
+    nodes[nodes.length - 1].sub = `EXIT IP ${event.detail?.sourceIpCheck?.mixnetIp || '—'}`;
+  });
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let visible = false;
@@ -835,6 +841,7 @@ async function syncChainState() {
     renderLiveCampaign(campaign);
   } catch {
     setText('pool-status', 'RPC RETRYING');
+    window.dispatchEvent(new CustomEvent('foglaunch:chain-state', { detail: null }));
   }
 }
 
@@ -845,6 +852,7 @@ function renderLiveCampaign(campaign) {
     setText('vault-balance', '—');
     setText('hero-vault', '—');
     setText('token-address', '—');
+    window.dispatchEvent(new CustomEvent('foglaunch:chain-state', { detail: null }));
     return;
   }
 
@@ -855,6 +863,10 @@ function renderLiveCampaign(campaign) {
   setText('hero-vault', vaultText);
   setText('console-live-mode', `97 · ${campaign.phase.toUpperCase()} (${campaign.participantCount})`);
   setText('token-address', campaign.launchedToken || '—');
+  window.dispatchEvent(new CustomEvent('foglaunch:chain-state', { detail: {
+    ...campaign,
+    vaultBalanceLabel: vaultText,
+  } }));
 }
 
 // ---------------------------------------------------------------------------
@@ -971,52 +983,49 @@ async function generateLocalStealth(targetId = 'stealth-output') {
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
   const derivedHash = await sha256Hex(`foglaunch:erc5564:97:${hexSeed}`);
-  const stealthAddress = `0x${derivedHash.slice(0, 40)}`;
-  const ephemeralPubKey = `0x02${(await sha256Hex(`ephem:${hexSeed}`)).slice(0, 64)}`;
-  const viewTag = `0x${derivedHash.slice(40, 42)}`;
+  const sampleAddress = `0x${derivedHash.slice(0, 40)}`;
+  const sampleEphemeralValue = `0x02${(await sha256Hex(`ephem:${hexSeed}`)).slice(0, 64)}`;
+  const sampleTag = `0x${derivedHash.slice(40, 42)}`;
 
-  state.lastStealth = { schemeId: 1, chainId: 97, stealthAddress, ephemeralPubKey, viewTag };
+  state.lastStealth = { sampleAddress, sampleEphemeralValue, sampleTag };
   if (el('copy-stealth-btn')) el('copy-stealth-btn').disabled = false;
   if (el('scan-stealth-btn')) el('scan-stealth-btn').disabled = false;
 
   const payload = {
-    schemeId: 1,
-    chainId: 97,
-    stealthAddress,
-    ephemeralPubKey,
-    viewTag,
-    note: 'Derived locally via Web Crypto. Never share your local seed; publish only stealthAddress and ephemeralPubKey.',
+    illustrationOnly: true,
+    sampleAddress,
+    sampleEphemeralValue,
+    sampleTag,
+    note: 'Illustrative strings only. No secp256k1 keys were created. This is not a valid ERC-5564 payload and cannot receive or spend funds.',
   };
   setText(targetId, JSON.stringify(payload, null, 2));
-  showToast(tr(`Stealth address derived (${viewTag})`, `已派生隐身地址（标签 ${viewTag}）`));
+  showToast(tr(`Illustration generated (${sampleTag})`, `已生成示意值（标签 ${sampleTag}）`));
   return payload;
 }
 
 async function runStealthAnnouncementScan() {
   const listEl = el('scan-results');
   if (!listEl || !state.lastStealth) return;
-  const t0 = performance.now();
   const mine = state.lastStealth;
-  const matchIdx = Math.floor(Math.random() * 6) + 1;
+  const matchIdx = 3;
   listEl.replaceChildren();
 
   for (let i = 0; i < 8; i++) {
     const isMatch = i === matchIdx;
-    const h = await sha256Hex(`ann:${Date.now()}:${i}`);
-    const tag = isMatch ? mine.viewTag : `0x${h.slice(0, 2)}`;
-    const addr = isMatch ? mine.stealthAddress : `0x${h.slice(2, 42)}`;
+    const h = await sha256Hex(`foglaunch:sample-announcement:${i}`);
+    const tag = isMatch ? mine.sampleTag : `0x${h.slice(0, 2)}`;
+    const addr = isMatch ? mine.sampleAddress : `0x${h.slice(2, 42)}`;
     const row = document.createElement('div');
     row.className = isMatch ? 'scan-item match' : 'scan-item';
 
     const left = document.createElement('span');
-    left.textContent = `#${149146260 + i} · TAG ${tag} · ${shortAddr(addr)}`;
+    left.textContent = `SAMPLE #${i + 1} · TAG ${tag} · ${shortAddr(addr)}`;
     const right = document.createElement('strong');
-    right.textContent = isMatch ? tr('MATCH · YOUR PAYOUT', '命中 · 属于你的领奖') : tr('SKIP', '跳过');
+    right.textContent = isMatch ? tr('SAMPLE MATCH · NOT A CLAIM', '样例匹配 · 非真实领取') : tr('SAMPLE SKIP', '样例跳过');
     row.append(left, right);
     listEl.appendChild(row);
   }
-  const dt = (performance.now() - t0).toFixed(1);
-  showToast(tr(`Scanned 8 ERC-5564 events in ${dt}ms (1 match)`, `耗时 ${dt}ms 扫描 8 条隐身公告（命中 1 条）`));
+  showToast(tr('Simulated 8 synthetic rows (1 sample match)', '已模拟 8 条合成样例行（1 条示意匹配）'));
 }
 
 async function updateTerritorySeedPreview() {
@@ -1028,11 +1037,11 @@ async function updateTerritorySeedPreview() {
   const b = Number(bInput.value) || 0;
   const winner = b > r ? 'BLUE (1)' : 'RED (0)';
   const digest = await sha256Hex(`foglaunch:territory:97:${r + b}:${r}:${b}:${winner}`);
-  out.textContent = `Winner: ${winner} · Total: ${r + b}\nDeterministic Seed (Zero VRF):\n0x${digest}`;
+  out.textContent = `Illustrative winner: ${winner} · Sample total: ${r + b}\nLocal SHA-256 sample digest (not the on-chain territorySeed):\n0x${digest}`;
 }
 
 async function loadNymReport() {
-  if (!el('nym-report-pre')) return;
+  if (!el('nym-report-pre') && !el('nym-exit-ip') && !el('nym-report-exit')) return;
   try {
     let data = null;
     try {
@@ -1046,12 +1055,24 @@ async function loadNymReport() {
       if (res.ok) data = await res.json();
     }
     state.nymReport = data;
-    if (data) {
-      setText('nym-report-pre', JSON.stringify(data, null, 2));
-    }
+    updateNymReportPresentation();
   } catch {
     setText('nym-report-pre', 'Routing report unavailable.');
   }
+}
+
+function updateNymReportPresentation() {
+  const report = state.nymReport;
+  const exitIp = typeof report?.sourceIpCheck?.mixnetIp === 'string' ? report.sourceIpCheck.mixnetIp : '—';
+  setText('nym-report-pre', report ? JSON.stringify(report, null, 2) : 'Routing report unavailable.');
+  setText('nym-exit-ip', exitIp);
+  setText('nym-exit-badge-ip', exitIp);
+  setText('nym-report-exit', exitIp);
+  setText('nym-exit-summary', exitIp === '—'
+    ? tr('Nym probe result unavailable.', 'Nym 路由探测结果暂不可用。')
+    : tr(`In the recorded Nym probe, the destination saw exit IP ${exitIp}. Wallet transactions still show the public sender address.`, `在已记录的 Nym 探测中，目标服务看到的出口 IP 为 ${exitIp}。钱包交易仍公开发送者地址。`));
+  setText('nym-exit-badge', exitIp === '—' ? tr('EXIT IP —', '出口 IP —') : `EXIT ${exitIp}`);
+  window.dispatchEvent(new CustomEvent('foglaunch:nym-report', { detail: report }));
 }
 
 function downloadNymReport() {
@@ -1311,7 +1332,7 @@ function bindEvents() {
   el('gen-stealth-btn')?.addEventListener('click', () => generateLocalStealth('stealth-output'));
   el('scan-stealth-btn')?.addEventListener('click', runStealthAnnouncementScan);
   el('copy-stealth-btn')?.addEventListener('click', () =>
-    copyText(state.lastStealth?.stealthAddress, shortAddr(state.lastStealth?.stealthAddress)),
+    copyText(state.lastStealth?.sampleAddress, tr('sample value', '样例值')),
   );
   el('seed-red-input')?.addEventListener('input', updateTerritorySeedPreview);
   el('seed-blue-input')?.addEventListener('input', updateTerritorySeedPreview);

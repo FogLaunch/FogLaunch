@@ -2,7 +2,7 @@
   "browser": "159.0.8154.112",
   "headless": true,
   "createdAt": "2026-12-18T11:15:19.010Z",
-  "origin": "http://127.0.0.1:54693",
+  "origin": "local headless preview",
   "results": [
     {
       "route": "/",
@@ -21,7 +21,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/home-768.jpg"
+      "screenshot": "evidence/phase-3/browser/home-768.jpg"
     },
     {
       "route": "/",
@@ -40,7 +40,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/home-1440.jpg"
+      "screenshot": "evidence/phase-3/browser/home-1440.jpg"
     },
     {
       "route": "/",
@@ -59,7 +59,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/home-390.jpg"
+      "screenshot": "evidence/phase-3/browser/home-390.jpg"
     },
     {
       "route": "/privacy",
@@ -78,7 +78,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/privacy-768.jpg"
+      "screenshot": "evidence/phase-3/browser/privacy-768.jpg"
     },
     {
       "route": "/privacy",
@@ -97,7 +97,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/privacy-390.jpg"
+      "screenshot": "evidence/phase-3/browser/privacy-390.jpg"
     },
     {
       "route": "/privacy",
@@ -116,7 +116,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/privacy-1440.jpg"
+      "screenshot": "evidence/phase-3/browser/privacy-1440.jpg"
     },
     {
       "route": "/vault",
@@ -135,7 +135,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/vault-768.jpg"
+      "screenshot": "evidence/phase-3/browser/vault-768.jpg"
     },
     {
       "route": "/vault",
@@ -154,7 +154,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/vault-1440.jpg"
+      "screenshot": "evidence/phase-3/browser/vault-1440.jpg"
     },
     {
       "route": "/vault",
@@ -173,7 +173,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/vault-390.jpg"
+      "screenshot": "evidence/phase-3/browser/vault-390.jpg"
     },
     {
       "route": "/judge",
@@ -192,7 +192,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/judge-1440.jpg"
+      "screenshot": "evidence/phase-3/browser/judge-1440.jpg"
     },
     {
       "route": "/judge",
@@ -211,7 +211,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/judge-768.jpg"
+      "screenshot": "evidence/phase-3/browser/judge-768.jpg"
     },
     {
       "route": "/judge",
@@ -230,7 +230,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/judge-390.jpg"
+      "screenshot": "evidence/phase-3/browser/judge-390.jpg"
     },
     {
       "route": "/404.html",
@@ -249,7 +249,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/404.html-768.jpg"
+      "screenshot": "evidence/phase-3/browser/404.html-768.jpg"
     },
     {
       "route": "/404.html",
@@ -268,7 +268,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/404.html-1440.jpg"
+      "screenshot": "evidence/phase-3/browser/404.html-1440.jpg"
     },
     {
       "route": "/404.html",
@@ -287,7 +287,7 @@
       "inline": 0,
       "missingImages": 0,
       "errors": [],
-      "screenshot": "/tmp/foglaunch-browser/browser/404.html-390.jpg"
+      "screenshot": "evidence/phase-3/browser/404.html-390.jpg"
     }
   ]
 }

@@ -120,10 +120,10 @@
                     <div class="sealed">
                       <div><span data-zh="出价">Bid</span><span>• • • • • •</span></div>
                       <div><span data-zh="阵营">Faction</span><span>• • • • • •</span></div>
-                      <div><span data-zh="来源 IP">Source IP</span><span>185.47.253.194</span></div>
+                      <div><span data-zh="Nym IPR 出口 IP">Nym IPR exit IP</span><span id="nym-exit-ip">—</span></div>
                     </div>
                     <div class="watcher-handle">
-                      <span><span data-zh="链上已存实测句柄：">Live Chain 97 handle:</span> <code>0xa7de2945...0500</code></span>
+                      <span><span data-zh="历史密文句柄样例：">Historical ciphertext handle sample:</span> <code>0xa7de2945...0500</code></span>
                       <span data-zh="MEV / 科学家仅见等额押金">MEV bots see uniform 0.1 tBNB cover only</span>
                     </div>
                   </div>
@@ -175,7 +175,7 @@
     <section class="chapter parallax-stage" id="governance" aria-labelledby="govTitle">
       <div class="eyebrow"><i class="sq"></i><span data-zh="核心创新 · 隐私发射 × 隐私治理">Core innovation · Private Launch × Private Governance</span></div>
       <h2 id="govTitle" data-zh="两大阵营，决定代币诞生的经济法则。">Two factions decide the token's economic DNA.</h2>
-      <p class="lead" data-zh="开发者在发射前将两套 Flap 经济模型锁入 FogLauncher v1.2.0 合约。认购期间所有出价与阵营投票均由 Zama FHEVM 加密；截标开雾瞬间，合约按 KMS 验签胜出阵营强制执行对应 feeConfigs 税率与资金分配，连项目方也无法篡改。">Before bidding opens, both Flap tokenomics presets are locked in <code>FogLauncher v1.2.0</code>. Every bid and faction vote stays encrypted under Zama FHEVM. At reveal, KMS unlocks the winning faction and the contract enforces the matching Flap <code>feeConfigs</code> on-chain — wrong parameters revert.</p>
+      <p class="lead" data-zh="开发者在发射前将两套 Flap 经济模型锁入 FogLauncher v1.2.0 合约。认购期间所有出价与阵营投票均由 Zama FHEVM 加密；截标开雾瞬间，合约按 KMS 验签胜出阵营强制执行对应 feeConfigs 税率与资金分配，连项目方也无法篡改。平票由红队胜出。">Before bidding opens, both Flap tokenomics presets are locked in <code>FogLauncher v1.2.0</code>. Every bid and faction vote stays encrypted under Zama FHEVM. At reveal, KMS unlocks the winning faction and the contract enforces the matching Flap <code>feeConfigs</code> on-chain. An exact tie awards RED.</p>
 
       <div class="preset-compare parallax-reveal io-reveal">
         <article class="preset-box preset-box-red">
@@ -218,7 +218,7 @@
       <div class="pipeline-head parallax-reveal io-reveal">
         <div>
           <div class="eyebrow"><i class="sq"></i><span data-zh="发射平台历史星图 · 点击任意星球验真">Launchpad history map · Click any planet to inspect</span></div>
-          <h2 id="universeTitle" data-zh="每一颗星球，都是一枚诞生的代币。">Every planet is a launched token.</h2>
+          <h2 id="universeTitle" data-zh="探索实网发射与演示星球。">Explore live launches and sample planets.</h2>
         </div>
         <a class="btn" href="/judge"><span data-zh="查看全部实网闭环交易">Inspect live Chain 97 receipts</span><svg class="icon" aria-hidden="true"><use href="#upRight"/></svg></a>
       </div>
@@ -226,14 +226,14 @@
 
       <div class="planet-grid parallax-media io-reveal">
         <div class="planet-stage">
-          <canvas id="planetMapCanvas" width="900" height="540" aria-label="Interactive launchpad universe map showing red deflation planets, blue liquidity planets, and white fog campaigns"></canvas>
+          <canvas id="planetMapCanvas" width="900" height="540" aria-label="Illustrative launchpad universe map. Live campaign phase and vault balance are shown in the adjacent data panel."></canvas>
           <div class="planet-pills" role="group" aria-label="Select a planet">
-            <button type="button" class="planet-pill" data-planet="fog-r3" aria-pressed="true">🔴 $FOG · Round-3 (LIVE 97)</button>
-            <button type="button" class="planet-pill" data-planet="fog-r1" aria-pressed="false">⚪ $FOG · Round-1 (IN FOG)</button>
-            <button type="button" class="planet-pill" data-planet="fog-r2" aria-pressed="false">🔴 $FOG · Round-2 (LIVE 97)</button>
-            <button type="button" class="planet-pill" data-planet="blue-aero" aria-pressed="false">🔵 $AERO-FOG (BLUE LP)</button>
-            <button type="button" class="planet-pill" data-planet="red-ember" aria-pressed="false">🔴 $EMBER-FOG (RED BURN)</button>
-            <button type="button" class="planet-pill" data-planet="fog-nebula" aria-pressed="false">⚪ $NEBULA (IN FOG)</button>
+            <button type="button" class="planet-pill" data-planet="fog-r3" aria-pressed="true" data-zh="🔴 $FOG · 第三轮（回执已验）">🔴 $FOG · Round-3 (Verified)</button>
+            <button type="button" class="planet-pill" data-planet="fog-r1" aria-pressed="false" data-zh="⚪ $FOG · 第一轮（实网认购）">⚪ $FOG · Round-1 (LIVE 97)</button>
+            <button type="button" class="planet-pill" data-planet="fog-r2" aria-pressed="false" data-zh="🔴 $FOG · 第二轮（回执已验）">🔴 $FOG · Round-2 (Verified)</button>
+            <button type="button" class="planet-pill" data-planet="blue-aero" aria-pressed="false" data-zh="🔵 $AERO-FOG · 蓝队厚池（演示）">🔵 $AERO-FOG · BLUE LP (SIM)</button>
+            <button type="button" class="planet-pill" data-planet="red-ember" aria-pressed="false" data-zh="🔴 $EMBER-FOG · 红队通缩（演示）">🔴 $EMBER-FOG · RED BURN (SIM)</button>
+            <button type="button" class="planet-pill" data-planet="fog-nebula" aria-pressed="false" data-zh="⚪ $NEBULA · 密文认购（演示）">⚪ $NEBULA · SEALED (SIM)</button>
           </div>
         </div>
 
@@ -262,11 +262,11 @@
     <section class="chapter parallax-stage" id="arena" aria-labelledby="arenaTitle">
       <div class="pipeline-head parallax-reveal io-reveal">
         <div>
-          <div class="eyebrow"><i class="sq"></i><span data-zh="实时交互买卖沙盒 · 迷雾透视窗">Interactive buy/sell sandbox · Fog X-Ray lens</span></div>
-          <h2 id="arenaTitle" data-zh="科学家只见迷雾，你掌控真实深度。">Snipers see fog. You see real depth.</h2>
+          <div class="eyebrow"><i class="sq"></i><span data-zh="本地模拟 · 合成买卖样本">Local simulation · Synthetic trade samples</span></div>
+          <h2 id="arenaTitle" data-zh="对比样例视图中的明牌与密文。">Compare public and sealed views in an illustration.</h2>
         </div>
       </div>
-      <p class="lead parallax-reveal io-reveal" data-zh="点击下方按钮发射散户暗标、大户鲸鱼单或发射后 2% 税率卖单，左右拖动画面中央的琥珀色迷雾分隔线，实时对比 MEV 科学家视角与本地真实买卖深度和 FogVault 税收流向。">Trigger sealed retail bids, multi-slot whale buys, or post-launch 2% tax sells below, then drag the glowing amber Fog Curtain horizontally to compare what MEV snipers see against true buy/sell depth and live tax streams into the 3D FogVault.</p>
+      <p class="lead parallax-reveal io-reveal" data-zh="以下数量与订单均为本地合成样本，不是链上实测成交或金库流入。点击控件添加样例，再拖动琥珀色迷雾分隔线，对比公开押金视图与假设的密文深度。">All quantities and orders below are synthetic local samples, not on-chain trades or vault inflows. Use the controls to add examples, then drag the amber fog curtain to compare the public deposit view with illustrative sealed order depth.</p>
 
       <div class="arena-controls parallax-reveal io-reveal">
         <div class="arena-btn-group">
@@ -283,7 +283,7 @@
       </div>
 
       <div class="arena-frame parallax-media io-reveal">
-        <canvas id="arenaCanvas" width="1320" height="540" aria-label="Interactive split-screen privacy trade simulator comparing blind MEV mempool against true buy/sell order depth and 3D FogVault tax inflow"></canvas>
+          <canvas id="arenaCanvas" width="1320" height="540" aria-label="Local synthetic trade illustration comparing a public deposit view with hypothetical sealed buy and sell orders"></canvas>
       </div>
 
       <div class="arena-hud parallax-reveal io-reveal">
@@ -296,9 +296,9 @@
 
     <section class="chapter universe parallax-stage" id="constellation" aria-labelledby="mapTitle">
       <div class="mapWords parallax-copy io-reveal">
-        <div class="eyebrow"><i class="sq"></i><span data-zh="阵营星图 / 实时测试网 97">Star map / Live BSC Testnet 97</span></div>
+            <div class="eyebrow"><i class="sq"></i><span data-zh="样例星图 · 实网数据见下方">Sample star map · Live metrics below</span></div>
         <h2 id="mapTitle" aria-live="polite">Two sides.<br>One pool.</h2>
-        <p id="mapDesc">Add your bid to 59 sample bids. Reveal the totals to watch the fog condense into weighted constellations.</p>
+        <p id="mapDesc">Add your bid to 59 sample bids. Reveal the illustrative totals to watch the fog condense into weighted constellations. These values are not chain data.</p>
 
         <dl class="totals" id="totals" hidden>
           <div><dt><i></i><span data-zh="红队">Red</span></dt><dd id="rSum"></dd></div>
@@ -327,7 +327,7 @@
 
       <div class="skyMap parallax-media io-reveal" id="skyMap">
         <canvas id="galaxy" width="1320" height="960" aria-hidden="true"></canvas>
-        <div class="mapLegend"><span>FL</span><i></i><span data-zh="60 笔认购">60 bids</span><i></i><span id="mapView" data-zh="密封中 · 移动鼠标扫描">Sealed · Move cursor to scan</span></div>
+        <div class="mapLegend"><span>FL</span><i></i><span data-zh="60 笔示例认购">60 sample bids</span><i></i><span id="mapView" data-zh="示意图 · 非链上数据">Illustration · Not chain data</span></div>
       </div>
     </section>
 
@@ -359,9 +359,9 @@
         <div class="pipe-stage">
           <div class="pipe-panel" id="pipe-nym" role="tabpanel">
             <div>
-              <span class="step-num"><i class="sq"></i> VERIFIED EXIT IPR 185.47.253.194</span>
+              <span class="step-num"><i class="sq"></i> NYM ROUTING REPORT · EXIT <span id="nym-exit-badge-ip">—</span></span>
               <h3 data-zh="五跳洋葱混合，隐藏来源 IP">Five-hop Sphinx routing hides origin IP</h3>
-              <p data-zh="在已记录的 Nym 测试中，目标服务看到的出口 IP 为 185.47.253.194。钱包广播的交易仍会公开发送者地址。">In the recorded Nym test, the destination saw exit IP <code>185.47.253.194</code>. Transactions sent by a wallet still show its public address.</p>
+              <p id="nym-exit-summary" data-zh="在最新 Nym 探测中，目标服务看到的出口 IP 由报告提供。钱包广播的交易仍会公开发送者地址。">The latest Nym probe exit IP is loaded from its routing report. Transactions sent by a wallet still show their public sender address.</p>
               <div class="pill-row">
                 <span class="pill-badge pill-badge-ok">SOURCE IP DIFFER: TRUE</span>
                 <span class="pill-badge">APP BYPASS HOSTS: 0</span>
@@ -388,10 +388,10 @@
               </div>
               <div class="fhe-matrix" aria-label="Comparison between MEV public view and FHE accumulator">
               <div class="fhe-row fhe-row-head"><span>Bidder</span><span>Public / MEV Mempool View</span><span>FHEVM Homomorphic State</span></div>
-              <div class="fhe-row"><span>#01 LIVE</span><span>0.1 tBNB · <code>0xa7de...0500</code></span><span><code>encTotal += euint64(bid_1)</code></span></div>
-              <div class="fhe-row"><span>#02 SEALED</span><span>0.1 tBNB · <code>0x4c19...8e21</code></span><span><code>encRed += select(isRed, bid_2, 0)</code></span></div>
-              <div class="fhe-row"><span>#03 SEALED</span><span>0.1 tBNB · <code>0x9f04...31a7</code></span><span><code>encBlue += select(isBlue, bid_3, 0)</code></span></div>
-              <div class="fhe-row fhe-row-sum"><span>KMS OUT</span><span>Individual bids stay sealed forever</span><span>Disclose only (Total, Red, Blue)</span></div>
+              <div class="fhe-row"><span>SAMPLE</span><span>0.1 tBNB · <code>0xa7de...0500</code></span><span><code>encTotal += euint64(bid_1)</code></span></div>
+              <div class="fhe-row"><span>SAMPLE</span><span>0.1 tBNB · <code>0x4c19...8e21</code></span><span><code>encRed += select(isRed, bid_2, 0)</code></span></div>
+              <div class="fhe-row"><span>SAMPLE</span><span>0.1 tBNB · <code>0x9f04...31a7</code></span><span><code>encBlue += select(isBlue, bid_3, 0)</code></span></div>
+              <div class="fhe-row fhe-row-sum"><span>KMS OUT</span><span>Amounts stay encrypted unless disclosed by ACL</span><span>Public result is (Total, Red, Blue)</span></div>
               </div>
             </div>
           </div>
@@ -414,10 +414,10 @@
           <div class="pipe-panel" id="pipe-stealth" role="tabpanel" hidden>
             <div>
               <span class="step-num"><i class="sq"></i> ERC-5564 + EIP-712 CHAIN 97</span>
-              <h3 data-zh="全新零历史隐身地址断开资金关联">Fresh stealth payouts break wallet linkage</h3>
-              <p data-zh="领取预留代币或税收分红时，无需复用押金钱包：在浏览器本地用 Web Crypto 派生一次性隐身地址与视图标签，由 FogVault 凭链 97 EIP-712 凭证直接打款。">Claim reserve tokens and tax rewards to a fresh, zero-history stealth address derived locally via Web Crypto, verified by a one-time EIP-712 voucher on Chain 97.</p>
+              <h3 data-zh="为领取生成新的收款地址">Use a fresh address for each payout</h3>
+              <p data-zh="真实领取回执使用 ERC-5564 与链 97 EIP-712 凭证，可在评委验真页核对。链上付款地址、收款地址和金额仍公开；隐身协议让收款方可用密钥识别公告，不会隐藏交易本身。下方本地工具仅生成不可花费的示意值。">Verified claim receipts use ERC-5564 and chain-97 EIP-712 vouchers. On-chain senders, recipients, and amounts remain public. Recipients use their key to identify an announcement. The protocol does not hide the transaction itself. The local tool below creates non-spendable illustrative values.</p>
               <div class="action-row">
-                <button type="button" class="btn primary" id="home-stealth-sim-btn"><span data-zh="立即本地派生隐身地址">Derive stealth address now</span><svg class="icon" aria-hidden="true"><use href="#upRight"/></svg></button>
+                <button type="button" class="btn primary" id="home-stealth-sim-btn"><span data-zh="生成本地演示字符串">Generate local illustration</span><svg class="icon" aria-hidden="true"><use href="#upRight"/></svg></button>
                 <a class="btn" href="/vault"><span data-zh="进入扫描测试工具">Open scanner</span></a>
               </div>
             </div>
@@ -425,7 +425,7 @@
               <div class="reactor-frame">
                 <canvas class="reactor-canvas" id="stealthBridge3d" width="720" height="220" aria-label="Animated ERC-5564 stealth identity severance bridge separating funding wallet from payout address"></canvas>
               </div>
-              <pre class="log-box" id="home-stealth-out" tabindex="0">Click "Derive stealth address now" to generate a fresh ERC-5564 stealth address, ephemeral public key, and 1-byte view tag locally in your browser.</pre>
+              <pre class="log-box" id="home-stealth-out" tabindex="0">This local illustration is not a valid ERC-5564 key or spendable address.</pre>
             </div>
           </div>
         </div>
@@ -454,7 +454,7 @@
         </details>
         <details>
           <summary><span class="idx">03</span><span data-zh="网络隐私">Network privacy</span><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary>
-          <div><p data-zh="经 Nym 混合网络路由的请求可向目标服务隐藏来源 IP（实测出口 185.47.253.194，0 次直连绕过）。钱包扩展和外部网页可能使用各自的网络连接。">Requests routed through Nym hide source IP from the destination (verified exit IPR 185.47.253.194, zero app clearnet bypass). Wallet extensions and external sites may open their own direct connections.</p></div>
+          <div><p data-zh="路由报告记录实测出口 IP，应用层绕过数为 0。钱包扩展和外部网页可能使用各自的网络连接。">The routing report records the observed exit IP and reports zero application bypasses. Wallet extensions and external sites may open their own direct connections.</p></div>
         </details>
         <details id="vault">
           <summary><span class="idx">04</span><span data-zh="发射与金库">Launch &amp; vault</span><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary>

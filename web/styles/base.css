@@ -2278,12 +2278,16 @@ html:lang(zh-Hans) {
   .swatch-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .swatch-btn {
+    min-height: 48px;
+  }
   .assetLinks {
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
   .assetLinks a {
+    min-height: 48px;
     font-size: 12px;
     padding: 10px 0;
   }
@@ -2736,6 +2740,115 @@ html:lang(zh-Hans) {
   .arena-lens-bar input[type="range"] {
     flex: 1;
     width: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .skip-link,
+  .btn,
+  .tab,
+  .side,
+  .mini-btn,
+  .preset-btn,
+  .filter-chip,
+  .planet-pill,
+  .pipe-tab,
+  .swatch-btn,
+  .metric-list a,
+  .links a,
+  .footline > a,
+  footer > a:last-child {
+    min-height: 48px;
+  }
+
+  button.btn {
+    align-items: center;
+    height: 48px;
+    min-height: 48px;
+  }
+
+  input.text-input,
+  input[type="number"] {
+    min-height: 48px;
+  }
+
+  .masthead .brand {
+    display: flex;
+    align-items: center;
+    width: 112px;
+    min-height: 48px;
+  }
+
+  .tools {
+    gap: 6px;
+  }
+
+  .language,
+  .language:lang(zh-Hans) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
+  }
+
+  .app {
+    height: 48px;
+    min-height: 48px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+
+  .menu {
+    align-items: center;
+    width: 48px;
+    height: 48px;
+  }
+
+  footer > a:last-child {
+    min-width: 48px;
+    justify-content: center;
+  }
+
+  .preset-btn {
+    min-width: 48px;
+    padding: 0 9px;
+  }
+
+  .mini-btn {
+    padding: 10px 9px;
+  }
+
+  .planet-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+  }
+
+  .metric-list a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .bar {
+    height: 48px;
+  }
+
+  #ratio,
+  .arena-lens-bar input[type="range"] {
+    height: 48px;
+  }
+
+  .pipe-tab {
+    justify-content: center;
+  }
+
+  footer .brand {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
   }
 }
 

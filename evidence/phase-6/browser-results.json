@@ -1,0 +1,396 @@
+{
+  "browser": "161.0.8219.4",
+  "headless": true,
+  "launchArgument": "--headless=new",
+  "deviceScaleFactor": 2,
+  "origin": "local headless preview",
+  "createdAt": "2026-12-19T08:59:49.616Z",
+  "liveChainId": 97,
+  "liveBlockNumber": "149357253",
+  "judgeProbeResults": [
+    "VERIFIED · v1.2.0 · 119 B · 400ms",
+    "VERIFIED · v1.2.0 · 119 B · 399ms",
+    "VERIFIED · v1.2.0 · 119 B · 398ms",
+    "VERIFIED · 2,787 B · 393ms"
+  ],
+  "observedCanvasFps": 60,
+  "reducedMotionIdleFrames": 0,
+  "reducedMotionInteractionFrames": 2,
+  "results": [
+    {
+      "route": "/",
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "title": "FOG LAUNCH — Bid in privacy. Shape the token.",
+      "documentHeight": 7197,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": 60,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/home-1440-en.jpg",
+        "zh": "evidence/phase-6/browser/home-1440-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/",
+      "viewport": {
+        "name": "tablet",
+        "width": 768,
+        "height": 1024
+      },
+      "httpStatus": 200,
+      "title": "FOG LAUNCH — Bid in privacy. Shape the token.",
+      "documentHeight": 8539,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/home-768-en.jpg",
+        "zh": "evidence/phase-6/browser/home-768-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/",
+      "viewport": {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "title": "FOG LAUNCH — Bid in privacy. Shape the token.",
+      "documentHeight": 9524,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/home-390-en.jpg",
+        "zh": "evidence/phase-6/browser/home-390-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/privacy",
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "title": "Privacy Boundary & Nym Report — FOG LAUNCH",
+      "documentHeight": 3111,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/privacy-1440-en.jpg",
+        "zh": "evidence/phase-6/browser/privacy-1440-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/privacy",
+      "viewport": {
+        "name": "tablet",
+        "width": 768,
+        "height": 1024
+      },
+      "httpStatus": 200,
+      "title": "Privacy Boundary & Nym Report — FOG LAUNCH",
+      "documentHeight": 3071,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/privacy-768-en.jpg",
+        "zh": "evidence/phase-6/browser/privacy-768-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/privacy",
+      "viewport": {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "title": "Privacy Boundary & Nym Report — FOG LAUNCH",
+      "documentHeight": 3366,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/privacy-390-en.jpg",
+        "zh": "evidence/phase-6/browser/privacy-390-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/vault",
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "title": "FogVault & Stealth Claims — FOG LAUNCH",
+      "documentHeight": 2941,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/vault-1440-en.jpg",
+        "zh": "evidence/phase-6/browser/vault-1440-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/vault",
+      "viewport": {
+        "name": "tablet",
+        "width": 768,
+        "height": 1024
+      },
+      "httpStatus": 200,
+      "title": "FogVault & Stealth Claims — FOG LAUNCH",
+      "documentHeight": 2716,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/vault-768-en.jpg",
+        "zh": "evidence/phase-6/browser/vault-768-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/vault",
+      "viewport": {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "title": "FogVault & Stealth Claims — FOG LAUNCH",
+      "documentHeight": 3212,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/vault-390-en.jpg",
+        "zh": "evidence/phase-6/browser/vault-390-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/judge",
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "title": "60-Second Judge Verification — FOG LAUNCH",
+      "documentHeight": 4577,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/judge-1440-en.jpg",
+        "zh": "evidence/phase-6/browser/judge-1440-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/judge",
+      "viewport": {
+        "name": "tablet",
+        "width": 768,
+        "height": 1024
+      },
+      "httpStatus": 200,
+      "title": "60-Second Judge Verification — FOG LAUNCH",
+      "documentHeight": 5107,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/judge-768-en.jpg",
+        "zh": "evidence/phase-6/browser/judge-768-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/judge",
+      "viewport": {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "title": "60-Second Judge Verification — FOG LAUNCH",
+      "documentHeight": 6378,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/judge-390-en.jpg",
+        "zh": "evidence/phase-6/browser/judge-390-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/404.html",
+      "viewport": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 900
+      },
+      "httpStatus": 200,
+      "title": "404 — FOG LAUNCH",
+      "documentHeight": 900,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/404.html-1440-en.jpg",
+        "zh": "evidence/phase-6/browser/404.html-1440-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/404.html",
+      "viewport": {
+        "name": "tablet",
+        "width": 768,
+        "height": 1024
+      },
+      "httpStatus": 200,
+      "title": "404 — FOG LAUNCH",
+      "documentHeight": 1024,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/404.html-768-en.jpg",
+        "zh": "evidence/phase-6/browser/404.html-768-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "route": "/404.html",
+      "viewport": {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      },
+      "httpStatus": 200,
+      "title": "404 — FOG LAUNCH",
+      "documentHeight": 844,
+      "horizontalOverflow": false,
+      "inlineStyles": 0,
+      "codePreservedAcrossLanguages": true,
+      "accessibleControlNames": true,
+      "smallTouchTargets": [],
+      "visibleAnimationFramesPerSecond": null,
+      "screenshots": {
+        "en": "evidence/phase-6/browser/404.html-390-en.jpg",
+        "zh": "evidence/phase-6/browser/404.html-390-zh.jpg"
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    }
+  ]
+}

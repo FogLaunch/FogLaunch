@@ -1,0 +1,18 @@
+$ node scripts/audit-browser.mjs
+{
+  "routes": 15,
+  "screenshots": 30,
+  "liveChainId": 97,
+  "liveBlockNumber": "149356379",
+  "judgeProbeResults": [
+    "VERIFIED · v1.2.0 · 119 B · 388ms",
+    "VERIFIED · v1.2.0 · 119 B · 388ms",
+    "VERIFIED · v1.2.0 · 119 B · 391ms",
+    "VERIFIED · 2,787 B · 389ms"
+  ],
+  "observedCanvasFps": 60,
+  "reducedMotionIdleFrames": 0,
+  "reducedMotionInteractionFrames": 2,
+  "undersizedMobileTargets": [],
+  "resultsPath": "evidence/phase-6/browser-results.json"
+}

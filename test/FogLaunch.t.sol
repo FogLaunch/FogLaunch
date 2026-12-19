@@ -241,6 +241,10 @@ contract FogLaunchTest is FhevmTest {
     address internal attacker = address(0xBAD);
     address internal auditor = address(0xA0D17);
     address internal stealthAlice = address(0x57EA171);
+    bytes32 internal constant VANITY_7777_SALT =
+        0x77babad892d183d883902f5b38b870018877f96cd4b19513a89bf5ac0001d8cb;
+    bytes32 internal constant ROUND_3_VANITY_SALT =
+        0xc4a7c81db52b28d03fc35b9bc2fefe1a0e37622d93e211d0d830a8c000002a00;
 
     function setUp() public override {
         super.setUp();
@@ -326,6 +330,11 @@ contract FogLaunchTest is FhevmTest {
         return abi.encodePacked(r, s, v);
     }
 
+    function _closeBiddingAfterDeadline() internal {
+        if (block.timestamp <= launcher.biddingDeadline()) vm.warp(launcher.biddingDeadline() + 1);
+        launcher.closeBidding();
+    }
+
     function _encryptBid(address user, address engineAddr, uint256 pct, uint256 faction)
         internal
         returns (externalEuint64 bidExt, externalEuint64 factionExt, bytes memory proof)
@@ -369,9 +378,9 @@ contract FogLaunchTest is FhevmTest {
         vm.deal(alice, 1 ether);
         vm.prank(alice);
         launcher.depositCover{value: 0.1 ether}();
-        assertEq(launcher.version(), "1.2.0");
+        assertEq(launcher.version(), "1.2.1");
         assertEq(launcher.vault().version(), "1.2.0");
-        assertEq(launcher.fhe().version(), "1.2.0");
+        assertEq(launcher.fhe().version(), "1.2.1");
 
         FogLauncherV2 newLauncherImpl = new FogLauncherV2();
         FogVaultV2 newVaultImpl = new FogVaultV2();
@@ -429,6 +438,35 @@ contract FogLaunchTest is FhevmTest {
             )
         );
         vm.expectRevert(FogLauncher.WrongChain.selector);
+        new ERC1967Proxy(address(launcherImpl), initData);
+    }
+
+    function test_testnetLauncherCannotUseUnverifiedFlapPortal() public {
+        vm.chainId(97);
+        bytes memory initData = abi.encodeCall(
+            FogLauncher.initialize,
+            (
+                FogLauncher.InitParams({
+                    owner: address(this),
+                    relayer: relayer,
+                    guardian: guardian,
+                    flapPortal: address(mockPortal),
+                    scamWordChecker: address(mockScam),
+                    fheProxy: address(launcher.fhe()),
+                    vaultProxy: address(launcher.vault()),
+                    announcer: address(announcer),
+                    name: "FogLaunch",
+                    symbol: "FOG",
+                    metadataCid: "cid",
+                    buyTaxBps: 100,
+                    sellTaxBps: 300,
+                    biddingDuration: 1 hours,
+                    launchGraceDuration: 1 hours
+                })
+            )
+        );
+
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
         new ERC1967Proxy(address(launcherImpl), initData);
     }
 
@@ -677,7 +715,7 @@ contract FogLaunchTest is FhevmTest {
         fhe.submitBid(bBid, bSide, bProof);
         vm.stopPrank();
 
-        launcher.closeBidding();
+        _closeBiddingAfterDeadline();
         bytes32[] memory handles = new bytes32[](3);
         handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
         handles[1] = euint64.unwrap(fhe.encryptedRedScore());
@@ -713,16 +751,16 @@ contract FogLaunchTest is FhevmTest {
             name: "FogLaunch",
             symbol: "FOG",
             meta: "bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu",
-            totalSupply: 1_000_000 ether,
+            totalSupply: 1_000_000_000 ether,
             salt: bytes32(uint256(7777)),
             quoteToken: address(0),
             dexId: 0,
             poolQuote: 0.11 ether,
-            poolToken: 500_000 ether,
+            poolToken: 800_000_000 ether,
             buyTaxRate: 100,
             sellTaxRate: 300,
-            taxDuration: 30 days,
-            antiFarmerDuration: 1 days,
+            taxDuration: 365 days,
+            antiFarmerDuration: 0,
             feeConfigs: fees,
             antiSniperMode: 0,
             exemptWindow: 0,
@@ -735,17 +773,26 @@ contract FogLaunchTest is FhevmTest {
         IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
             target: IFlapPortal.DistributionTarget.EXPLICIT,
             strategy: address(vault),
-            amount: uint128(500_000 ether),
+            amount: uint128(200_000_000 ether),
             configData: ""
         });
         IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
+
+        vm.expectRevert(FogLauncher.InvalidVanitySalt.selector);
+        launcher.launchOnFlap(params, dist, cBuy);
+        params.salt = VANITY_7777_SALT;
+        assertEq(launcher.predictedFlapTokenAddress(params.salt), address(0x9A755681ec5CCCfF0C75BE7f9699892988AE7777));
+        assertEq(
+            launcher.predictedFlapTokenAddress(ROUND_3_VANITY_SALT),
+            address(0x6c8039B88B8CA474F21d004b7Cd5520E03C17777)
+        );
 
         (address token, address pool) = launcher.launchOnFlap(params, dist, cBuy);
         assertTrue(token != address(0));
         assertTrue(pool != address(0));
         assertEq(mockPortal.lastQuoteValue(), 0.11 ether);
         assertLe(mockPortal.lastCallGas(), launcher.MAX_GAS_CAP());
-        assertEq(vault.reserveBalance(), 500_000 ether);
+        assertEq(vault.reserveBalance(), 200_000_000 ether);
         assertTrue(vault.reserveDocked());
 
         bytes32 reserveClaimId = keccak256("alice-reserve-1");
@@ -836,7 +883,7 @@ contract FogLaunchTest is FhevmTest {
         fhe.submitBid(aBid, aSide, aProof);
         vm.stopPrank();
 
-        launcher.closeBidding();
+        _closeBiddingAfterDeadline();
         bytes32[] memory handles = new bytes32[](3);
         handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
         handles[1] = euint64.unwrap(fhe.encryptedRedScore());
@@ -850,16 +897,16 @@ contract FogLaunchTest is FhevmTest {
             name: "FogLaunch",
             symbol: "FOG",
             meta: "tampered-cid",
-            totalSupply: 1_000_000 ether,
-            salt: bytes32(uint256(7777)),
+            totalSupply: 1_000_000_000 ether,
+            salt: VANITY_7777_SALT,
             quoteToken: address(0),
             dexId: 0,
             poolQuote: 0.06 ether,
-            poolToken: 500_000 ether,
+            poolToken: 800_000_000 ether,
             buyTaxRate: 200,
             sellTaxRate: 200,
-            taxDuration: 30 days,
-            antiFarmerDuration: 1 days,
+            taxDuration: 365 days,
+            antiFarmerDuration: 0,
             feeConfigs: fees,
             antiSniperMode: 0,
             exemptWindow: 0,
@@ -872,7 +919,7 @@ contract FogLaunchTest is FhevmTest {
         IFlapPortal.Distribution memory okDist = IFlapPortal.Distribution({
             target: IFlapPortal.DistributionTarget.EXPLICIT,
             strategy: address(vault),
-            amount: uint128(500_000 ether),
+            amount: uint128(200_000_000 ether),
             configData: ""
         });
         IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
@@ -885,34 +932,43 @@ contract FogLaunchTest is FhevmTest {
         IFlapPortal.Distribution memory badDist = IFlapPortal.Distribution({
             target: IFlapPortal.DistributionTarget.EXPLICIT,
             strategy: attacker,
-            amount: uint128(500_000 ether),
+            amount: uint128(200_000_000 ether),
             configData: ""
         });
         vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
         launcher.launchOnFlap(badMeta, badDist, cBuy);
     }
 
-    function test_excessCoverSweepBlockedBeforeLaunchAndAllowedAfter() public {
+    function _launchThreeDepositorCampaign(uint256 poolQuote) internal returns (FogVault vault) {
         FogFHEEngine fhe = launcher.fhe();
-        FogVault vault = launcher.vault();
+        vault = launcher.vault();
         vm.deal(alice, 1 ether);
+        vm.deal(bob, 1 ether);
+        vm.deal(attacker, 1 ether);
         (externalEuint64 aBid, externalEuint64 aSide, bytes memory aProof) = _encryptBid(alice, address(fhe), 60, 0);
         vm.startPrank(alice);
         launcher.depositCover{value: 0.1 ether}();
         fhe.submitBid(aBid, aSide, aProof);
         vm.stopPrank();
+        vm.prank(bob);
+        launcher.depositCover{value: 0.1 ether}();
+        vm.prank(attacker);
+        launcher.depositCover{value: 0.1 ether}();
 
         // Must revert before Launched
         vm.expectRevert(FogLauncher.NotSettled.selector);
         launcher.sweepPostLaunchUnusedCover(payable(alice), 0.04 ether);
 
-        launcher.closeBidding();
+        _closeBiddingAfterDeadline();
         bytes32[] memory handles = new bytes32[](3);
         handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
         handles[1] = euint64.unwrap(fhe.encryptedRedScore());
         handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
         (uint256[] memory clearVals, bytes memory proof) = publicDecrypt(handles);
         launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), proof);
+
+        vm.expectRevert(FogLauncher.NotSettled.selector);
+        launcher.sweepPostLaunchUnusedCover(payable(stealthAlice), 1);
 
         IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](2);
         fees[0] = IFlapPortal.FeeConfig({feeType: IFlapPortal.FeeSlotType.DEFLATION, bps: 6000, configData: ""});
@@ -924,16 +980,16 @@ contract FogLaunchTest is FhevmTest {
             name: "FogLaunch",
             symbol: "FOG",
             meta: launcher.metadataCid(),
-            totalSupply: 1_000_000 ether,
-            salt: bytes32(uint256(7777)),
+            totalSupply: 1_000_000_000 ether,
+            salt: VANITY_7777_SALT,
             quoteToken: address(0),
             dexId: 0,
-            poolQuote: 0.06 ether,
-            poolToken: 500_000 ether,
+            poolQuote: poolQuote,
+            poolToken: 800_000_000 ether,
             buyTaxRate: 100,
             sellTaxRate: 300,
-            taxDuration: 30 days,
-            antiFarmerDuration: 1 days,
+            taxDuration: 365 days,
+            antiFarmerDuration: 0,
             feeConfigs: fees,
             antiSniperMode: 0,
             exemptWindow: 0,
@@ -946,16 +1002,75 @@ contract FogLaunchTest is FhevmTest {
         IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
             target: IFlapPortal.DistributionTarget.EXPLICIT,
             strategy: address(vault),
-            amount: uint128(500_000 ether),
+            amount: uint128(200_000_000 ether),
             configData: ""
         });
         IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
         launcher.launchOnFlap(params, dist, cBuy);
+    }
 
-        // Excess 0.04 tBNB is now recoverable post-launch
-        uint256 beforeBal = stealthAlice.balance;
+    function test_unusedCoverReturnsEquallyAndOnlyRoundingDustCanBeSwept() public {
+        _launchThreeDepositorCampaign(0.2 ether);
+
+        // Each depositor gets an equal share. The operator cannot sweep it before claims.
+        vm.expectRevert(FogLauncher.ExcessCoverUnavailable.selector);
         launcher.sweepPostLaunchUnusedCover(payable(stealthAlice), 0.04 ether);
-        assertEq(stealthAlice.balance, beforeBal + 0.04 ether);
+
+        uint256 perParticipant = uint256(0.1 ether) / 3;
+        uint256 aliceBefore = alice.balance;
+        vm.prank(alice);
+        launcher.claimPostLaunchUnusedCover();
+        assertEq(alice.balance, aliceBefore + perParticipant);
+
+        vm.expectRevert(FogLauncher.ExcessCoverUnavailable.selector);
+        launcher.sweepPostLaunchUnusedCover(payable(stealthAlice), 1);
+
+        uint256 bobBefore = bob.balance;
+        vm.prank(bob);
+        launcher.claimPostLaunchUnusedCover();
+        assertEq(bob.balance, bobBefore + perParticipant);
+
+        uint256 attackerBefore = attacker.balance;
+        vm.prank(attacker);
+        launcher.claimPostLaunchUnusedCover();
+        assertEq(attacker.balance, attackerBefore + perParticipant);
+        assertEq(launcher.totalUnusedCoverClaimed(), perParticipant * 3);
+        assertEq(address(launcher).balance, 1);
+
+        uint256 dustBefore = stealthAlice.balance;
+        launcher.sweepPostLaunchUnusedCover(payable(stealthAlice), 1);
+        assertEq(stealthAlice.balance, dustBefore + 1);
+        assertEq(address(launcher).balance, 0);
+
+        vm.prank(alice);
+        vm.expectRevert(FogLauncher.NotDeposited.selector);
+        launcher.claimPostLaunchUnusedCover();
+    }
+
+    function testUnusedCoverSmallerThanParticipantCountWaitsForAllClaims() public {
+        _launchThreeDepositorCampaign(0.3 ether - 2);
+        uint256 aliceBefore = alice.balance;
+        uint256 bobBefore = bob.balance;
+        uint256 attackerBefore = attacker.balance;
+
+        vm.expectRevert(FogLauncher.ExcessCoverUnavailable.selector);
+        launcher.sweepPostLaunchUnusedCover(payable(stealthAlice), 2);
+
+        vm.prank(alice);
+        launcher.claimPostLaunchUnusedCover();
+        vm.prank(bob);
+        launcher.claimPostLaunchUnusedCover();
+        vm.prank(attacker);
+        launcher.claimPostLaunchUnusedCover();
+
+        assertEq(alice.balance, aliceBefore);
+        assertEq(bob.balance, bobBefore);
+        assertEq(attacker.balance, attackerBefore);
+        assertEq(launcher.unusedCoverClaimCount(), 3);
+        assertEq(launcher.totalUnusedCoverClaimed(), 0);
+        assertEq(address(launcher).balance, 2);
+
+        launcher.sweepPostLaunchUnusedCover(payable(stealthAlice), 2);
         assertEq(address(launcher).balance, 0);
     }
 
@@ -989,7 +1104,7 @@ contract FogLaunchTest is FhevmTest {
         fhe.submitBid(aBid, aSide, aProof);
         vm.stopPrank();
 
-        launcher.closeBidding();
+        _closeBiddingAfterDeadline();
         bytes32[] memory handles = new bytes32[](3);
         handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
         handles[1] = euint64.unwrap(fhe.encryptedRedScore());
@@ -1003,16 +1118,16 @@ contract FogLaunchTest is FhevmTest {
             name: "FogLaunch",
             symbol: "FOG",
             meta: launcher.metadataCid(),
-            totalSupply: 1_000_000 ether,
+            totalSupply: 1_000_000_000 ether,
             salt: bytes32(uint256(7777)),
             quoteToken: address(0x1234),
             dexId: 0,
             poolQuote: 0.06 ether,
-            poolToken: 500_000 ether,
+            poolToken: 800_000_000 ether,
             buyTaxRate: 200,
             sellTaxRate: 200,
-            taxDuration: 30 days,
-            antiFarmerDuration: 1 days,
+            taxDuration: 365 days,
+            antiFarmerDuration: 0,
             feeConfigs: fees,
             antiSniperMode: 0,
             exemptWindow: 0,
@@ -1025,7 +1140,7 @@ contract FogLaunchTest is FhevmTest {
         IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
             target: IFlapPortal.DistributionTarget.EXPLICIT,
             strategy: address(vault),
-            amount: uint128(500_000 ether),
+            amount: uint128(200_000_000 ether),
             configData: ""
         });
         IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
@@ -1084,7 +1199,7 @@ contract FogLaunchTest is FhevmTest {
         vm.prank(alice);
         launcher.depositCover{value: 0.1 ether}();
 
-        launcher.closeBidding();
+        _closeBiddingAfterDeadline();
         // Phase is still Bidding before finalizeSettlement, but fhe.biddingOpen is now false -> deposit MUST revert!
         vm.prank(bob);
         vm.expectRevert(FogLauncher.WindowClosed.selector);
@@ -1101,7 +1216,7 @@ contract FogLaunchTest is FhevmTest {
         fhe.submitBid(aBid, aSide, aProof);
         vm.stopPrank();
 
-        launcher.closeBidding();
+        _closeBiddingAfterDeadline();
         bytes32[] memory handles = new bytes32[](3);
         handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
         handles[1] = euint64.unwrap(fhe.encryptedRedScore());
@@ -1115,16 +1230,16 @@ contract FogLaunchTest is FhevmTest {
             name: "FogLaunch",
             symbol: "FOG",
             meta: launcher.metadataCid(),
-            totalSupply: 1_000_000 ether,
+            totalSupply: 1_000_000_000 ether,
             salt: bytes32(uint256(7777)),
             quoteToken: address(0),
             dexId: 0,
             poolQuote: 0,
-            poolToken: 500_000 ether,
+            poolToken: 800_000_000 ether,
             buyTaxRate: 200,
             sellTaxRate: 200,
-            taxDuration: 30 days,
-            antiFarmerDuration: 1 days,
+            taxDuration: 365 days,
+            antiFarmerDuration: 0,
             feeConfigs: fees,
             antiSniperMode: 0,
             exemptWindow: 0,
@@ -1137,12 +1252,230 @@ contract FogLaunchTest is FhevmTest {
         IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
             target: IFlapPortal.DistributionTarget.EXPLICIT,
             strategy: address(vault),
-            amount: uint128(500_000 ether),
+            amount: uint128(200_000_000 ether),
             configData: ""
         });
         IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
         vm.expectRevert(FogLauncher.InsufficientPoolQuote.selector);
         launcher.launchOnFlap(zeroPool, dist, cBuy);
+
+        zeroPool.poolQuote = 0.11 ether;
+        zeroPool.creatorBuyQuote = 0;
+        vm.expectRevert(FogLauncher.InsufficientPoolQuote.selector);
+        launcher.launchOnFlap(zeroPool, dist, cBuy);
+    }
+
+    function test_launchOnFlapRequiresExplicitVaultReserveAndExactSupplySplit() public {
+        FogFHEEngine fhe = launcher.fhe();
+        FogVault vault = launcher.vault();
+        vm.deal(alice, 1 ether);
+        (externalEuint64 bid, externalEuint64 side, bytes memory proof) = _encryptBid(alice, address(fhe), 60, 0);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(bid, side, proof);
+        vm.stopPrank();
+
+        _closeBiddingAfterDeadline();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory decryptProof) = publicDecrypt(handles);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), decryptProof);
+
+        IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](2);
+        fees[0] = IFlapPortal.FeeConfig({feeType: IFlapPortal.FeeSlotType.DEFLATION, bps: 6000, configData: ""});
+        fees[1] = IFlapPortal.FeeConfig({
+            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 4000, configData: abi.encode(address(vault))
+        });
+        IFlapPortal.CreateTaxTokenParams memory params = IFlapPortal.CreateTaxTokenParams({
+            name: "FogLaunch",
+            symbol: "FOG",
+            meta: launcher.metadataCid(),
+            totalSupply: 1_000_000_000 ether,
+            salt: VANITY_7777_SALT,
+            quoteToken: address(0),
+            dexId: 0,
+            poolQuote: 0.06 ether,
+            poolToken: 800_000_000 ether,
+            buyTaxRate: 100,
+            sellTaxRate: 300,
+            taxDuration: 365 days,
+            antiFarmerDuration: 0,
+            feeConfigs: fees,
+            antiSniperMode: 0,
+            exemptWindow: 0,
+            exemptAddrs: new address[](0),
+            creatorBuyQuote: 0,
+            extensionID: bytes32(0),
+            extensionData: "",
+            commissionReceiver: address(0)
+        });
+        IFlapPortal.Distribution memory none = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.NONE, strategy: address(0), amount: 0, configData: ""
+        });
+        IFlapPortal.CreatorBuyParams memory creatorBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
+
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(params, none, creatorBuy);
+
+        IFlapPortal.Distribution memory wrongSplit = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: address(vault),
+            amount: uint128(300_000_000 ether),
+            configData: ""
+        });
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(params, wrongSplit, creatorBuy);
+
+        IFlapPortal.Distribution memory validReserve = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: address(vault),
+            amount: uint128(200_000_000 ether),
+            configData: ""
+        });
+        params.poolToken = 800_000_000 ether;
+        params.creatorBuyQuote = 0.01 ether;
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(params, validReserve, creatorBuy);
+
+        params.creatorBuyQuote = 0;
+        creatorBuy.permitData = hex"1234";
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(params, validReserve, creatorBuy);
+
+        creatorBuy.permitData = "";
+        params.taxDuration = 30 days;
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(params, validReserve, creatorBuy);
+
+        params.taxDuration = 365 days;
+        params.antiFarmerDuration = 1 days;
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(params, validReserve, creatorBuy);
+
+        params.antiFarmerDuration = 0;
+        params.poolToken -= 1;
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(params, validReserve, creatorBuy);
+
+        params.poolToken = 800_000_000 ether;
+        validReserve.amount -= 1;
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(params, validReserve, creatorBuy);
+    }
+
+    function test_zeroVoteSettlementIsRejected() public {
+        _closeBiddingAfterDeadline();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(launcher.fhe().encryptedTotalBid());
+        handles[1] = euint64.unwrap(launcher.fhe().encryptedRedScore());
+        handles[2] = euint64.unwrap(launcher.fhe().encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory decryptProof) = publicDecrypt(handles);
+        vm.expectRevert(FogFHEEngine.NoVotes.selector);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), decryptProof);
+    }
+
+    function test_closeBiddingCannotRevealBeforeDeadline() public {
+        vm.expectRevert(FogLauncher.DeadlineNotReached.selector);
+        launcher.closeBidding();
+
+        vm.warp(launcher.biddingDeadline() + 1);
+        launcher.closeBidding();
+        assertFalse(launcher.fhe().biddingOpen());
+    }
+
+    function test_launchOnFlapRejectsUncommittedCreatorBuyQuote() public {
+        FogFHEEngine fhe = launcher.fhe();
+        FogVault vault = launcher.vault();
+        vm.deal(alice, 1 ether);
+        (externalEuint64 bid, externalEuint64 side, bytes memory proof) = _encryptBid(alice, address(fhe), 60, 0);
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(bid, side, proof);
+        vm.stopPrank();
+        _closeBiddingAfterDeadline();
+
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory decryptProof) = publicDecrypt(handles);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), decryptProof);
+
+        IFlapPortal.FeeConfig[] memory fees = new IFlapPortal.FeeConfig[](2);
+        fees[0] = IFlapPortal.FeeConfig({feeType: IFlapPortal.FeeSlotType.DEFLATION, bps: 6000, configData: ""});
+        fees[1] = IFlapPortal.FeeConfig({
+            feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 4000, configData: abi.encode(address(vault))
+        });
+        IFlapPortal.CreateTaxTokenParams memory params = IFlapPortal.CreateTaxTokenParams({
+            name: "FogLaunch",
+            symbol: "FOG",
+            meta: launcher.metadataCid(),
+            totalSupply: 1_000_000_000 ether,
+            salt: bytes32(uint256(7777)),
+            quoteToken: address(0),
+            dexId: 0,
+            poolQuote: 0.06 ether,
+            poolToken: 800_000_000 ether,
+            buyTaxRate: 100,
+            sellTaxRate: 300,
+            taxDuration: 365 days,
+            antiFarmerDuration: 0,
+            feeConfigs: fees,
+            antiSniperMode: 0,
+            exemptWindow: 0,
+            exemptAddrs: new address[](0),
+            creatorBuyQuote: 0.01 ether,
+            extensionID: bytes32(0),
+            extensionData: "",
+            commissionReceiver: address(0)
+        });
+        IFlapPortal.Distribution memory reserve = IFlapPortal.Distribution({
+            target: IFlapPortal.DistributionTarget.EXPLICIT,
+            strategy: address(vault),
+            amount: uint128(200_000_000 ether),
+            configData: ""
+        });
+        IFlapPortal.CreatorBuyParams memory creatorBuy = IFlapPortal.CreatorBuyParams({
+            minOutputAmount: 0, permitData: ""
+        });
+
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(params, reserve, creatorBuy);
+    }
+
+    function test_equalFactionScoresAwardRed() public {
+        FogFHEEngine fhe = launcher.fhe();
+        vm.deal(alice, 1 ether);
+        vm.deal(bob, 1 ether);
+        (externalEuint64 aliceBid, externalEuint64 aliceSide, bytes memory aliceProof) =
+            _encryptBid(alice, address(fhe), 50, 0);
+        (externalEuint64 bobBid, externalEuint64 bobSide, bytes memory bobProof) =
+            _encryptBid(bob, address(fhe), 50, 1);
+
+        vm.startPrank(alice);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(aliceBid, aliceSide, aliceProof);
+        vm.stopPrank();
+        vm.startPrank(bob);
+        launcher.depositCover{value: 0.1 ether}();
+        fhe.submitBid(bobBid, bobSide, bobProof);
+        vm.stopPrank();
+
+        _closeBiddingAfterDeadline();
+        bytes32[] memory handles = new bytes32[](3);
+        handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
+        handles[1] = euint64.unwrap(fhe.encryptedRedScore());
+        handles[2] = euint64.unwrap(fhe.encryptedBlueScore());
+        (uint256[] memory clearVals, bytes memory decryptProof) = publicDecrypt(handles);
+        assertEq(clearVals[0], 100);
+        assertEq(clearVals[1], 50);
+        assertEq(clearVals[2], 50);
+        launcher.finalizeSettlement(uint64(clearVals[0]), uint64(clearVals[1]), uint64(clearVals[2]), decryptProof);
+
+        assertEq(fhe.disclosedWinningFaction(), fhe.RED());
+        assertEq(launcher.activeWinningPreset().faction, fhe.RED());
     }
 
     function test_vaultSafelyRescuesNonStandardVoidReturnErc20() public {
@@ -1229,7 +1562,7 @@ contract FogLaunchTest is FhevmTest {
         fhe.submitBid(bBid, bSide, bProof);
         vm.stopPrank();
 
-        launcher.closeBidding();
+        _closeBiddingAfterDeadline();
         bytes32[] memory handles = new bytes32[](3);
         handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
         handles[1] = euint64.unwrap(fhe.encryptedRedScore());
@@ -1254,16 +1587,16 @@ contract FogLaunchTest is FhevmTest {
             name: "FogLaunch",
             symbol: "FOG",
             meta: launcher.metadataCid(),
-            totalSupply: 1_000_000 ether,
-            salt: bytes32(uint256(7777)),
+            totalSupply: 1_000_000_000 ether,
+            salt: VANITY_7777_SALT,
             quoteToken: address(0),
             dexId: 0,
             poolQuote: 0.11 ether,
-            poolToken: 500_000 ether,
+            poolToken: 800_000_000 ether,
             buyTaxRate: 100,
             sellTaxRate: 300, // RED sell tax must be rejected when BLUE won!
-            taxDuration: 30 days,
-            antiFarmerDuration: 1 days,
+            taxDuration: 365 days,
+            antiFarmerDuration: 0,
             feeConfigs: redFees,
             antiSniperMode: 0,
             exemptWindow: 0,
@@ -1276,7 +1609,7 @@ contract FogLaunchTest is FhevmTest {
         IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
             target: IFlapPortal.DistributionTarget.EXPLICIT,
             strategy: address(vault),
-            amount: uint128(500_000 ether),
+            amount: uint128(200_000_000 ether),
             configData: ""
         });
         IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
@@ -1297,6 +1630,7 @@ contract FogLaunchTest is FhevmTest {
             feeType: IFlapPortal.FeeSlotType.MARKETING, bps: 4000, configData: abi.encode(address(vault))
         });
         p.feeConfigs = blueFees;
+        p.salt = VANITY_7777_SALT;
         (address token, address pool) = launcher.launchOnFlap(p, dist, cBuy);
         assertTrue(token != address(0) && pool != address(0));
         assertEq(launcher.buyTaxBps(), 100);
@@ -1313,7 +1647,7 @@ contract FogLaunchTest is FhevmTest {
         fhe.submitBid(aBid, aSide, aProof);
         vm.stopPrank();
 
-        launcher.closeBidding();
+        _closeBiddingAfterDeadline();
         bytes32[] memory handles = new bytes32[](3);
         handles[0] = euint64.unwrap(fhe.encryptedTotalBid());
         handles[1] = euint64.unwrap(fhe.encryptedRedScore());
@@ -1331,16 +1665,16 @@ contract FogLaunchTest is FhevmTest {
             name: "FogLaunch",
             symbol: "FOG",
             meta: launcher.metadataCid(),
-            totalSupply: 1_000_000 ether,
-            salt: bytes32(uint256(7777)),
+            totalSupply: 1_000_000_000 ether,
+            salt: VANITY_7777_SALT,
             quoteToken: address(0),
             dexId: 0,
             poolQuote: 0.06 ether,
-            poolToken: 500_000 ether,
+            poolToken: 800_000_000 ether,
             buyTaxRate: 100,
             sellTaxRate: 300,
-            taxDuration: 30 days,
-            antiFarmerDuration: 1 days,
+            taxDuration: 365 days,
+            antiFarmerDuration: 0,
             feeConfigs: badVaultFees,
             antiSniperMode: 0,
             exemptWindow: 0,
@@ -1353,7 +1687,7 @@ contract FogLaunchTest is FhevmTest {
         IFlapPortal.Distribution memory dist = IFlapPortal.Distribution({
             target: IFlapPortal.DistributionTarget.EXPLICIT,
             strategy: address(vault),
-            amount: uint128(500_000 ether),
+            amount: uint128(200_000_000 ether),
             configData: ""
         });
         IFlapPortal.CreatorBuyParams memory cBuy = IFlapPortal.CreatorBuyParams({minOutputAmount: 0, permitData: ""});
@@ -1362,8 +1696,15 @@ contract FogLaunchTest is FhevmTest {
         vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
         launcher.launchOnFlap(p, dist, cBuy);
 
+        badVaultFees[1].feeType = IFlapPortal.FeeSlotType.DEFLATION;
+        badVaultFees[1].configData = "";
+        p.feeConfigs = badVaultFees;
+        vm.expectRevert(FogLauncher.InvalidLaunchParams.selector);
+        launcher.launchOnFlap(p, dist, cBuy);
+
         // Wrong 50/50 split must revert
         badVaultFees[0].bps = 5000;
+        badVaultFees[1].feeType = IFlapPortal.FeeSlotType.MARKETING;
         badVaultFees[1].bps = 5000;
         badVaultFees[1].configData = abi.encode(address(vault));
         p.feeConfigs = badVaultFees;

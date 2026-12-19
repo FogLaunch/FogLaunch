@@ -4,19 +4,14 @@ pragma solidity ^0.8.27;
 import {Script, console2} from "forge-std/Script.sol";
 import {FogFHEEngine} from "../src/FogFHEEngine.sol";
 import {FogLauncher} from "../src/FogLauncher.sol";
-import {FogVault} from "../src/FogVault.sol";
 
 /// @title UpgradeFogLaunch97
-/// @notice Upgrades the live BSC Testnet 97 UUPS proxies to v1.1.5 and syncs the verified official Flap metadata CID.
+/// @notice Candidate v1.2.1 upgrade for the existing BSC Testnet 97 Launcher and FHE proxies. This script has not been executed.
 contract UpgradeFogLaunch97 is Script {
     uint256 internal constant TESTNET_CHAIN_ID = 97;
 
     address payable internal constant LAUNCHER_PROXY_97 = payable(0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90);
     address internal constant FHE_PROXY_97 = 0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B;
-    address payable internal constant VAULT_PROXY_97 = payable(0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2);
-
-    string internal constant OFFICIAL_METADATA_CID = "bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu";
-
     function run() external {
         require(block.chainid == TESTNET_CHAIN_ID, "FogLaunch: BSC Testnet 97 only");
         uint256 privateKey = vm.envUint("FOGLAUNCH_PRIVATE_KEY");
@@ -25,19 +20,12 @@ contract UpgradeFogLaunch97 is Script {
 
         FogLauncher newLauncherImpl = new FogLauncher();
         FogFHEEngine newFheImpl = new FogFHEEngine();
-        FogVault newVaultImpl = new FogVault();
-
-        FogLauncher(LAUNCHER_PROXY_97).upgradeToAndCall(
-            address(newLauncherImpl),
-            abi.encodeCall(FogLauncher.setMetadataCid, (OFFICIAL_METADATA_CID))
-        );
+        FogLauncher(LAUNCHER_PROXY_97).upgradeToAndCall(address(newLauncherImpl), "");
         FogFHEEngine(FHE_PROXY_97).upgradeToAndCall(address(newFheImpl), "");
-        FogVault(VAULT_PROXY_97).upgradeToAndCall(address(newVaultImpl), "");
 
         vm.stopBroadcast();
 
-        console2.log("FogLauncherImplV1_1_5:", address(newLauncherImpl));
-        console2.log("FogFHEEngineImplV1_1_5:", address(newFheImpl));
-        console2.log("FogVaultImplV1_1_5:", address(newVaultImpl));
+        console2.log("FogLauncherImplV1_2_1:", address(newLauncherImpl));
+        console2.log("FogFHEEngineImplV1_2_1:", address(newFheImpl));
     }
 }

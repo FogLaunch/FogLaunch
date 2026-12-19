@@ -53,6 +53,10 @@ test('GET /api/routing-report returns valid Nym routing report JSON', async () =
   assert.equal(body.report, 'nym-routing-report');
   assert.equal(body.status, 'pass');
   assert.equal(body.sourceIpCheck.differ, true);
+  assert.equal(body.bypassCheck.appBypassCount, 0);
+  assert.deepEqual(body.bypassCheck.appBypassHostSha256, []);
+  assert.equal('setupHosts' in body.bypassCheck, false);
+  assert.equal('appBypassHosts' in body.bypassCheck, false);
 });
 
 test('GET /api/state queries BSC 97 with cache-control headers', async () => {
@@ -76,6 +80,25 @@ test('POST /api/relayer/voucher rejects unauthenticated callers and validates in
   process.env.FOGLAUNCH_VOUCHER_AUTH_TOKEN = voucherToken;
   process.env.FOGLAUNCH_VAULT_ADDRESS = '0x3333333333333333333333333333333333333333';
   try {
+    const wrongContentTypeRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${voucherToken}`, 'content-type': 'text/plain' },
+      body: JSON.stringify({ claimType: 'tax' }),
+    });
+    assert.equal(wrongContentTypeRes.status, 415);
+    assert.equal((await wrongContentTypeRes.json()).error, 'UNSUPPORTED_MEDIA_TYPE');
+
+    const extraFieldRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${voucherToken}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ claimType: 'invalid', ignoredField: 'unexpected' }),
+    });
+    assert.equal(extraFieldRes.status, 400);
+    assert.equal((await extraFieldRes.json()).error, 'INVALID_SCHEMA');
+
     const badRes = await fetch(`${baseUrl}/api/relayer/voucher`, {
       method: 'POST',
       headers: {

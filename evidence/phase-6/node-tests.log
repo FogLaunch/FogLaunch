@@ -1,0 +1,16 @@
+✔ GET /health reports BSC 97 relayer status (16.436334ms)
+✔ GET /api/routing-report returns valid Nym routing report JSON (2.232417ms)
+✔ GET /api/state queries BSC 97 with cache-control headers (456.495208ms)
+✔ POST /api/relayer/voucher rejects unauthenticated callers and validates inputs when authorized (85.415084ms)
+✔ GET /api/state never exposes the selected RPC endpoint or provider errors (4.46075ms)
+✔ concurrent voucher requests consume a claim ID atomically (21.931667ms)
+✔ failed voucher signing releases its claim ID reservation (32.499459ms)
+✔ edge proxy rejects non-JSON and upstream failure bodies without disclosure (5028.945958ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5099.999959

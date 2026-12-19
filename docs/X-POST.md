@@ -20,8 +20,8 @@ Try the live 60s dual-view walkthrough: https://foglaunchpad.tech
 
 ## Post 2 (Privacy Boundary & Receipts Reply)
 
-Every privacy claim has a receipt — zero fake mocks:
+Verified privacy behavior has linked receipts; local illustrations are labeled:
 
 1. **Public Chain View vs Private Cockpit**: Watchers see uniform `0.1 tBNB` cover + opaque ciphertext handles. Only 3 KMS-verified aggregates disclose at settlement; individual bids stay private under FHE ACL (with optional selective auditor disclosure).
-2. **Safety Guarantees**: Permissionless 100% timeout refunds if a launch never fires, live Flap BSC 97 `isScamWord` gating, fixed claim budgets, and EIP-712 one-time stealth vouchers.
+2. **Safety Guarantees**: Permissionless 100% timeout refunds if a launch never fires, live Flap BSC 97 `isScamWord` gating, fixed claim budgets, and EIP-712 one-time stealth vouchers. Public chain senders, recipient addresses, and claim amounts remain visible.
 3. **Live API & Judge Pack**: https://foglaunchpad.tech/judge

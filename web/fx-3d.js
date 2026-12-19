@@ -21,6 +21,78 @@
     grid: 'rgba(243, 203, 202, 0.08)',
   };
 
+  function runCanvasAnimation(canvas, draw) {
+    let visible = false;
+    let frameId = 0;
+
+    const resizeCanvas = () => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      // Keep canvas backing pixels sharp on HiDPI screens without unbounded GPU memory.
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.round(rect.width * scale));
+      const height = Math.max(1, Math.round(rect.height * scale));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+    };
+
+    const stop = () => {
+      if (!frameId) return;
+      window.cancelAnimationFrame(frameId);
+      frameId = 0;
+    };
+
+    const scheduleFrame = () => {
+      if (!visible || document.hidden || frameId) return;
+      frameId = window.requestAnimationFrame(() => {
+        frameId = 0;
+        if (!visible || document.hidden) return;
+        draw();
+        if (!REDUCED_MOTION) scheduleFrame();
+      });
+    };
+
+    const start = () => {
+      if (visible && !document.hidden) scheduleFrame();
+    };
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) start();
+        else stop();
+      }, { rootMargin: '120px' });
+      observer.observe(canvas);
+    } else {
+      visible = true;
+      start();
+    }
+
+    if ('ResizeObserver' in window) {
+      const resizeObserver = new ResizeObserver(() => {
+        resizeCanvas();
+        start();
+      });
+      resizeObserver.observe(canvas);
+    } else {
+      window.addEventListener('resize', resizeCanvas, { passive: true });
+    }
+    window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener?.('change', resizeCanvas);
+    resizeCanvas();
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+      else start();
+    });
+    if (REDUCED_MOTION) {
+      window.addEventListener('pointermove', scheduleFrame, { passive: true });
+      window.addEventListener('click', scheduleFrame, { passive: true });
+      window.addEventListener('input', scheduleFrame, { passive: true });
+    }
+  }
+
   // --- Shared 3D Math Helpers ---
   function rotate3D(p, rx, ry, rz = 0) {
     let [x, y, z] = p;
@@ -394,9 +466,8 @@
         h - 12,
       );
 
-      requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+    runCanvasAnimation(canvas, frame);
   }
 
   // =========================================================================
@@ -602,7 +673,7 @@
         ctx.fillText(o.kind === 'sell' ? `POST-LAUNCH SELL · ${o.hash}` : `COVER 0.100 tBNB · ${o.hash}`, listX + 14, y + 18);
         ctx.fillStyle = 'rgba(243,203,202,0.52)';
         ctx.font = '500 11px "Geist Mono", ui-monospace, monospace';
-        ctx.fillText(o.kind === 'sell' ? '2% TAX → FOGVAULT (PUBLIC POOL)' : 'BID: •••••• · FACTION: •••••• · IP: NYM 185.47.253.194', listX + 14, y + 34);
+        ctx.fillText(o.kind === 'sell' ? '2% TAX → FOGVAULT (PUBLIC POOL)' : 'BID: •••••• · FACTION: •••••• · NYM ROUTE', listX + 14, y + 34);
       });
     }
 
@@ -807,9 +878,8 @@
       ctx.textAlign = 'center';
       ctx.fillText('◄ FOG ►', splitX, h * 0.5 + 4);
 
-      requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+    runCanvasAnimation(canvas, frame);
   }
 
   // =========================================================================
@@ -860,9 +930,8 @@
         ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
         ctx.fillStyle = COLORS.amber; ctx.textAlign = 'center';
         ctx.fillText(`HOMOMORPHIC LATTICE · ${st.count} SEALED euint64 SUMMED`, cx, h - 14);
-        requestAnimationFrame(drawFhe);
       }
-      requestAnimationFrame(drawFhe);
+      runCanvasAnimation(fheCanvas, drawFhe);
     }
 
     // Stage 03: 3D Atomic Flap Pool Launch Reactor
@@ -909,9 +978,8 @@
           ctx.fillStyle = 'rgba(243,203,202,0.75)';
           ctx.fillText(n.sub, n.x, n.y + 13);
         }
-        requestAnimationFrame(drawFlap);
       }
-      requestAnimationFrame(drawFlap);
+      runCanvasAnimation(flapCanvas, drawFlap);
     }
 
     // Stage 04: Stealth Identity Severance Bridge
@@ -954,12 +1022,12 @@
         ctx.beginPath(); ctx.roundRect(w * 0.5 - 64, cy - 15, 128, 30, 15); ctx.fill(); ctx.stroke();
         ctx.font = '700 10px "Geist Mono", ui-monospace, monospace';
         ctx.fillStyle = COLORS.red; ctx.textAlign = 'center';
-        ctx.fillText('ZERO WALLET LINK', w * 0.5, cy + 4);
+        ctx.fillText('FRESH PAYOUT ADDRESS', w * 0.5, cy + 4);
 
-        // Left: Main Funding Wallet; Right: Fresh Zero-History Stealth Node
+        // Funding and payout endpoints are public; recipient keys identify the payout announcement.
         for (const [x, title, sub, col] of [
-          [lx, 'MAIN WALLET', '0.1 tBNB Cover', COLORS.blush],
-          [rx, 'STEALTH NODE', '0x... (Fresh)', COLORS.mint],
+          [lx, 'FUNDING WALLET', 'Sender visible', COLORS.blush],
+          [rx, 'PAYOUT ADDRESS', 'Recipient key scan', COLORS.mint],
         ]) {
           ctx.beginPath(); ctx.arc(x, cy, 38 + (x === rx ? pulse * 10 : 0), 0, Math.PI * 2);
           ctx.fillStyle = '#151012'; ctx.fill();
@@ -967,9 +1035,8 @@
           ctx.fillStyle = col; ctx.fillText(title, x, cy - 2);
           ctx.fillStyle = 'rgba(243,203,202,0.75)'; ctx.fillText(sub, x, cy + 14);
         }
-        requestAnimationFrame(drawStealth);
       }
-      requestAnimationFrame(drawStealth);
+      runCanvasAnimation(stealthCanvas, drawStealth);
     }
   }
 
@@ -1081,9 +1148,8 @@
       ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
       ctx.fillStyle = 'rgba(243,203,202,0.55)'; ctx.textAlign = 'center';
       ctx.fillText('DRAG TO ROTATE 3D FOGVAULT · BALANCE-DELTA ACCOUNTING', cx, h - 14);
-      requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+    runCanvasAnimation(canvas, frame);
   }
 
   // =========================================================================
@@ -1162,9 +1228,8 @@
       ctx.font = '600 11px "Geist Mono", ui-monospace, monospace';
       ctx.fillStyle = 'rgba(243,203,202,0.52)'; ctx.textAlign = 'center';
       ctx.fillText('DRAG TO INSPECT 3D PRIVACY SHIELDS · CLICK FILTER CHIPS TO EXPLODE VIEW', cx, h - 14);
-      requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+    runCanvasAnimation(canvas, frame);
   }
 
   // =========================================================================
@@ -1215,8 +1280,10 @@
         name: '$FOG · Round-3',
         type: 'red',
         live: true,
-        tagEn: 'LIVE BSC 97 · RED WON (v1.2.0)',
-        tagZh: 'BSC 97 实网 · 红队胜出 (v1.2.0)',
+        tagEn: 'VERIFIED RECEIPTS · BSC 97 · RED WON (v1.2.0)',
+        tagZh: '已验真回执 · BSC 97 · 红队胜出 (v1.2.0)',
+        statusEn: 'VERIFIED RECEIPTS',
+        statusZh: '回执已验真',
         x: 0.28, y: 0.42, r: 44, brightness: 0.98,
         voteEn: 'RED 85 vs BLUE 40 (68% Red · KMS Verified)',
         voteZh: '红队 85 vs 蓝队 40（红队 68% · KMS 链上验签）',
@@ -1227,7 +1294,7 @@
         metricLabelEn: 'Reserved / Stealth Claimed',
         metricLabelZh: '预留锁仓 / 隐身已领',
         metricVal: '200M Docked · 10M Claimed',
-        vaultBal: '0.0300 tBNB',
+        vaultBal: '—',
         address: '0x6c8039B88B8CA474F21d004b7Cd5520E03C17777',
         explorer: 'https://testnet.bscscan.com/token/0x6c8039B88B8CA474F21d004b7Cd5520E03C17777',
       },
@@ -1236,19 +1303,21 @@
         name: '$FOG · Round-1',
         type: 'fog',
         live: true,
-        tagEn: 'LIVE BSC 97 · SEALED BIDDING',
-        tagZh: 'BSC 97 实网 · 秘密认购中',
+        tagEn: 'READING BSC TESTNET 97…',
+        tagZh: '正在读取 BSC 测试网 97…',
+        statusEn: 'READING BSC 97…',
+        statusZh: '正在读取 BSC 97…',
         x: 0.52, y: 0.50, r: 38, brightness: 0.86,
-        voteEn: 'ENCRYPTED (Zama FHEVM euint64 · Live)',
-        voteZh: '全程加密中（Zama FHEVM euint64 · 开雾前不可见）',
-        tax: 'TBD (1%/3% Burn OR 1%/1% LP)',
-        splitEn: 'Locked on-chain · Decided at KMS Reveal',
-        splitZh: '双模型已锁入合约 · 截标开雾瞬间生效',
-        liquidity: '0.10 tBNB Escrowed (Live)',
+        voteEn: '—',
+        voteZh: '—',
+        tax: '—',
+        splitEn: '—',
+        splitZh: '—',
+        liquidity: '—',
         metricLabelEn: 'Protection Mode',
         metricLabelZh: '隐私防护状态',
-        metricVal: 'Uniform 0.1 tBNB Cover + Nym IPR',
-        vaultBal: '0.0300 tBNB',
+        metricVal: '—',
+        vaultBal: '—',
         address: '0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90',
         explorer: 'https://testnet.bscscan.com/address/0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90',
       },
@@ -1257,8 +1326,10 @@
         name: '$FOG · Round-2',
         type: 'red',
         live: true,
-        tagEn: 'LIVE BSC 97 · LAUNCHED (v1.1.5)',
-        tagZh: 'BSC 97 实网 · 已完成闭环 (v1.1.5)',
+        tagEn: 'VERIFIED RECEIPTS · BSC 97 · ROUND-2 (v1.1.5)',
+        tagZh: '已验真回执 · BSC 97 · 第二轮 (v1.1.5)',
+        statusEn: 'VERIFIED RECEIPTS',
+        statusZh: '回执已验真',
         x: 0.72, y: 0.34, r: 34, brightness: 0.82,
         voteEn: 'RED 80 vs BLUE 55 (59% Red · KMS Verified)',
         voteZh: '红队 80 vs 蓝队 55（红队 59% · KMS 链上验签）',
@@ -1280,6 +1351,8 @@
         live: false,
         tagEn: 'SIMULATION · BLUE DEEP LP',
         tagZh: '演示星球 · 蓝队厚池流动型',
+        statusEn: 'SIMULATION · BLUE LP',
+        statusZh: '演示 · 蓝队厚池',
         x: 0.78, y: 0.68, r: 52, brightness: 0.94,
         voteEn: 'BLUE 64% vs RED 36% (Deep LP Mandate)',
         voteZh: '蓝队 64% vs 红队 36%（低税厚池胜出）',
@@ -1301,6 +1374,8 @@
         live: false,
         tagEn: 'SIMULATION · RED DEFLATION',
         tagZh: '演示星球 · 红队通缩燃烧型',
+        statusEn: 'SIMULATION · RED BURN',
+        statusZh: '演示 · 红队通缩',
         x: 0.22, y: 0.74, r: 40, brightness: 0.78,
         voteEn: 'RED 71% vs BLUE 29% (Deflation Mandate)',
         voteZh: '红队 71% vs 蓝队 29%（通缩燃烧胜出）',
@@ -1322,6 +1397,8 @@
         live: false,
         tagEn: 'SIMULATION · IN FOG',
         tagZh: '演示星球 · 秘密认购迷雾中',
+        statusEn: 'SIMULATION · SEALED',
+        statusZh: '演示 · 密文封存',
         x: 0.48, y: 0.20, r: 28, brightness: 0.65,
         voteEn: 'SEALED · 24 Uniform 0.1 tBNB Deposits',
         voteZh: '加密封印中 · 24 笔等额 0.1 tBNB 押金',
@@ -1340,6 +1417,59 @@
 
     let selectedId = PLANETS[0].id;
     let hoveredId = null;
+    const activeLauncherAddress = PLANETS.find((planet) => planet.id === 'fog-r1').address;
+
+    function reflectActiveCampaign(campaign) {
+      const active = PLANETS.find((planet) => planet.id === 'fog-r1');
+      if (!campaign || campaign.launcherAddress?.toLowerCase() !== activeLauncherAddress.toLowerCase()) {
+        active.tagEn = 'BSC TESTNET 97 · STATE UNAVAILABLE';
+        active.tagZh = 'BSC 测试网 97 · 状态暂不可用';
+        active.statusEn = 'BSC 97 · STATE UNKNOWN';
+        active.statusZh = 'BSC 97 · 状态未知';
+        active.voteEn = '—';
+        active.voteZh = '—';
+        active.tax = '—';
+        active.splitEn = '—';
+        active.splitZh = '—';
+        active.liquidity = '—';
+        active.metricVal = '—';
+        active.vaultBal = '—';
+        active.address = activeLauncherAddress;
+        active.explorer = `https://testnet.bscscan.com/address/${activeLauncherAddress}`;
+        if (selectedId === active.id) updateInspector();
+        return;
+      }
+
+      const settled = campaign.phaseCode === 1 || campaign.phaseCode === 2;
+      const winner = campaign.disclosedWinningFaction;
+      const red = Number(campaign.disclosedRedScore);
+      const blue = Number(campaign.disclosedBlueScore);
+      active.tagEn = `LIVE BSC 97 · ${campaign.phase.toUpperCase()}`;
+      active.tagZh = `BSC 97 实网 · ${campaign.phase}`;
+      active.statusEn = `LIVE · ${campaign.phase.toUpperCase()}`;
+      active.statusZh = `实网 · ${campaign.phase}`;
+      active.voteEn = settled ? `RED ${red} vs BLUE ${blue} · KMS verified` : `SEALED · ${campaign.participantCount} encrypted bids`;
+      active.voteZh = settled ? `红队 ${red} vs 蓝队 ${blue} · KMS 已验签` : `密文封存 · ${campaign.participantCount} 笔密文出价`;
+      active.tax = settled
+        ? (winner === 'BLUE' ? '1% Buy / 1% Sell' : '1% Buy / 3% Sell')
+        : 'Locked until KMS settlement';
+      active.splitEn = settled
+        ? (winner === 'BLUE' ? '60% LP_BPS · 40% FogVault' : '60% DEFLATION · 40% FogVault')
+        : 'Locked on-chain · Decided at KMS reveal';
+      active.splitZh = settled
+        ? (winner === 'BLUE' ? '60% LP_BPS · 40% FogVault' : '60% DEFLATION · 40% FogVault')
+        : '已锁入合约 · KMS 开雾后决定';
+      active.liquidity = '—';
+      active.metricVal = '—';
+      active.vaultBal = campaign.vaultBalanceLabel || '—';
+      active.address = campaign.launchedToken || campaign.launcherAddress;
+      active.explorer = campaign.launchedToken
+        ? `https://testnet.bscscan.com/token/${campaign.launchedToken}`
+        : `https://testnet.bscscan.com/address/${campaign.launcherAddress}`;
+      if (selectedId === active.id) updateInspector();
+    }
+
+    window.addEventListener('foglaunch:chain-state', (event) => reflectActiveCampaign(event.detail));
     const bgStars = Array.from({ length: 140 }, (_, i) => ({
       x: ((i * 73.13) % 100) / 100,
       y: ((i * 39.71) % 100) / 100,
@@ -1412,6 +1542,7 @@
 
     let t = 0;
     function frame() {
+      const isCn = document.documentElement.lang.startsWith('zh');
       const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       if (!REDUCED_MOTION) t += 0.016;
@@ -1511,13 +1642,7 @@
         ctx.fillText(p.name, px, py + p.r + 30);
         ctx.font = '600 10px "Geist Mono", ui-monospace, monospace';
         ctx.fillStyle = p.live ? COLORS.mint : 'rgba(243,203,202,0.55)';
-        ctx.fillText(
-          p.live
-            ? (p.type === 'fog' ? '● LIVE 97 · IN FOG' : '● LIVE 97 · ON-CHAIN')
-            : (p.type === 'blue' ? 'BLUE LP · SIM' : p.type === 'red' ? 'RED BURN · SIM' : 'IN FOG · SIM'),
-          px,
-          py + p.r + 45,
-        );
+        ctx.fillText(isCn ? p.statusZh : p.statusEn, px, py + p.r + 45);
       }
 
       // Legend bar (top-left)
@@ -1528,11 +1653,10 @@
       ctx.fillStyle = COLORS.blush; ctx.fillText('● FOG = SEALED BIDDING', 355, 26);
       ctx.textAlign = 'right';
       ctx.fillStyle = 'rgba(243,203,202,0.52)';
-      ctx.fillText('SIZE = LIQUIDITY · GLOW = ACTIVITY · CLICK ANY PLANET', w - 20, 26);
+      ctx.fillText('SAMPLE GEOMETRY · LIVE METRICS IN DATA PANEL', w - 20, 26);
 
-      requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+    runCanvasAnimation(canvas, frame);
   }
 
   // Boot all 3D modules cleanly

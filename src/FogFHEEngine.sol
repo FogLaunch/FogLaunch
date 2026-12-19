@@ -22,6 +22,7 @@ contract FogFHEEngine is UUPSBase {
     error SettlementNotReady();
     error CallerNotParticipant();
     error InvalidPublicDecryption();
+    error NoVotes();
     error ZeroAddress();
     error ParticipantCapReached();
 
@@ -102,7 +103,7 @@ contract FogFHEEngine is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.2.0";
+        return "1.2.1";
     }
 
     function _authorizeUpgrade(address) internal view override onlyOwnerOrGuardian {}
@@ -184,6 +185,7 @@ contract FogFHEEngine is UUPSBase {
         onlyLauncher
     {
         if (!settlementRequested || settled) revert SettlementNotReady();
+        if (totalBid == 0) revert NoVotes();
         if (uint256(redScore) + uint256(blueScore) != uint256(totalBid)) revert InvalidPublicDecryption();
         if (uint256(totalBid) > participantCount * uint256(MAX_PERCENT)) revert InvalidPublicDecryption();
 
@@ -198,6 +200,7 @@ contract FogFHEEngine is UUPSBase {
         disclosedTotalBid = totalBid;
         disclosedRedScore = redScore;
         disclosedBlueScore = blueScore;
+        // RED wins an exact tie; BLUE must have a strictly greater score.
         disclosedWinningFaction = blueScore > redScore ? BLUE : RED;
         disclosedFairRate = participantCount == 0 ? 0 : uint64(uint256(totalBid) / participantCount);
         settled = true;

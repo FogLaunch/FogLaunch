@@ -1,0 +1,122 @@
+Compiling 58 files with Solc 0.8.36
+Solc 0.8.36 finished in 22.28s
+Compiler run successful with warnings:
+Warning (6335): "error" will be promoted to keyword in the future and will not be allowed as an identifier anymore.
+   --> lib/forge-fhevm/dependencies/@fhevm-solidity-0.11.1/lib/cryptography/FhevmECDSA.sol:128:29:
+    |
+128 |         (address recovered, RecoverError error, bytes32 errorArg) = tryRecover(hash, signature);
+    |                             ^^^^^^^^^^^^^^^^^^
+
+Warning (6335): "error" will be promoted to keyword in the future and will not be allowed as an identifier anymore.
+   --> lib/forge-fhevm/dependencies/@fhevm-solidity-0.11.1/lib/cryptography/FhevmECDSA.sol:137:29:
+    |
+137 |         (address recovered, RecoverError error, bytes32 errorArg) = tryRecoverCalldata(hash, signature);
+    |                             ^^^^^^^^^^^^^^^^^^
+
+Warning (6335): "error" will be promoted to keyword in the future and will not be allowed as an identifier anymore.
+   --> lib/forge-fhevm/dependencies/@fhevm-solidity-0.11.1/lib/cryptography/FhevmECDSA.sol:164:29:
+    |
+164 |         (address recovered, RecoverError error, bytes32 errorArg) = tryRecover(hash, r, vs);
+    |                             ^^^^^^^^^^^^^^^^^^
+
+Warning (6335): "error" will be promoted to keyword in the future and will not be allowed as an identifier anymore.
+   --> lib/forge-fhevm/dependencies/@fhevm-solidity-0.11.1/lib/cryptography/FhevmECDSA.sol:206:29:
+    |
+206 |         (address recovered, RecoverError error, bytes32 errorArg) = tryRecover(hash, v, r, s);
+    |                             ^^^^^^^^^^^^^^^^^^
+
+Warning (6335): "error" will be promoted to keyword in the future and will not be allowed as an identifier anymore.
+   --> lib/forge-fhevm/dependencies/@fhevm-solidity-0.11.1/lib/cryptography/FhevmECDSA.sol:276:26:
+    |
+276 |     function _throwError(RecoverError error, bytes32 errorArg) private pure {
+    |                          ^^^^^^^^^^^^^^^^^^
+
+warning[unsafe-typecast]: typecasts that can truncate values should be checked
+    ╭▸ src/FogFHEEngine.sol:205:57
+    │
+205 │         disclosedFairRate = participantCount == 0 ? 0 : uint64(uint256(totalBid) / participantCount);
+    │                                                         ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │
+    ├ note: consider disabling this lint if you're certain the cast is safe
+    │
+    │       // casting to 'uint64' is safe because [explain why]
+    │       // forge-lint: disable-next-line(unsafe-typecast)
+    │
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#unsafe-typecast
+
+warning[block-timestamp]: usage of `block.timestamp` in a comparison may be manipulated by validators
+    ╭▸ src/FogVault.sol:268:13
+    │
+268 │         if (block.timestamp > deadline) revert ExpiredVoucher();
+    │             ━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#block-timestamp
+
+warning[block-timestamp]: usage of `block.timestamp` in a comparison may be manipulated by validators
+    ╭▸ src/FogLauncher.sol:285:63
+    │
+285 │         return phase == Phase.Bidding && fhe.biddingOpen() && block.timestamp <= biddingDeadline && hasDeposit[participant];
+    │                                                               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#block-timestamp
+
+warning[block-timestamp]: usage of `block.timestamp` in a comparison may be manipulated by validators
+    ╭▸ src/FogLauncher.sol:290:61
+    │
+290 │         if (phase != Phase.Bidding || !fhe.biddingOpen() || block.timestamp > biddingDeadline) revert WindowClosed();
+    │                                                             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#block-timestamp
+
+warning[block-timestamp]: usage of `block.timestamp` in a comparison may be manipulated by validators
+    ╭▸ src/FogLauncher.sol:301:13
+    │
+301 │         if (block.timestamp <= biddingDeadline) revert DeadlineNotReached();
+    │             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#block-timestamp
+
+warning[block-timestamp]: usage of `block.timestamp` in a comparison may be manipulated by validators
+    ╭▸ src/FogLauncher.sol:325:13
+    │
+325 │         if (block.timestamp <= launchDeadline) revert DeadlineNotReached();
+    │             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#block-timestamp
+
+warning[block-timestamp]: usage of `block.timestamp` in a comparison may be manipulated by validators
+    ╭▸ test/FogLaunch.t.sol:334:13
+    │
+334 │         if (block.timestamp <= launcher.biddingDeadline()) vm.warp(launcher.biddingDeadline() + 1);
+    │             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#block-timestamp
+
+warning[unsafe-typecast]: typecasts that can truncate values should be checked
+    ╭▸ test/FogLaunch.t.sol:604:43
+    │
+604 │             address participant = address(uint160(0x10000 + i));
+    │                                           ━━━━━━━━━━━━━━━━━━━━
+    │
+    ├ note: consider disabling this lint if you're certain the cast is safe
+    │
+    │       // casting to 'uint160' is safe because [explain why]
+    │       // forge-lint: disable-next-line(unsafe-typecast)
+    │
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#unsafe-typecast
+
+warning[unsafe-typecast]: typecasts that can truncate values should be checked
+    ╭▸ test/FogLaunch.t.sol:612:43
+    │
+612 │             address participant = address(uint160(0x10000 + (first + i) % count));
+    │                                           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │
+    ├ note: consider disabling this lint if you're certain the cast is safe
+    │
+    │       // casting to 'uint160' is safe because [explain why]
+    │       // forge-lint: disable-next-line(unsafe-typecast)
+    │
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#unsafe-typecast

@@ -28,6 +28,7 @@ contract FogLauncher is UUPSBase {
     error InsufficientPoolQuote();
     error InvalidSchedule();
     error InvalidLaunchParams();
+    error InvalidVanitySalt();
     error ExcessCoverUnavailable();
 
     uint256 public constant TESTNET_CHAIN_ID = 97;
@@ -36,6 +37,7 @@ contract FogLauncher is UUPSBase {
     uint16 public constant MIN_TAX_BPS = 100;
     uint16 public constant MAX_TAX_BPS = 1000;
     uint256 public constant MAX_GAS_CAP = 16_777_216;
+    address internal constant FLAP_PORTAL_97 = 0x000042108465206185A077Edc3F3fd2b49060000;
 
     /// @notice FHE-governed RED preset: Deflationary Burn (1% buy / 3% sell · 60% DEFLATION + 40% FogVault).
     uint16 public constant RED_BUY_TAX_BPS = 100;
@@ -45,6 +47,13 @@ contract FogLauncher is UUPSBase {
     uint16 public constant BLUE_SELL_TAX_BPS = 100;
     uint16 public constant PRIMARY_FEE_SLOT_BPS = 6000;
     uint16 public constant VAULT_FEE_SLOT_BPS = 4000;
+    address internal constant FLAP_TOKEN_IMPLEMENTATION_97 = 0x7777c57ff7dc441c1715b2e36fa581c48B782222;
+    bytes2 public constant REQUIRED_TOKEN_SUFFIX = 0x7777;
+    uint256 public constant TOTAL_TOKEN_SUPPLY = 1_000_000_000 ether;
+    uint256 public constant POOL_TOKEN_ALLOCATION = 800_000_000 ether;
+    uint256 public constant VAULT_TOKEN_ALLOCATION = 200_000_000 ether;
+    uint32 public constant TAX_DURATION = 365 days;
+    uint32 public constant ANTI_FARMER_DURATION = 0;
 
     struct TokenomicsPreset {
         uint8 faction;
@@ -128,6 +137,9 @@ contract FogLauncher is UUPSBase {
 
     mapping(address participant => bool deposited) public hasDeposit;
     mapping(address participant => bool refunded) public hasRefunded;
+    mapping(address participant => bool claimedUnusedCover) public hasClaimedUnusedCover;
+    uint256 public totalUnusedCoverClaimed;
+    uint256 public unusedCoverClaimCount;
 
     event DepositCovered(address indexed participant, uint256 amount);
     event RefundModeEnabled(address indexed caller, string reason);
@@ -135,6 +147,7 @@ contract FogLauncher is UUPSBase {
     event RelayerUpdated(address indexed previousRelayer, address indexed newRelayer);
     event MetadataCidUpdated(string previousCid, string newCid);
     event UnusedCoverSwept(address indexed to, uint256 amount);
+    event UnusedCoverClaimed(address indexed participant, uint256 amount);
     event TokenomicsEnforced(
         uint8 indexed winningFaction,
         uint16 buyTaxBps,
@@ -171,6 +184,7 @@ contract FogLauncher is UUPSBase {
             cfg.owner == address(0) || cfg.flapPortal == address(0) || cfg.relayer == address(0)
                 || cfg.fheProxy == address(0) || cfg.vaultProxy == address(0) || cfg.announcer == address(0)
         ) revert InvalidName();
+        if (block.chainid == TESTNET_CHAIN_ID && cfg.flapPortal != FLAP_PORTAL_97) revert InvalidLaunchParams();
         if (bytes(cfg.name).length == 0 || bytes(cfg.name).length > 32) revert InvalidName();
         if (bytes(cfg.symbol).length == 0 || bytes(cfg.symbol).length > 12) revert InvalidSymbol();
         if (cfg.buyTaxBps > MAX_TAX_BPS || cfg.sellTaxBps > MAX_TAX_BPS) revert InvalidTax();
@@ -201,7 +215,7 @@ contract FogLauncher is UUPSBase {
     }
 
     function version() external pure virtual returns (string memory) {
-        return "1.2.0";
+        return "1.2.1";
     }
 
     /// @notice Immutable RED faction tokenomics preset locked before bidding begins.
@@ -226,6 +240,19 @@ contract FogLauncher is UUPSBase {
             primaryBps: PRIMARY_FEE_SLOT_BPS,
             vaultBps: VAULT_FEE_SLOT_BPS
         });
+    }
+
+    function predictedFlapTokenAddress(bytes32 salt) public pure returns (address) {
+        bytes memory proxyInitCode = abi.encodePacked(
+            hex"3d602d80600a3d3981f3",
+            hex"363d3d373d3d3d363d73",
+            FLAP_TOKEN_IMPLEMENTATION_97,
+            hex"5af43d82803e903d91602b57fd5bf3"
+        );
+        bytes32 digest = keccak256(
+            abi.encodePacked(bytes1(0xff), FLAP_PORTAL_97, salt, keccak256(proxyInitCode))
+        );
+        return address(uint160(uint256(digest)));
     }
 
     /// @notice Returns the KMS-enforced winning preset once settled (reverts before settlement).
@@ -271,6 +298,7 @@ contract FogLauncher is UUPSBase {
     /// @notice Closes bidding and requests Zama KMS public decryption of the 3 aggregate handles only.
     function closeBidding() external onlyAuthorizedOperator {
         if (phase != Phase.Bidding) revert WindowClosed();
+        if (block.timestamp <= biddingDeadline) revert DeadlineNotReached();
         fhe.closeBidding();
     }
 
@@ -333,7 +361,22 @@ contract FogLauncher is UUPSBase {
                 || keccak256(bytes(params.meta)) != keccak256(bytes(metadataCid))
                 || params.buyTaxRate != win.buyTaxBps
                 || params.sellTaxRate != win.sellTaxBps
+                || params.taxDuration != TAX_DURATION
+                || params.antiFarmerDuration != ANTI_FARMER_DURATION
+                || params.creatorBuyQuote != 0
+                || params.totalSupply != TOTAL_TOKEN_SUPPLY
+                || params.poolToken != POOL_TOKEN_ALLOCATION
+                || params.dexId != 0
+                || params.commissionReceiver != address(0)
+                || params.extensionID != bytes32(0)
+                || params.extensionData.length != 0
+                || params.antiSniperMode != 0
+                || params.exemptWindow != 0
+                || params.exemptAddrs.length != 0
         ) revert InvalidLaunchParams();
+        if (bytes2(uint16(uint160(predictedFlapTokenAddress(params.salt)))) != REQUIRED_TOKEN_SUFFIX) {
+            revert InvalidVanitySalt();
+        }
         if (params.feeConfigs.length != 2) revert InvalidLaunchParams();
         if (
             params.feeConfigs[0].feeType != win.primarySlot
@@ -345,10 +388,21 @@ contract FogLauncher is UUPSBase {
                 || params.feeConfigs[1].bps != win.vaultBps
                 || keccak256(params.feeConfigs[1].configData) != keccak256(abi.encode(address(vault)))
         ) revert InvalidLaunchParams();
+        // The launch always reserves supply in FogVault. Allowing NONE would let an operator
+        // keep the same fee preset while silently removing the ERC-5564 reserve leg.
         if (
-            distribution.target != IFlapPortal.DistributionTarget.NONE
-                && distribution.strategy != address(vault)
+            distribution.target != IFlapPortal.DistributionTarget.EXPLICIT
+                || distribution.strategy != address(vault)
+                || distribution.amount != VAULT_TOKEN_ALLOCATION
+                || distribution.configData.length != 0
+                || params.poolToken > type(uint256).max - distribution.amount
+                || params.poolToken + distribution.amount != params.totalSupply
+                || creatorBuy.minOutputAmount != 0
+                || creatorBuy.permitData.length != 0
         ) revert InvalidLaunchParams();
+        if (uint256(params.feeConfigs[0].bps) + uint256(params.feeConfigs[1].bps) != 10_000) {
+            revert InvalidLaunchParams();
+        }
 
         phase = Phase.Launched;
         buyTaxBps = win.buyTaxBps;
@@ -370,11 +424,36 @@ contract FogLauncher is UUPSBase {
         emit LaunchExecuted(flapPortal, token, pool, requiredQuote, territorySeed());
     }
 
-    /// @notice Releases unused excess cover ONLY after Flap launch succeeds (never touches active escrow or refund funds).
+    /// @notice Returns an equal share of unused cover to each depositor after a successful launch.
+    function claimPostLaunchUnusedCover() external nonReentrant {
+        if (phase != Phase.Launched) revert NotSettled();
+        if (!hasDeposit[msg.sender] || hasClaimedUnusedCover[msg.sender]) revert NotDeposited();
+
+        uint256 depositorCount = totalDeposits / STANDARD_DEPOSIT;
+        uint256 unusedCover = totalDeposits > totalPoolQuoteUsed ? totalDeposits - totalPoolQuoteUsed : 0;
+        uint256 participantShare = unusedCover / depositorCount;
+        hasClaimedUnusedCover[msg.sender] = true;
+        unusedCoverClaimCount += 1;
+        totalUnusedCoverClaimed += participantShare;
+        if (participantShare > 0) {
+            (bool sent,) = payable(msg.sender).call{value: participantShare}("");
+            if (!sent) revert RefundFailed();
+        }
+        emit UnusedCoverClaimed(msg.sender, participantShare);
+    }
+
+    /// @notice Recovers only rounding dust after every depositor's equal unused-cover share is claimed.
     function sweepPostLaunchUnusedCover(address payable to, uint256 amount) external onlyOwnerOrGuardian nonReentrant {
         if (phase != Phase.Launched) revert NotSettled();
+        uint256 depositorCount = totalDeposits / STANDARD_DEPOSIT;
         uint256 unusedCover = totalDeposits > totalPoolQuoteUsed ? totalDeposits - totalPoolQuoteUsed : 0;
-        if (to == address(0) || amount == 0 || amount > unusedCover || amount > address(this).balance) {
+        uint256 participantShare = unusedCover / depositorCount;
+        uint256 roundingDust = unusedCover % depositorCount;
+        if (
+            to == address(0) || amount == 0 || unusedCoverClaimCount != depositorCount
+                || totalUnusedCoverClaimed != participantShare * depositorCount
+                || amount > roundingDust || amount > address(this).balance
+        ) {
             revert ExcessCoverUnavailable();
         }
         (bool sent,) = to.call{value: amount}("");
@@ -419,5 +498,5 @@ contract FogLauncher is UUPSBase {
         s.announcerAddress = address(announcer);
     }
 
-    uint256[40] private __gap;
+    uint256[37] private __gap;
 }

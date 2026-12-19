@@ -151,19 +151,22 @@
       "contract": "FogLauncher",
       "version": "1.2.0",
       "impl": "0x7bc76a0a2c2596f01f133a1fdf2b416221803bcd",
-      "hash": "0x495f090066986f433958db7571bdddca13032b6641a51259cac45c42ab2b9409"
+      "hash": "0xf0ae9339a27ad975bb997f018a3ed0370ea80e060b8fce0fe3c7fae5e159a943",
+      "create": "0x495f090066986f433958db7571bdddca13032b6641a51259cac45c42ab2b9409"
     },
     {
       "contract": "FogFHEEngine",
       "version": "1.2.0",
       "impl": "0xee2463eb50b5300f22280fe00032f9d874fbfe13",
-      "hash": "0xf0ae9339a27ad975bb997f018a3ed0370ea80e060b8fce0fe3c7fae5e159a943"
+      "hash": "0x99b09e28752a73e02874e784536f67be5a0ade1dd3b2a0b1eec34b024d07d117",
+      "create": "0x1b021c22b3e45e77163917eeff65226be0e5669870c964045d58ef39b4f5b1d7"
     },
     {
       "contract": "FogVault",
       "version": "1.2.0",
       "impl": "0x87805dd464e292cdfb8f8723f9faebdcce17b338",
-      "hash": "0x95e2d441dd99fc72553d3d88493ebd2454d17ca38c702402dc0e3efb4e5f7236"
+      "hash": "0x609d449a309db1883660d9a93346079e90ea8732d207ca1a943fe1160bd9b25b",
+      "create": "0x95e2d441dd99fc72553d3d88493ebd2454d17ca38c702402dc0e3efb4e5f7236"
     }
   ]
 }

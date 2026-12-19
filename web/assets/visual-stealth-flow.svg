@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" height="220" role="img" aria-label="ERC-5564 stealth address derivation and claim flow">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" height="220" role="img" aria-label="ERC-5564 payout flow; recipient keys identify the announcement and public transaction details remain visible">
   <rect width="900" height="220" fill="#110f10"/>
   <rect x="0.5" y="0.5" width="899" height="219" fill="none" stroke="#31292a"/>
   <g font-family="ui-monospace, monospace">
     <rect x="24" y="42" width="194" height="136" fill="#120f10" stroke="#493a39"/>
-    <text x="40" y="68" fill="#f1a362" font-size="10">STEP 1 · LOCAL</text>
-    <text x="40" y="98" fill="#f3cbca" font-family="sans-serif" font-size="16">Derive Stealth Key</text>
-    <text x="40" y="124" fill="#baa3a4" font-family="sans-serif" font-size="12">Web Crypto generates</text>
-    <text x="40" y="142" fill="#baa3a4" font-family="sans-serif" font-size="12">one-time address + tag</text>
+    <text x="40" y="68" fill="#f1a362" font-size="10">STEP 1 · RECIPIENT KEY</text>
+    <text x="40" y="98" fill="#f3cbca" font-family="sans-serif" font-size="16">Valid Scheme Key</text>
+    <text x="40" y="124" fill="#baa3a4" font-family="sans-serif" font-size="12">Recipient derives address</text>
+    <text x="40" y="142" fill="#baa3a4" font-family="sans-serif" font-size="12">locally from view key</text>
 
     <line x1="218" y1="110" x2="244" y2="110" stroke="#f1a362"/>
     <rect x="244" y="42" width="194" height="136" fill="#120f10" stroke="#493a39"/>
@@ -27,6 +27,6 @@
     <text x="700" y="68" fill="#92b7f2" font-size="10">STEP 4 · SCAN</text>
     <text x="700" y="98" fill="#f3cbca" font-family="sans-serif" font-size="16">ERC-5564 Event</text>
     <text x="700" y="124" fill="#baa3a4" font-family="sans-serif" font-size="12">View tag matches</text>
-    <text x="700" y="142" fill="#baa3a4" font-family="sans-serif" font-size="12">without wallet link</text>
+    <text x="700" y="142" fill="#baa3a4" font-family="sans-serif" font-size="12">sender remains public</text>
   </g>
 </svg>
