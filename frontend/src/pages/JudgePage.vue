@@ -9,10 +9,10 @@
         <div class="hero-wash"></div>
       </div>
       <div class="sub-hero-inner">
-        <div class="eyebrow"><i class="sq"></i> {{ tr('JUDGE WALKTHROUGH / 004 · BSC TESTNET 97', '60 秒评委验真包 / 004 · BSC 测试网 97') }}</div>
+        <div class="eyebrow"><i class="sq"></i> {{ tr('JUDGE MISSION CONTROL / 004 · BSC TESTNET 97', '60 秒评委实网指挥台 / 004 · BSC 测试网 97') }}</div>
         <h1>{{ tr('Verify every claim in sixty seconds.', '60 秒实网核验每一条链上声明。') }}</h1>
         <p class="lead">
-          {{ tr('Run a live in-browser BSC Testnet 97 bytecode & version probe below, or click any deployed UUPS proxy address and zero-mock closed-loop receipt to inspect it directly on BscScan Testnet.', '点击下方按钮在浏览器内实时读取 BSC 测试网 97 合约字节码与版本号，或直接跳转 BscScan 核对全部零模拟闭环交易回执。') }}
+          {{ tr('Trigger live in-browser BSC Testnet 97 bytecode & version RPC probes below, and step through the verified Round-3 zero-mock closed-loop storyboard.', '点击下方一键触发浏览器内 BSC 测试网 97 字节码与版本号实时探针，并逐步检视第三轮零模拟实网闭环里程碑。') }}
         </p>
         <div class="arena-btn-group">
           <button type="button" class="btn primary" id="run-live-probe-btn" :disabled="fogStore.probing" @click="runLiveJudgeProbe">
@@ -24,6 +24,7 @@
       </div>
     </section>
 
+    <!-- LIVE RPC PROBE DECK + VISUAL CLOSED-LOOP STORYBOARD -->
     <section class="chapter">
       <div class="probe-grid">
         <article class="probe-card">
@@ -56,7 +57,33 @@
         </article>
       </div>
 
-      <div class="eyebrow"><i class="sq"></i> {{ tr('LIVE PROXIES & v1.2.2 UUPS UPGRADE RECEIPTS', '实网代理地址与 v1.2.2 UUPS 升级回执') }}</div>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow"><i class="sq sq-ok"></i> {{ tr('ZERO-MOCK CLOSED-LOOP STORYBOARD · BSC 97', '零模拟实网闭环里程碑 · BSC 97') }}</div>
+          <h2>{{ tr('Round-3 FHE RED Win + Round-2 Full Loop', '第三轮 FHE 隐私治理红队胜出 + 第二轮全闭环') }}</h2>
+        </div>
+      </div>
+
+      <div class="milestone-grid">
+        <article v-for="(m, idx) in closedLoops" :key="m.stage" class="milestone-card">
+          <div class="milestone-top">
+            <span class="trace-num">0{{ idx + 1 }}</span>
+            <span class="milestone-badge">{{ m.tag }}</span>
+          </div>
+          <h3>{{ m.stage }}</h3>
+          <p class="milestone-result">{{ m.result }}</p>
+          <code class="milestone-hash">{{ shortHash(m.val) }}</code>
+          <div class="cell-actions">
+            <button type="button" class="mini-btn" @click="copyText(m.val, m.stage)">{{ tr('Copy', '复制') }}</button>
+            <a class="mini-btn" :href="m.url" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- COMPACT SWISS LEDGER OF LIVE PROXIES & v1.2.2 UPGRADES -->
+    <section class="chapter">
+      <div class="eyebrow"><i class="sq"></i> {{ tr('LIVE UUPS PROXIES & v1.2.2 UPGRADE RECEIPTS', '实网 UUPS 代理地址与 v1.2.2 升级回执账本') }}</div>
       <div class="table-scroll">
         <table class="data-table">
           <thead>
@@ -82,38 +109,6 @@
         </table>
       </div>
     </section>
-
-    <section class="chapter">
-      <div class="eyebrow"><i class="sq sq-ok"></i> {{ tr('ZERO-MOCK BSC TESTNET 97 CLOSED LOOPS', '零模拟 BSC 97 实网完整闭环') }}</div>
-      <h2>{{ tr('Round-3 FHE-Governed RED Win + Round-2 Full Loop', '第三轮 FHE 隐私治理红队胜出 + 第二轮全流程闭环') }}</h2>
-      <p class="lead">
-        {{ tr('While Round-1 stays live in active ', '在保留第一轮处于 ') }}<code>Bidding</code>{{ tr(' so judges can test ', ' 供评委实时测试 ') }}<code>depositCover()</code>{{ tr(', Round-3 executed the full FHE-governed launch on BSC Testnet 97 — rejecting tampered BLUE params on-chain and minting vanity ', ' 的同时，第三轮已在实网跑通完整治理闭环：链上拦截错误蓝队参数，强制按红队 1%/3% 通缩燃烧模型铸造 ') }}<code>7777</code>{{ tr(' token with 200M TokenDock + ERC-5564 stealth claims.', ' 靓号税币并完成 2 亿锁仓与隐身领奖。') }}
-      </p>
-      <div class="table-scroll">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>{{ tr('Lifecycle Stage', '生命周期阶段') }}</th>
-              <th>{{ tr('On-Chain Address / Tx Hash', '链上地址 / 交易哈希') }}</th>
-              <th>{{ tr('Verified Result', '实网验证结果') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in closedLoops" :key="row.stage">
-              <td><strong>{{ row.stage }}</strong></td>
-              <td>
-                <code>{{ row.val }}</code>
-                <div class="cell-actions">
-                  <button type="button" class="mini-btn" @click="copyText(row.val, row.stage)">{{ tr('Copy', '复制') }}</button>
-                  <a class="mini-btn" :href="row.url" target="_blank" rel="noopener noreferrer">BscScan ↗</a>
-                </div>
-              </td>
-              <td class="good">{{ row.result }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
   </main>
   <SiteFooter />
 </template>
@@ -125,6 +120,11 @@ import SiteFooter from '../components/SiteFooter.vue';
 import { CONTRACTS_97, copyText, fogStore, isReducedMotion, runLiveJudgeProbe, startChainPolling, tr } from '../lib/protocol.js';
 
 const bgVid = ref(null);
+
+function shortHash(v) {
+  if (!v || v.length <= 24) return v;
+  return `${v.slice(0, 14)}…${v.slice(-10)}`;
+}
 
 const liveRecords = [
   { label: 'FogLauncher (UUPS Proxy)', val: CONTRACTS_97.launcher, url: `https://testnet.bscscan.com/address/${CONTRACTS_97.launcher}`, status: 'Live on chain 97 (v1.2.2 · UUPS)' },
@@ -138,11 +138,12 @@ const liveRecords = [
 ];
 
 const closedLoops = [
-  { stage: 'Round-3 · RED-Governed Token (7777)', val: '0x6c8039B88B8CA474F21d004b7Cd5520E03C17777', url: 'https://testnet.bscscan.com/token/0x6c8039B88B8CA474F21d004b7Cd5520E03C17777', result: 'RED 85 vs BLUE 40 · 1%/3% · 60% Burn + 40% Vault' },
-  { stage: 'Round-3 · Atomic Flap Launch Tx', val: '0x657d8d8d9aebe90dffae2713a16617c8b7044c2ff296a660be49b274b4a48ce8', url: 'https://testnet.bscscan.com/tx/0x657d8d8d9aebe90dffae2713a16617c8b7044c2ff296a660be49b274b4a48ce8', result: 'Tampered BLUE reverted · 1.6 tBNB + 800M FOG + 200M Dock' },
-  { stage: 'Round-3 · Zama KMS Settlement Tx', val: '0xee8695231cb713c8f809cb24ba2580d81f8ec6b8f7acd55ec83b082f5072c4f2', url: 'https://testnet.bscscan.com/tx/0xee8695231cb713c8f809cb24ba2580d81f8ec6b8f7acd55ec83b082f5072c4f2', result: 'KMS proof verified on-chain · 10M FOG + 0.02 tBNB stealth paid' },
-  { stage: 'Round-2 · Vanity FOG Token (7777)', val: '0x9A755681ec5CCCfF0C75BE7f9699892988AE7777', url: 'https://testnet.bscscan.com/token/0x9A755681ec5CCCfF0C75BE7f9699892988AE7777', result: '1.6 tBNB + 800M LP burned · 200M docked' },
-  { stage: 'Round-2 · ERC-5564 Stealth Claim', val: '0x7c52442f7eff996305e391cc0639a543cd63d6410d839a3567ccfc45eccfdb99', url: 'https://testnet.bscscan.com/tx/0x7c52442f7eff996305e391cc0639a543cd63d6410d839a3567ccfc45eccfdb99', result: '10,000,000 FOG → stealth address (tag 0xf7)' },
+  { tag: 'VANITY 7777', stage: 'Round-3 · RED-Governed Token', val: '0x6c8039B88B8CA474F21d004b7Cd5520E03C17777', url: 'https://testnet.bscscan.com/token/0x6c8039B88B8CA474F21d004b7Cd5520E03C17777', result: 'RED 85 vs BLUE 40 · 1%/3% Burn · 60% DEFLATION + 40% FogVault' },
+  { tag: 'ON-CHAIN GUARD', stage: 'Round-3 · Atomic Flap Launch Tx', val: '0x657d8d8d9aebe90dffae2713a16617c8b7044c2ff296a660be49b274b4a48ce8', url: 'https://testnet.bscscan.com/tx/0x657d8d8d9aebe90dffae2713a16617c8b7044c2ff296a660be49b274b4a48ce8', result: 'Tampered BLUE reverted · 1.6 tBNB + 800M FOG + 200M TokenDock' },
+  { tag: 'ZAMA KMS', stage: 'Round-3 · KMS Settlement & Stealth', val: '0xee8695231cb713c8f809cb24ba2580d81f8ec6b8f7acd55ec83b082f5072c4f2', url: 'https://testnet.bscscan.com/tx/0xee8695231cb713c8f809cb24ba2580d81f8ec6b8f7acd55ec83b082f5072c4f2', result: 'KMS aggregate proof verified · 10M FOG + 0.02 tBNB stealth paid' },
+  { tag: 'CLOSED LOOP 2', stage: 'Round-2 · Vanity FOG Token (7777)', val: '0x9A755681ec5CCCff0C75BE7f9699892988AE7777', url: 'https://testnet.bscscan.com/token/0x9A755681ec5CCCff0C75BE7f9699892988AE7777', result: '1.6 tBNB + 800M LP burned · 200M TokenDock reserve' },
+  { tag: 'ERC-5564', stage: 'Round-2 · Stealth Payout Proof', val: '0x7c52442f7eff996305e391cc0639a543cd63d6410d839a3567ccfc45eccfdb99', url: 'https://testnet.bscscan.com/tx/0x7c52442f7eff996305e391cc0639a543cd63d6410d839a3567ccfc45eccfdb99', result: '10,000,000 FOG → fresh zero-history stealth address (tag 0xf7)' },
+  { tag: 'LIVE ROUND 1', stage: 'Round-1 · Active Sealed Bidding', val: CONTRACTS_97.launcher, url: `https://testnet.bscscan.com/address/${CONTRACTS_97.launcher}`, result: 'Open on FogLauncher v1.2.2 for live judge depositCover() testing' },
 ];
 
 onMounted(() => {

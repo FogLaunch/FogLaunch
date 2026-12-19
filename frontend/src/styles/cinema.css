@@ -1814,13 +1814,515 @@ code {
 }
 
 /* =========================================================================
+   FULL-BLEED 100DVH IMMERSIVE 3D HERO STAGE
+   ========================================================================= */
+.hero-immersive {
+  position: relative;
+  min-height: 100dvh;
+  padding: 96px var(--gutter) 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+  background: #040407;
+}
+
+.hero-stage-shell {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero-stage-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.hero-stage-canvas:active {
+  cursor: grabbing;
+}
+
+.hero-reveal-banner {
+  position: absolute;
+  top: 82px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 10px 20px;
+  border-radius: 3px;
+  background: rgba(8, 8, 12, 0.88);
+  border-left: 2px solid var(--gold);
+  backdrop-filter: blur(18px);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #ffe2bd;
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(6, 6, 8, 0.86) 0%, rgba(6, 6, 8, 0.42) 44%, rgba(6, 6, 8, 0.12) 68%, rgba(6, 6, 8, 0.52) 100%),
+    linear-gradient(180deg, rgba(6, 6, 8, 0.65) 0%, transparent 24%, transparent 76%, rgba(6, 6, 8, 0.98) 100%);
+}
+
+.hero-stage-overlay {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1360px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 440px);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: center;
+  pointer-events: none;
+}
+
+.hero-editorial,
+.tactical-dock {
+  pointer-events: auto;
+}
+
+.hero-editorial {
+  text-align: left;
+  max-width: 660px;
+}
+
+.hero-editorial h1 {
+  margin: 0;
+  font-size: clamp(44px, 5.8vw, 82px);
+  font-weight: 600;
+  line-height: 1.01;
+  letter-spacing: -0.045em;
+  color: #ffffff;
+  text-wrap: balance;
+  text-shadow: 0 12px 48px rgba(0, 0, 0, 0.72);
+}
+
+.hero-editorial .title-accent {
+  display: block;
+  color: #f0cda6;
+}
+
+.hero-editorial .hero-sub {
+  margin: 22px 0 0;
+  max-width: 540px;
+  font-size: clamp(15px, 1.25vw, 17px);
+  line-height: 1.65;
+  color: rgba(243, 241, 238, 0.84);
+}
+
+.hero-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.tactical-dock {
+  background: rgba(8, 8, 12, 0.74);
+  backdrop-filter: blur(28px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.78);
+}
+
+.dock-body {
+  padding: 22px;
+}
+
+.chapter-wide {
+  max-width: 1380px;
+}
+
+/* =========================================================================
+   INTERACTIVE WHALE ATTACK vs ZAMA FHE SIMULATOR
+   ========================================================================= */
+.fhe-battle {
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline);
+  background: #09090d;
+}
+
+.battle-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.battle-mode-switch {
+  display: flex;
+  gap: 24px;
+}
+
+.battle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.battle-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--hairline);
+}
+
+.battle-col {
+  background: #09090d;
+  padding: 28px 24px;
+}
+
+.battle-col-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.battle-score {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 500;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter-track {
+  width: 100%;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.meter-fill {
+  height: 100%;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.meter-red {
+  background: linear-gradient(90deg, #b8322c, #ff6b61);
+}
+
+.meter-blue {
+  background: linear-gradient(90deg, #2266cc, #66b8ff);
+}
+
+.meter-gold {
+  background: linear-gradient(90deg, #b8732a, #f2be7a);
+}
+
+.w-10 { width: 10%; }
+.w-20 { width: 20%; }
+.w-30 { width: 30%; }
+.w-40 { width: 40%; }
+.w-50 { width: 50%; }
+.w-60 { width: 60%; }
+.w-70 { width: 70%; }
+.w-80 { width: 80%; }
+.w-90 { width: 90%; }
+.w-sealed {
+  width: 50%;
+  opacity: 0.42;
+}
+
+.battle-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.battle-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.verdict-danger {
+  background: rgba(224, 88, 82, 0.11);
+  border-left: 2px solid var(--red);
+  color: #ffd5d2;
+}
+
+.verdict-ok {
+  background: rgba(92, 214, 160, 0.09);
+  border-left: 2px solid var(--ok);
+  color: #dcfff0;
+}
+
+.verdict-sealed {
+  background: rgba(232, 160, 91, 0.08);
+  border-left: 2px solid var(--gold);
+  color: #f7dfc3;
+}
+
+.battle-verdict-tag {
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+/* =========================================================================
+   PRIVACY 4-STAGE PACKET TRACER & 5-HOP CHAIN
+   ========================================================================= */
+.trace-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--hairline);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.trace-step {
+  text-align: left;
+  padding: 20px 18px;
+  min-height: 92px;
+  border: none;
+  border-top: 2px solid transparent;
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.trace-step:hover {
+  background: var(--surface);
+}
+
+.trace-step.passed {
+  border-top-color: rgba(92, 214, 160, 0.45);
+}
+
+.trace-step.active {
+  border-top-color: var(--gold);
+  background: #0d0d13;
+}
+
+.trace-num {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+}
+
+.trace-step strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.trace-step small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.trace-diff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.diff-pane {
+  background: #09090d;
+  padding: 28px 24px;
+}
+
+.diff-pane h3 {
+  margin: 12px 0 10px;
+  font-size: 20px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.diff-pane p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--ink-dim);
+}
+
+.hop-chain {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--hairline);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: 24px;
+}
+
+.hop-node {
+  background: var(--bg);
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--mono);
+}
+
+.hop-node span {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.hop-node strong {
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.hop-node small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.hop-exit {
+  border-top: 2px solid var(--ok);
+}
+
+.hop-exit strong {
+  color: var(--ok);
+}
+
+.auditor-split {
+  margin-top: 40px;
+}
+
+/* =========================================================================
+   VAULT TAX ROUTER SIMULATOR & JUDGE MILESTONE STORYBOARD
+   ========================================================================= */
+.sim-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.flow-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.flow-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-meta strong {
+  color: #ffffff;
+}
+
+.milestone-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--hairline);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.milestone-card {
+  background: var(--bg);
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.milestone-card:hover {
+  background: #0b0b10;
+}
+
+.milestone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.milestone-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--ok);
+}
+
+.milestone-card h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.milestone-result {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+.milestone-hash {
+  font-size: 12px;
+  color: var(--gold);
+  margin-top: 4px;
+}
+
+/* =========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================= */
 @media (max-width: 1024px) {
+  .hero-stage-overlay,
   .console-split,
   .universe-grid,
-  .two-col {
+  .two-col,
+  .battle-stage,
+  .trace-diff {
     grid-template-columns: 1fr;
+  }
+  .trace-steps,
+  .hop-chain,
+  .milestone-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .inspector-card {
     border-left: none;
@@ -1926,8 +2428,28 @@ code {
     min-height: 48px;
   }
   .watcher-grid,
-  .faction-row {
+  .faction-row,
+  .trace-steps,
+  .hop-chain,
+  .milestone-grid {
     grid-template-columns: 1fr;
+  }
+  .hero-immersive {
+    padding: 84px 16px 24px;
+    min-height: auto;
+  }
+  .hero-editorial h1 {
+    font-size: 38px;
+  }
+  .dock-body {
+    padding: 16px;
+  }
+  .battle-header {
+    padding: 0 16px;
+  }
+  .battle-col,
+  .diff-pane {
+    padding: 20px 16px;
   }
   .mini-btn,
   .preset-btn,
