@@ -1,31 +1,30 @@
 <template>
   <SiteHeader active="privacy" />
   <main id="main-content">
-    <section class="sub-hero">
-      <div class="hero-bg" aria-hidden="true">
-        <video ref="bgVid" class="ambient-video" autoplay muted loop playsinline preload="auto" poster="/assets/scene-privacy-shields.webp">
-          <source src="/media/privacy-shield-loop.mp4" type="video/mp4">
-        </video>
-        <div class="hero-wash"></div>
+    <!-- FULL-BLEED 3D PRIVACY SHIELDS DIRECTLY AT TOP OF VIEWPORT -->
+    <section class="sub-hero-3d">
+      <div class="sub-hero-3d-head">
+        <div>
+          <div class="eyebrow"><i class="sq"></i> {{ tr('PRIVACY / 002 · FOUR CRYPTOGRAPHIC SHIELDS', '隐私架构 / 002 · 四层密码学护盾') }}</div>
+          <h1>{{ tr('Four shields. Zero fake promises.', '四层真实护盾，零虚假承诺。') }}</h1>
+        </div>
+        <div class="exit-badge">
+          <span>{{ tr('NYM EXIT IP', 'NYM 出口 IP') }}</span>
+          <code id="nym-report-exit">{{ exitIp }}</code>
+        </div>
       </div>
-      <div class="sub-hero-inner">
-        <div class="eyebrow"><i class="sq"></i> {{ tr('PRIVACY ARCHITECTURE / 002', '隐私架构实验室 / 002') }}</div>
-        <h1>{{ tr('Four cryptographic layers. Zero fake promises.', '四层真实密码学护盾，零虚假隐私承诺。') }}</h1>
-        <p class="lead">
-          {{ tr('Trace an encrypted bid through every layer below — inspect what MEV attackers see versus what BSC Testnet 97 verifies on-chain.', '点击下方追踪器，亲眼看一笔加密出价如何穿越四层护盾：对比科学家视角的全盲数据与 BSC 97 链上可验证凭证。') }}
-        </p>
-      </div>
+      <ThreeSubStage mode="shields" />
     </section>
 
     <!-- INTERACTIVE 4-STAGE CRYPTOGRAPHIC PACKET TRACER -->
     <section class="chapter">
       <div class="section-head">
         <div>
-          <div class="eyebrow"><i class="sq sq-ok"></i> {{ tr('Interactive Packet Journey · Attacker vs Verified View', '交互式加密链路追踪 · 攻击者视角 vs 链上验真视角') }}</div>
-          <h2>{{ tr('Trace one sealed bid across all four shields.', '一步步追踪加密出价穿越四层隐私护盾。') }}</h2>
+          <div class="eyebrow"><i class="sq sq-ok"></i> {{ tr('Interactive Packet Tracer', '交互式加密链路追踪') }}</div>
+          <h2>{{ tr('Attacker view vs on-chain proof.', '科学家视角 vs 链上验真。') }}</h2>
         </div>
         <button type="button" class="btn primary" id="trace-packet-btn" @click="runPacketTrace">
-          {{ tracing ? tr('Tracing Hops...', '正在穿行链路...') : tr('Fire Encrypted Bid Packet', '发射模拟加密出价包') }}
+          {{ tracing ? tr('Tracing...', '穿行中...') : tr('Fire Encrypted Packet', '发射加密包') }}
         </button>
       </div>
 
@@ -42,132 +41,100 @@
         >
           <span class="trace-num">{{ s.num }}</span>
           <strong>{{ fogStore.cn ? s.titleZh : s.titleEn }}</strong>
-          <small>{{ fogStore.cn ? s.subZh : s.subEn }}</small>
         </button>
       </div>
 
       <div class="trace-diff">
         <div class="diff-pane diff-attacker">
-          <span class="rule-pill rule-red">{{ tr('WHAT MEV / ATTACKERS SEE', '科学家 / 攻击者视角所见') }}</span>
+          <span class="rule-pill rule-red">{{ tr('MEV / ATTACKER SEES', '科学家所见') }}</span>
           <h3>{{ fogStore.cn ? currentStage.atkTitleZh : currentStage.atkTitleEn }}</h3>
-          <p>{{ fogStore.cn ? currentStage.atkDescZh : currentStage.atkDescEn }}</p>
           <pre class="code-box">{{ currentStage.atkPayload }}</pre>
         </div>
         <div class="diff-pane diff-verified">
-          <span class="rule-pill rule-blue">{{ tr('CRYPTOGRAPHIC GUARANTEE & ON-CHAIN PROOF', '密码学保障与链上可验凭证') }}</span>
+          <span class="rule-pill rule-blue">{{ tr('CHAIN 97 PROOF', '链上实测凭证') }}</span>
           <h3>{{ fogStore.cn ? currentStage.proTitleZh : currentStage.proTitleEn }}</h3>
-          <p>{{ fogStore.cn ? currentStage.proDescZh : currentStage.proDescEn }}</p>
           <pre class="code-box">{{ currentStage.proPayload }}</pre>
         </div>
       </div>
     </section>
 
-    <!-- 3D VOLUMETRIC HOLOGRAPHIC PRIVACY SHIELDS -->
-    <section class="chapter chapter-wide">
-      <div class="eyebrow"><i class="sq"></i> {{ tr('Interactive 3D Volumetric Privacy Shields · Drag 360° VR', '可拖拽 360° VR 四层全息隐私光盾（Three.js WebGL）') }}</div>
-      <ThreeSubStage mode="shields" />
-    </section>
-
-    <!-- LIVE NYM 5-HOP RELAY VISUALIZER + AUDITOR DISCLOSURE -->
+    <!-- NYM 5-HOP CHAIN + COLLAPSIBLE TECH SPECS & AUDITOR ACL -->
     <section class="chapter">
       <div class="section-head">
         <div>
-          <div class="eyebrow"><i class="sq sq-ok"></i> {{ tr('Live Nym 5-Hop Mixnet Telemetry', 'Nym 5 跳混币网络实测遥测') }}</div>
-          <h2>{{ tr('Verified Exit IP:', '实测混币出口 IP：') }} <code id="nym-report-exit">{{ exitIp }}</code></h2>
+          <div class="eyebrow"><i class="sq sq-ok"></i> {{ tr('Nym 5-Hop Mixnet Telemetry', 'Nym 5 跳实测遥测') }}</div>
+          <h2>{{ tr('0 App Bypasses · Hashed Setup Hosts', '零应用绕过 · 节点脱敏') }}</h2>
         </div>
         <div class="arena-btn-group">
           <button type="button" class="btn" @click="showRawNym = !showRawNym">
-            {{ showRawNym ? tr('Hide Raw JSON', '收起原始 JSON') : tr('Inspect Raw Report JSON', '展开原始报告 JSON') }}
+            {{ showRawNym ? tr('Hide JSON', '收起 JSON') : tr('Raw JSON', '展开 JSON') }}
           </button>
           <button type="button" class="btn primary" id="export-report-btn" @click="downloadNymReport">
-            {{ tr('Download JSON ↓', '导出报告 JSON ↓') }}
+            {{ tr('Download JSON ↓', '导出 JSON ↓') }}
           </button>
         </div>
       </div>
 
       <div class="hop-chain">
-        <div class="hop-node">
-          <span>HOP 01</span>
-          <strong>{{ tr('Local Client', '本机发起端') }}</strong>
-          <small>{{ tr('Sphinx-wrapped', 'Sphinx 洋葱封装') }}</small>
-        </div>
-        <div class="hop-node">
-          <span>HOP 02</span>
-          <strong>{{ tr('Entry Gateway', '入口网关') }}</strong>
-          <small>{{ tr('Host SHA-256 hashed', '主机名哈希脱敏') }}</small>
-        </div>
-        <div class="hop-node">
-          <span>HOP 03</span>
-          <strong>{{ tr('Mix Layer 1–3', '三层混币节点') }}</strong>
-          <small>{{ tr('Cover traffic jitter', '延迟混淆防关联') }}</small>
-        </div>
-        <div class="hop-node hop-exit">
-          <span>HOP 05 · EXIT</span>
-          <strong>{{ exitIp }}</strong>
-          <small>{{ tr('0 App Bypasses', '应用绕过数：0') }}</small>
-        </div>
+        <div class="hop-node"><span>01</span><strong>{{ tr('Client', '发起端') }}</strong><small>Sphinx</small></div>
+        <div class="hop-node"><span>02</span><strong>{{ tr('Entry', '入口网关') }}</strong><small>SHA-256</small></div>
+        <div class="hop-node"><span>03–04</span><strong>{{ tr('Mixnet', '混币层') }}</strong><small>Cover Jitter</small></div>
+        <div class="hop-node hop-exit"><span>05 · EXIT</span><strong>{{ exitIp }}</strong><small>0 Bypasses</small></div>
       </div>
 
       <pre v-if="showRawNym" class="code-box" id="nym-report-pre">{{ nymReportText }}</pre>
 
-      <div class="two-col auditor-split">
-        <article class="panel-card">
-          <div class="eyebrow"><i class="sq"></i> {{ tr('PRIVACY BOUNDARY FILTER', '公开与隐藏边界速查') }}</div>
-          <div class="filter-row" role="group" aria-label="Filter privacy layers">
-            <button v-for="f in filters" :key="f.id" type="button" class="filter-chip" :aria-pressed="String(layerFilter === f.id)" @click="layerFilter = f.id">
-              {{ fogStore.cn ? f.zh : f.en }}
-            </button>
-          </div>
-          <div class="table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>{{ tr('Layer', '层级') }}</th>
-                  <th>{{ tr('Hidden', '隐藏') }}</th>
-                  <th>{{ tr('Public (By Design)', '公开边界') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in visibleRows" :key="row.id">
-                  <td><strong>{{ row.name }}</strong></td>
-                  <td>{{ fogStore.cn ? row.hiddenZh : row.hiddenEn }}</td>
-                  <td>{{ fogStore.cn ? row.publicZh : row.publicEn }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </article>
+      <details class="spec-drawer">
+        <summary>{{ tr('Privacy Boundary Matrix & Selective FHE Auditor ACL ▾', '展开完整隐私边界矩阵与 Zama FHE 审计员授权工具 ▾') }}</summary>
+        <div class="two-col auditor-split">
+          <article class="panel-card">
+            <div class="filter-row" role="group" aria-label="Filter privacy layers">
+              <button
+                v-for="f in filters"
+                :key="f.id"
+                type="button"
+                class="filter-chip"
+                :aria-label="fogStore.cn ? f.zh : f.en"
+                :aria-pressed="String(layerFilter === f.id)"
+                @click="layerFilter = f.id"
+              >
+                {{ fogStore.cn ? f.zh : f.en }}
+              </button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ tr('Layer', '层级') }}</th>
+                    <th>{{ tr('Hidden', '隐藏') }}</th>
+                    <th>{{ tr('Public', '公开边界') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in visibleRows" :key="row.id">
+                    <td><strong>{{ row.name }}</strong></td>
+                    <td>{{ fogStore.cn ? row.hiddenZh : row.hiddenEn }}</td>
+                    <td>{{ fogStore.cn ? row.publicZh : row.publicEn }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
 
-        <article class="panel-card card-gold">
-          <div class="eyebrow"><i class="sq"></i> {{ tr('SELECTIVE FHE AUDITOR DISCLOSURE', 'ZAMA FHE 审计员选择性披露') }}</div>
-          <h3>{{ tr('Grant Read-Only ACL on BSC 97', '生成 BSC 97 审计员只读 ACL 授权') }}</h3>
-          <p>
-            {{ tr('Participants can selectively disclose their encrypted bid to a judge via ', '参与者可通过 ') }}<code>FogFHEEngine.grantAuditorAccess(address)</code>{{ tr(' without exposing anything to the public mempool.', ' 仅向指定评委或审计员开放密文只读权限，不向公开链泄露。') }}
-          </p>
-          <div class="input-row">
-            <input
-              id="auditor-address-input"
-              class="text-input"
-              type="text"
-              v-model="auditorAddr"
-              placeholder="0x... auditor address"
-              aria-label="Auditor EVM address"
-            >
-            <button type="button" class="btn primary" id="grant-auditor-btn" @click="buildCalldata">
-              {{ tr('Prepare Calldata', '生成 Calldata') }}
-            </button>
-          </div>
-          <div class="arena-btn-group">
-            <button type="button" class="mini-btn" id="copy-auditor-btn" :disabled="!calldata" @click="copyText(calldata, 'ABI Calldata')">
-              {{ tr('Copy Calldata', '复制 Calldata') }}
-            </button>
-            <button type="button" class="mini-btn" id="send-auditor-tx-btn" :disabled="!calldata" @click="sendAuditorGrantTx(calldata)">
-              {{ tr('Send on BSC 97', '在 BSC 97 发送') }}
-            </button>
-          </div>
-          <pre class="code-box" id="auditor-log">{{ auditorLog }}</pre>
-        </article>
-      </div>
+          <article class="panel-card card-gold">
+            <h3>{{ tr('Auditor ACL Calldata (BSC 97)', '审计员只读 ACL 授权') }}</h3>
+            <div class="input-row">
+              <input id="auditor-address-input" class="text-input" type="text" v-model="auditorAddr" placeholder="0x... auditor address" aria-label="Auditor EVM address">
+              <button type="button" class="btn primary" id="grant-auditor-btn" aria-label="Prepare auditor ACL calldata" @click="buildCalldata">{{ tr('Prepare', '生成') }}</button>
+            </div>
+            <div class="arena-btn-group">
+              <button type="button" class="mini-btn" id="copy-auditor-btn" aria-label="Copy auditor calldata" :disabled="!calldata" @click="copyText(calldata, 'ABI Calldata')">{{ tr('Copy', '复制') }}</button>
+              <button type="button" class="mini-btn" id="send-auditor-tx-btn" aria-label="Send auditor grant on BSC 97" :disabled="!calldata" @click="sendAuditorGrantTx(calldata)">{{ tr('Send on 97', 'BSC 97 发送') }}</button>
+            </div>
+            <pre class="code-box" id="auditor-log">{{ auditorLog }}</pre>
+          </article>
+        </div>
+      </details>
     </section>
   </main>
   <SiteFooter />

@@ -4,6 +4,17 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
+function isSoftwareWebGL(renderer) {
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const info = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+    return /swiftshader|llvmpipe|software|mesa offscreen|microsoft basic/i.test(info);
+  } catch {
+    return false;
+  }
+}
+
 const texLoader = new THREE.TextureLoader();
 const textureCache = new Map();
 
@@ -27,35 +38,39 @@ export function createCinemaPipeline(canvas, scene, camera, opts = {}) {
     powerPreference: 'high-performance',
   });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = opts.exposure ?? 1.02;
+  renderer.toneMappingExposure = opts.exposure ?? 1.04;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  const composer = new EffectComposer(renderer);
-  const renderPass = new RenderPass(scene, camera);
-  composer.addPass(renderPass);
+  const softwareGpu = isSoftwareWebGL(renderer);
+  let composer = null;
+  let bloomPass = null;
 
-  const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(Math.max(128, Math.round((canvas.clientWidth || 640) * 0.5)), Math.max(128, Math.round((canvas.clientHeight || 400) * 0.5))),
-    opts.bloomStrength ?? 0.46,
-    opts.bloomRadius ?? 0.45,
-    opts.bloomThreshold ?? 0.76
-  );
-  composer.addPass(bloomPass);
-
-  const outputPass = new OutputPass();
-  composer.addPass(outputPass);
+  if (!softwareGpu) {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(Math.max(128, Math.round((canvas.clientWidth || 640) * 0.5)), Math.max(128, Math.round((canvas.clientHeight || 400) * 0.5))),
+      opts.bloomStrength ?? 0.46,
+      opts.bloomRadius ?? 0.45,
+      opts.bloomThreshold ?? 0.76
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+  }
 
   const resize = () => {
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(200, Math.round(rect.width || canvas.width || 640));
     const h = Math.max(160, Math.round(rect.height || canvas.height || 400));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = softwareGpu ? 0.72 : Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
     // CRITICAL: updateStyle = false keeps inline styles === 0 under strict CSP
     renderer.setSize(w, h, false);
-    composer.setPixelRatio(1);
-    composer.setSize(w, h);
-    bloomPass.resolution.set(Math.max(128, Math.round(w * 0.5)), Math.max(128, Math.round(h * 0.5)));
+    if (composer && bloomPass) {
+      composer.setPixelRatio(dpr);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(Math.max(128, Math.round(w * 0.5)), Math.max(128, Math.round(h * 0.5)));
+    }
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     return { w, h, dpr };
@@ -67,11 +82,15 @@ export function createCinemaPipeline(canvas, scene, camera, opts = {}) {
     bloomPass,
     resize,
     render() {
-      composer.render();
+      if (composer) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
     },
     dispose() {
-      bloomPass.dispose();
-      composer.dispose();
+      if (bloomPass) bloomPass.dispose();
+      if (composer) composer.dispose();
       renderer.dispose();
     },
   };
@@ -238,8 +257,8 @@ export function createBokehStarfield({ count = 2400, minR = 8, maxR = 52, size =
   };
 }
 
-export function createVolumetricNebulaClouds({ count = 6, spread = 18, scale = 9 } = {}) {
-  const actualCount = Math.min(count, 6);
+export function createVolumetricNebulaClouds({ count = 4, spread = 18, scale = 9 } = {}) {
+  const actualCount = Math.min(count, 4);
   const group = new THREE.Group();
   const uniforms = { uTime: { value: 0 } };
   const geo = new THREE.PlaneGeometry(1, 1);

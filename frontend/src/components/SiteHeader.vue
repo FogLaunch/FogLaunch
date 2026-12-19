@@ -50,6 +50,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue';
 import { connectEvmWallet, fogStore, shortAddr, toggleLanguage, tr } from '../lib/protocol.js';
+import { initCinemaScroll } from '../lib/smooth-scroll.js';
 
 defineProps({
   active: { type: String, default: 'home' },
@@ -66,13 +67,17 @@ const onKeyDown = (e) => {
   if (e.key === 'Escape') menuOpen.value = false;
 };
 
+let stopScroll = () => {};
+
 onMounted(() => {
   onScroll();
+  stopScroll = initCinemaScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
   document.addEventListener('keydown', onKeyDown);
 });
 
 onUnmounted(() => {
+  stopScroll();
   window.removeEventListener('scroll', onScroll);
   document.removeEventListener('keydown', onKeyDown);
 });

@@ -1,27 +1,50 @@
 <template>
-  <div class="universe-grid">
+  <div class="universe-immersive">
     <div class="webgl-box universe-canvas-wrap" ref="vrBox">
       <div class="webgl-hud-top">
-        <span>🔴 RED = 1%/3% BURN · 🔵 BLUE = 1%/1% LP · ⚪ FOG = SEALED</span>
-        <span>{{ tr('DRAG 360° VR · SCROLL ZOOM · CLICK PLANET TO FLY-TO', '拖拽 360° VR 环视 · 滚轮缩放 · 点击星球跃迁') }}</span>
+        <span>RED 1%/3% BURN · BLUE 1%/1% LP · FOG SEALED</span>
+        <span>{{ tr('DRAG 360° VR · SCROLL ZOOM · CLICK PLANET', '拖拽 360° VR · 滚轮缩放 · 点击星球') }}</span>
       </div>
       <canvas
         ref="canvasEl"
         id="planetMapCanvas"
-        class="universe-canvas"
-        width="960"
-        height="540"
+        class="universe-canvas universe-canvas-tall"
+        width="1360"
+        height="640"
         aria-label="Interactive Three.js WebGL 360-degree VR cosmic nebula universe map of launched and sealed tokens"
       ></canvas>
+
+      <!-- Floating Glass Planet Telemetry Pill (Replaces giant text sidebar!) -->
+      <aside class="floating-dossier" id="planet-inspector" aria-live="polite">
+        <div class="dossier-head">
+          <span class="rule-pill" :class="tagClass" id="pi-tag">{{ fogStore.cn ? activePlanet.tagZh : activePlanet.tagEn }}</span>
+          <h3 class="dossier-name" id="pi-name">{{ activePlanet.name }}</h3>
+        </div>
+        <div class="dossier-metrics">
+          <div><span>{{ tr('Vote', '投票') }}</span><strong id="pi-vote">{{ fogStore.cn ? activePlanet.voteZh : activePlanet.voteEn }}</strong></div>
+          <div><span>{{ tr('Tax', '税率') }}</span><strong id="pi-tax">{{ activePlanet.tax }}</strong></div>
+          <div><span>{{ tr('Vault', '金库') }}</span><strong id="pi-vault">{{ activePlanet.vaultBal }}</strong></div>
+        </div>
+        <a
+          class="btn primary"
+          id="pi-link"
+          :href="activePlanet.explorer"
+          :target="activePlanet.explorer.startsWith('http') ? '_blank' : null"
+          :rel="activePlanet.explorer.startsWith('http') ? 'noopener noreferrer' : null"
+        >
+          <span>{{ tr('BscScan ↗', '链上查验 ↗') }}</span>
+        </a>
+      </aside>
+
       <div class="vr-control-bar">
         <button type="button" class="mini-btn" :aria-pressed="String(autoCruise)" @click="autoCruise = !autoCruise">
-          {{ autoCruise ? tr('🛸 VR Cruise: ON', '🛸 VR 巡航：开启') : tr('🛸 VR Cruise: OFF', '🛸 VR 巡航：关闭') }}
+          {{ autoCruise ? tr('VR Cruise: ON', 'VR 巡航：开') : tr('VR Cruise: OFF', 'VR 巡航：关') }}
         </button>
         <button type="button" class="mini-btn" @click="resetCamera">
-          {{ tr('↺ Overview', '↺ 星系全景') }}
+          {{ tr('↺ Overview', '↺ 全景') }}
         </button>
         <button type="button" class="mini-btn reveal-glow-btn" @click="toggleFullscreen">
-          {{ tr('⛶ Enter VR Fullscreen', '⛶ 进入全屏 VR 星云') }}
+          {{ tr('⛶ Fullscreen VR', '⛶ 全屏 VR') }}
         </button>
       </div>
       <div class="planet-pills" role="group" aria-label="Select a planet">
@@ -38,55 +61,6 @@
         </button>
       </div>
     </div>
-
-    <aside class="glass-frame inspector-card" id="planet-inspector" aria-live="polite">
-      <div>
-        <span class="rule-pill" :class="tagClass" id="pi-tag">{{ fogStore.cn ? activePlanet.tagZh : activePlanet.tagEn }}</span>
-        <h3 class="inspector-title" id="pi-name">{{ activePlanet.name }}</h3>
-      </div>
-
-      <dl class="kv-list">
-        <div>
-          <dt>{{ tr('KMS Governance Vote', 'KMS 隐私投票结果') }}</dt>
-          <dd id="pi-vote">{{ fogStore.cn ? activePlanet.voteZh : activePlanet.voteEn }}</dd>
-        </div>
-        <div>
-          <dt>{{ tr('Enforced Tax Rate', '链上强制最终税率') }}</dt>
-          <dd id="pi-tax">{{ activePlanet.tax }}</dd>
-        </div>
-        <div>
-          <dt>{{ tr('Flap FeeConfig Split', 'Flap 资金分配插槽') }}</dt>
-          <dd id="pi-split">{{ fogStore.cn ? activePlanet.splitZh : activePlanet.splitEn }}</dd>
-        </div>
-        <div>
-          <dt>{{ tr('Pool Liquidity', '初始池流动性') }}</dt>
-          <dd id="pi-liq">{{ activePlanet.liquidity }}</dd>
-        </div>
-        <div>
-          <dt id="pi-metric-label">{{ fogStore.cn ? activePlanet.metricLabelZh : activePlanet.metricLabelEn }}</dt>
-          <dd id="pi-metric-val">{{ activePlanet.metricVal }}</dd>
-        </div>
-        <div>
-          <dt>{{ tr('FogVault Balance', 'FogVault 金库余额') }}</dt>
-          <dd id="pi-vault">{{ activePlanet.vaultBal }}</dd>
-        </div>
-        <div>
-          <dt>{{ tr('Contract Address', '链上合约地址') }}</dt>
-          <dd id="pi-addr">{{ activePlanet.address }}</dd>
-        </div>
-      </dl>
-
-      <a
-        class="btn primary"
-        id="pi-link"
-        :href="activePlanet.explorer"
-        :target="activePlanet.explorer.startsWith('http') ? '_blank' : null"
-        :rel="activePlanet.explorer.startsWith('http') ? 'noopener noreferrer' : null"
-      >
-        <span>{{ tr('Inspect on BscScan / Proofs', '在 BscScan / 验真页查看') }}</span>
-        <span aria-hidden="true">↗</span>
-      </a>
-    </aside>
   </div>
 </template>
 
@@ -348,33 +322,33 @@ onMounted(() => {
     return;
   }
 
-  // Real 360° JWST Cosmic Nebula Skybox + HDR PMREM Reflections
-  const skybox = attachNebulaSkybox(scene, pipeline.renderer, '/assets/nebula-skybox-360.jpg', 0.72);
+  // Real 360° JWST Cosmic Nebula Skybox (deep velvety obsidian contrast so planets & rings pop)
+  const skybox = attachNebulaSkybox(scene, pipeline.renderer, '/assets/nebula-skybox-360.jpg', 0.24);
 
   // Volumetric 3D Nebula Gas Clouds drifting in deep parallax around the solar system
-  const clouds = createVolumetricNebulaClouds({ count: 10, spread: 15, scale: 8.5 });
+  const clouds = createVolumetricNebulaClouds({ count: 4, spread: 16, scale: 8.5 });
   scene.add(clouds.group);
 
-  // 2,400 Crisp Circular Gaussian Bokeh Stars
-  const stars = createBokehStarfield({ count: 2400, minR: 9, maxR: 58, size: 20.0 });
+  // 2,200 Crisp Circular Gaussian Bokeh Stars
+  const stars = createBokehStarfield({ count: 2200, minR: 9, maxR: 58, size: 17.5 });
   scene.add(stars.points);
 
-  // Central Singularity Beacon Sun illuminating all textured planets
-  scene.add(new THREE.AmbientLight(0x282038, 0.85));
-  const sunLight = new THREE.PointLight(0xffb46e, 16, 48, 1.4);
+  // Dramatic cinema solar-system lighting: strong golden key sun + deep shadow terminator
+  scene.add(new THREE.AmbientLight(0x161224, 0.34));
+  const sunLight = new THREE.PointLight(0xffbe7a, 28, 55, 1.35);
   sunLight.position.set(0, 0.3, -0.5);
   scene.add(sunLight);
-  const redSideLight = new THREE.DirectionalLight(0xff6b52, 1.4);
-  redSideLight.position.set(-10, 4, 5);
+  const redSideLight = new THREE.DirectionalLight(0xff785a, 1.25);
+  redSideLight.position.set(-10, 4, 6);
   scene.add(redSideLight);
-  const blueSideLight = new THREE.DirectionalLight(0x52b6ff, 1.5);
+  const blueSideLight = new THREE.DirectionalLight(0x4eb4ff, 1.35);
   blueSideLight.position.set(10, -2, 6);
   scene.add(blueSideLight);
 
   // Central glowing singularity beacon
   const sunUniforms = { uTime: { value: 0 } };
   const sunMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.46, 48, 48),
+    new THREE.SphereGeometry(0.42, 48, 48),
     new THREE.ShaderMaterial({
       uniforms: sunUniforms,
       vertexShader: /* glsl */ `
@@ -396,9 +370,9 @@ onMounted(() => {
         uniform float uTime;
         ${GLSL_NOISE_CHUNK}
         void main() {
-          float n = fbm3(vPos * 4.5 + vec3(uTime * 0.5, -uTime * 0.3, 0.0));
-          float fres = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 1.8);
-          vec3 col = mix(vec3(1.5, 0.65, 0.25), vec3(2.4, 1.8, 1.1), n + fres * 0.6);
+          float n = fbm3(vPos * 5.2 + vec3(uTime * 0.5, -uTime * 0.3, 0.0));
+          float fres = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 2.2);
+          vec3 col = mix(vec3(1.4, 0.52, 0.16), vec3(2.4, 1.75, 0.95), n * 0.85 + fres * 0.45);
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -420,12 +394,12 @@ onMounted(() => {
     group.position.set(p.pos[0], p.pos[1], p.pos[2]);
 
     const surfTex = p.type === 'blue' ? texBlue : p.type === 'fog' ? texFog : texRed;
-    const emissiveHex = p.type === 'blue' ? 0x2080ff : p.type === 'fog' ? 0xc88238 : 0xff3b18;
+    const emissiveHex = p.type === 'blue' ? 0x1655c8 : p.type === 'fog' ? 0x9c6428 : 0xd62d10;
     const atmosVec = p.type === 'blue'
-      ? new THREE.Vector3(0.32, 0.76, 1.6)
+      ? new THREE.Vector3(0.28, 0.72, 1.45)
       : p.type === 'fog'
-        ? new THREE.Vector3(1.35, 0.92, 0.45)
-        : new THREE.Vector3(1.55, 0.36, 0.2);
+        ? new THREE.Vector3(1.15, 0.78, 0.38)
+        : new THREE.Vector3(1.35, 0.34, 0.16);
 
     // 1. High-resolution 64x64 PBR textured planet sphere with bump & glowing emissive fissures
     const sphere = new THREE.Mesh(
@@ -433,21 +407,54 @@ onMounted(() => {
       new THREE.MeshStandardMaterial({
         map: surfTex,
         bumpMap: surfTex,
-        bumpScale: 0.045,
+        bumpScale: 0.055,
         emissiveMap: surfTex,
         emissive: new THREE.Color(emissiveHex),
-        emissiveIntensity: p.type === 'red' ? 0.68 : p.type === 'blue' ? 0.45 : 0.34,
-        roughness: p.type === 'blue' ? 0.38 : 0.62,
-        metalness: 0.14,
+        emissiveIntensity: p.type === 'red' ? 0.55 : p.type === 'blue' ? 0.28 : 0.22,
+        roughness: p.type === 'blue' ? 0.32 : 0.68,
+        metalness: 0.12,
       })
     );
     sphere.userData.planetId = p.id;
     group.add(sphere);
     pickTargets.push(sphere);
 
-    // 2. Volumetric Fresnel Rayleigh Atmosphere Glow Shell
+    // 2. Physical FrontSide Rayleigh Limb Atmosphere (smooth atmospheric scattering, zero sticker outline!)
     const atmos = new THREE.Mesh(
-      new THREE.SphereGeometry(p.radius * 1.15, 48, 48),
+      new THREE.SphereGeometry(p.radius * 1.035, 48, 48),
+      new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: atmosVec } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.FrontSide,
+        vertexShader: /* glsl */ `
+          varying vec3 vNormal;
+          varying vec3 vView;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vNormal = normalize(mat3(modelMatrix) * normal);
+            vView = normalize(cameraPosition - wp.xyz);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying vec3 vNormal;
+          varying vec3 vView;
+          uniform vec3 uColor;
+          void main() {
+            float ndv = max(dot(normalize(vNormal), normalize(vView)), 0.0);
+            float rim = pow(1.0 - ndv, 3.6);
+            gl_FragColor = vec4(uColor * 0.95, rim * 0.78);
+          }
+        `,
+      })
+    );
+    group.add(atmos);
+
+    // 2b. Soft outer fading atmospheric halo (fades smoothly to 0 at edge)
+    const halo = new THREE.Mesh(
+      new THREE.SphereGeometry(p.radius * 1.24, 40, 40),
       new THREE.ShaderMaterial({
         uniforms: { uColor: { value: atmosVec } },
         transparent: true,
@@ -469,13 +476,13 @@ onMounted(() => {
           varying vec3 vView;
           uniform vec3 uColor;
           void main() {
-            float rim = pow(clamp(0.68 - dot(normalize(vNormal), normalize(vView)), 0.0, 1.0), 2.8);
-            gl_FragColor = vec4(uColor * 0.82, rim * 0.72);
+            float glow = pow(clamp(-dot(normalize(vNormal), normalize(vView)), 0.0, 1.0), 4.5);
+            gl_FragColor = vec4(uColor * 0.45, glow * 0.42);
           }
         `,
       })
     );
-    group.add(atmos);
+    group.add(halo);
 
     // 3. Procedural Volumetric Cassini-Banded Translucent Ring + Glowing Ice/Ember Ring Dust
     const ringGeo = new THREE.RingGeometry(p.radius * 1.28, p.radius * 2.18, 96, 4);

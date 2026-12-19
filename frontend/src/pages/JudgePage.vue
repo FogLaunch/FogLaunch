@@ -11,9 +11,6 @@
       <div class="sub-hero-inner">
         <div class="eyebrow"><i class="sq"></i> {{ tr('JUDGE MISSION CONTROL / 004 · BSC TESTNET 97', '60 秒评委实网指挥台 / 004 · BSC 测试网 97') }}</div>
         <h1>{{ tr('Verify every claim in sixty seconds.', '60 秒实网核验每一条链上声明。') }}</h1>
-        <p class="lead">
-          {{ tr('Trigger live in-browser BSC Testnet 97 bytecode & version RPC probes below, and step through the verified Round-3 zero-mock closed-loop storyboard.', '点击下方一键触发浏览器内 BSC 测试网 97 字节码与版本号实时探针，并逐步检视第三轮零模拟实网闭环里程碑。') }}
-        </p>
         <div class="arena-btn-group">
           <button type="button" class="btn primary" id="run-live-probe-btn" :disabled="fogStore.probing" @click="runLiveJudgeProbe">
             {{ fogStore.probing ? tr('Querying BSC 97...', '正在读取 BSC 97...') : tr('Run Live Chain 97 Probe ↗', '运行 BSC 97 实时探针 ↗') }}

@@ -47,7 +47,7 @@
       <div class="battle-col">
         <div class="battle-col-head">
           <span class="rule-pill rule-red">{{ tr('RED · DEFLATION BURN (1% / 3%)', '红队 · 通缩燃烧（1% 买 / 3% 卖）') }}</span>
-          <strong class="battle-score">
+          <strong class="battle-score" :class="{ 'cipher-flash': scrambling }">
             {{ showScores ? `${redScore} pts` : cipherRed }}
           </strong>
         </div>
@@ -55,14 +55,14 @@
           <div class="meter-fill meter-red" :class="redWidthClass"></div>
         </div>
         <p class="battle-note">
-          <code>60%</code> {{ tr('Flap DEFLATION buyback-and-burn + ', '进入 Flap 回购销毁 + ') }}<code>40%</code> {{ tr('FogVault stealth pool.', '进入 FogVault 隐身金库。') }}
+          <code>60%</code> {{ tr('DEFLATION burn + ', '回购燃烧 + ') }}<code>40%</code> {{ tr('FogVault stealth.', 'FogVault 隐身池。') }}
         </p>
       </div>
 
       <div class="battle-col">
         <div class="battle-col-head">
           <span class="rule-pill rule-blue">{{ tr('BLUE · DEEP LIQUIDITY (1% / 1%)', '蓝队 · 低税厚池（1% 买 / 1% 卖）') }}</span>
-          <strong class="battle-score">
+          <strong class="battle-score" :class="{ 'cipher-flash': scrambling }">
             {{ showScores ? `${blueScore} pts` : cipherBlue }}
           </strong>
         </div>
@@ -70,7 +70,7 @@
           <div class="meter-fill meter-blue" :class="blueWidthClass"></div>
         </div>
         <p class="battle-note">
-          <code>60%</code> {{ tr('Flap LP_BPS auto-compounding depth + ', '进入 Flap 自动加池深度 + ') }}<code>40%</code> {{ tr('FogVault stealth pool.', '进入 FogVault 隐身金库。') }}
+          <code>60%</code> {{ tr('LP_BPS auto-LP + ', '自动厚池 + ') }}<code>40%</code> {{ tr('FogVault stealth.', 'FogVault 隐身池。') }}
         </p>
       </div>
     </div>
@@ -93,6 +93,26 @@ const whaleHits = ref(0);
 const revealed = ref(false);
 const cipherRed = ref('0x8f3a...euint64');
 const cipherBlue = ref('0x2c91...euint64');
+const scrambling = ref(false);
+let scrambleTimer = 0;
+
+function runScrambleCascade(onDone) {
+  window.clearInterval(scrambleTimer);
+  scrambling.value = true;
+  let ticks = 0;
+  scrambleTimer = window.setInterval(() => {
+    ticks += 1;
+    const h1 = Math.floor(0x1000 + Math.random() * 0xefff).toString(16);
+    const h2 = Math.floor(0x1000 + Math.random() * 0xefff).toString(16);
+    cipherRed.value = `0x${h1}...euint64`;
+    cipherBlue.value = `0x${h2}...euint64`;
+    if (ticks >= 7) {
+      window.clearInterval(scrambleTimer);
+      scrambling.value = false;
+      onDone?.();
+    }
+  }, 55);
+}
 
 const showScores = computed(() => mode.value === 'public' || revealed.value);
 
@@ -133,17 +153,20 @@ function launchWhaleAttack() {
     }
   } else {
     // Under Zama FHEVM, attacker cannot see live score and only mutates blind ciphertext handles
-    const hexA = Math.floor(0x1000 + Math.random() * 0xefff).toString(16);
-    const hexB = Math.floor(0x1000 + Math.random() * 0xefff).toString(16);
-    cipherRed.value = `0x${hexA}...euint64`;
-    cipherBlue.value = `0x${hexB}...euint64`;
+    runScrambleCascade();
     // Even if whale blindly bids on one random side, real cap is uniform 0.1 tBNB cover!
     redScore.value += 10;
   }
 }
 
 function toggleReveal() {
-  revealed.value = !revealed.value;
+  if (!revealed.value) {
+    runScrambleCascade(() => {
+      revealed.value = true;
+    });
+  } else {
+    revealed.value = false;
+  }
 }
 
 function resetSim() {

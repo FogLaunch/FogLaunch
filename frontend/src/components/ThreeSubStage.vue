@@ -96,17 +96,17 @@ onMounted(() => {
     return;
   }
 
-  const skybox = attachNebulaSkybox(scene, pipeline.renderer, '/assets/nebula-skybox-360.jpg', 0.62);
-  const clouds = createVolumetricNebulaClouds({ count: 8, spread: 12, scale: 7.5 });
+  const skybox = attachNebulaSkybox(scene, pipeline.renderer, '/assets/nebula-skybox-360.jpg', 0.18);
+  const clouds = createVolumetricNebulaClouds({ count: 3, spread: 13, scale: 7.2 });
   scene.add(clouds.group);
-  const stars = createBokehStarfield({ count: 1600, minR: 7, maxR: 44, size: 18.0 });
+  const stars = createBokehStarfield({ count: 1400, minR: 7, maxR: 44, size: 15.0 });
   scene.add(stars.points);
 
-  scene.add(new THREE.AmbientLight(0x281e30, 0.85));
-  const l1 = new THREE.PointLight(0xff9c4a, 14, 28);
+  scene.add(new THREE.AmbientLight(0x161420, 0.55));
+  const l1 = new THREE.PointLight(0xffaa5c, 22, 32);
   l1.position.set(4.2, 3.4, 4.0);
   scene.add(l1);
-  const l2 = new THREE.PointLight(0x4cb8ff, 12, 28);
+  const l2 = new THREE.PointLight(0x4cb8ff, 18, 32);
   l2.position.set(-4.5, -2.0, 3.6);
   scene.add(l2);
 
@@ -137,11 +137,15 @@ onMounted(() => {
     });
 
     const monolithGroup = new THREE.Group();
-    const mainSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.78, 2.35, 6, 1), crystalMat);
+    const upperGeo = new THREE.CylinderGeometry(0.14, 0.82, 2.35, 6, 1);
+    const mainSpire = new THREE.Mesh(upperGeo, crystalMat);
     mainSpire.position.y = 0.52;
+    mainSpire.add(new THREE.LineSegments(new THREE.EdgesGeometry(upperGeo), new THREE.LineBasicMaterial({ color: 0xffd28e, transparent: true, opacity: 0.72 })));
     monolithGroup.add(mainSpire);
-    const lowerSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.08, 1.45, 6, 1), crystalMat);
+    const lowerGeo = new THREE.CylinderGeometry(0.82, 0.06, 1.45, 6, 1);
+    const lowerSpire = new THREE.Mesh(lowerGeo, crystalMat);
     lowerSpire.position.y = -1.36;
+    lowerSpire.add(new THREE.LineSegments(new THREE.EdgesGeometry(lowerGeo), new THREE.LineBasicMaterial({ color: 0xffb362, transparent: true, opacity: 0.55 })));
     monolithGroup.add(lowerSpire);
 
     // Floating obsidian satellite crystal shards orbiting the monolith
@@ -264,7 +268,7 @@ onMounted(() => {
       beamMat.opacity = 0.22 + fx.pulse * 0.72;
       stealthBeam.scale.set(1 + fx.pulse * 2.2, 1, 1 + fx.pulse * 2.2);
       crystalMat.emissiveIntensity = 0.72 + fx.pulse * 0.95;
-      pipeline.bloomPass.strength = 0.46 + fx.pulse * 0.65;
+      if (pipeline.bloomPass) pipeline.bloomPass.strength = 0.46 + fx.pulse * 0.65;
 
       const attr = vGeo.getAttribute('position');
       const arr = attr.array;
@@ -281,47 +285,33 @@ onMounted(() => {
     };
   } else {
     // =========================================================================
-    // PRIVACY SHIELDS MODE: 4 Volumetric Holographic Energy Force-Field Domes
-    // + 5 Glowing Nym Mixnet Relay Orbs with Racing Photon Arcs (ZERO wireframes!)
+    // PRIVACY SHIELDS MODE: Faceted Obsidian FHE Cipher Core + 3 Holographic
+    // Optical Shields + Smooth Orbital 5-Hop Nym Relay Constellation
     // =========================================================================
-    const coreUniforms = { uTime: { value: 0 } };
+    const coreGeo = new THREE.IcosahedronGeometry(0.68, 0);
     const coreMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.64, 64, 64),
-      new THREE.ShaderMaterial({
-        uniforms: coreUniforms,
-        vertexShader: /* glsl */ `
-          varying vec3 vPos;
-          varying vec3 vNormal;
-          varying vec3 vView;
-          void main() {
-            vec4 wp = modelMatrix * vec4(position, 1.0);
-            vPos = position;
-            vNormal = normalize(mat3(modelMatrix) * normal);
-            vView = normalize(cameraPosition - wp.xyz);
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          varying vec3 vPos;
-          varying vec3 vNormal;
-          varying vec3 vView;
-          uniform float uTime;
-          ${GLSL_NOISE_CHUNK}
-          void main() {
-            float n = fbm3(vPos * 4.0 + vec3(uTime * 0.45, -uTime * 0.35, 0.0));
-            float fres = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 2.0);
-            vec3 col = mix(vec3(0.95, 0.38, 0.12), vec3(1.55, 1.12, 0.58), n + fres * 0.5);
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `,
+      coreGeo,
+      new THREE.MeshPhysicalMaterial({
+        color: 0x161110,
+        emissive: 0xd97d2e,
+        emissiveIntensity: 0.65,
+        metalness: 0.88,
+        roughness: 0.16,
+        flatShading: true,
       })
+    );
+    coreMesh.add(
+      new THREE.LineSegments(
+        new THREE.EdgesGeometry(coreGeo),
+        new THREE.LineBasicMaterial({ color: 0xffd796, transparent: true, opacity: 0.85 })
+      )
     );
     root.add(coreMesh);
 
     const shieldSpecs = [
-      { id: 1, r: 1.15, col: new THREE.Vector3(1.05, 0.28, 0.2), speed: 1.4 },
-      { id: 2, r: 1.68, col: new THREE.Vector3(0.24, 0.64, 1.2), speed: -1.1 },
-      { id: 3, r: 2.25, col: new THREE.Vector3(1.05, 0.64, 0.24), speed: 0.85 },
+      { id: 1, r: 1.18, col: new THREE.Vector3(1.15, 0.34, 0.22), speed: 1.3 },
+      { id: 2, r: 1.72, col: new THREE.Vector3(0.24, 0.72, 1.35), speed: -1.0 },
+      { id: 3, r: 2.28, col: new THREE.Vector3(1.1, 0.68, 0.28), speed: 0.75 },
     ];
     const shieldMats = [];
     for (const spec of shieldSpecs) {
@@ -335,7 +325,7 @@ onMounted(() => {
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         vertexShader: /* glsl */ `
           varying vec3 vNormal;
           varying vec3 vView;
@@ -356,85 +346,92 @@ onMounted(() => {
           uniform vec3 uColor;
           uniform float uBoost;
           uniform float uSpeed;
-          ${GLSL_NOISE_CHUNK}
           void main() {
-            float fres = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.6);
-            float wave = 0.5 + 0.5 * sin(vPos.y * 12.0 - uTime * 2.8 * uSpeed);
-            float lat = smoothstep(0.92, 1.0, abs(sin(vPos.y * 10.0)));
-            float lon = smoothstep(0.94, 1.0, abs(sin(atan(vPos.z, vPos.x) * 9.0 + uTime * 0.4 * uSpeed)));
-            float noise = fbm3(vPos * 2.2 + vec3(uTime * 0.25, 0.0, -uTime * 0.2));
-            float energy = fres * (0.48 + wave * 0.28 + noise * 0.24) + (lat + lon) * fres * 0.36;
-            gl_FragColor = vec4(uColor * uBoost, clamp(energy * 0.44 * uBoost, 0.0, 0.72));
+            float fres = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 3.1);
+            float scan = 0.65 + 0.35 * sin(vPos.y * 14.0 - uTime * 2.6 * uSpeed);
+            float meridian = smoothstep(0.95, 1.0, abs(sin(atan(vPos.z, vPos.x) * 8.0 + uTime * 0.35 * uSpeed)));
+            float energy = fres * (0.62 * scan + meridian * 0.55);
+            gl_FragColor = vec4(uColor * uBoost, clamp(energy * 0.68 * uBoost, 0.0, 0.85));
           }
         `,
       });
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(spec.r, 64, 64), mat);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(spec.r, 56, 56), mat);
       root.add(dome);
       shieldMats.push({ id: spec.id, mat, dome });
     }
 
-    // 5 Glowing Nym Mixnet Relay Nodes + Curved Luminous Routing Arcs
-    const relayNodes = [];
-    const relayPos = [
-      new THREE.Vector3(-3.3, 0.85, 1.1),
-      new THREE.Vector3(-1.8, -1.35, 2.1),
-      new THREE.Vector3(0.4, 1.75, 1.8),
-      new THREE.Vector3(2.2, -1.1, 1.5),
-      new THREE.Vector3(3.4, 0.7, -0.8),
-    ];
-    for (let i = 0; i < relayPos.length; i++) {
-      const orb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.14, 32, 32),
-        new THREE.MeshPhysicalMaterial({
-          color: 0x1a1420,
-          emissive: new THREE.Color(i === 4 ? 0x38d8ff : 0xf5a65b),
-          emissiveIntensity: 1.35,
-          roughness: 0.15,
-          metalness: 0.7,
-          clearcoat: 1.0,
-        })
-      );
-      orb.position.copy(relayPos[i]);
-      root.add(orb);
-      relayNodes.push(orb);
-
-      if (i < relayPos.length - 1) {
-        const mid = relayPos[i].clone().add(relayPos[i + 1]).multiplyScalar(0.5);
-        mid.normalize().multiplyScalar(3.15);
-        const curve = new THREE.QuadraticBezierCurve3(relayPos[i], mid, relayPos[i + 1]);
-        const tube = new THREE.Mesh(
-          new THREE.TubeGeometry(curve, 36, 0.022, 8, false),
-          new THREE.MeshBasicMaterial({
-            color: 0x72c8ff,
-            transparent: true,
-            opacity: 0.55,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-          })
-        );
-        root.add(tube);
-      }
+    // Smooth Orbital 5-Hop Nym Mixnet Constellation (Faceted Relay Crystals + Continuous Luminous Fiber Ring)
+    const relayPos = [];
+    for (let i = 0; i < 5; i++) {
+      const ang = (i / 5) * Math.PI * 2 - 0.4;
+      const rx = Math.cos(ang) * 3.15;
+      const rz = Math.sin(ang) * 2.75;
+      const ry = Math.sin(ang * 2.0 + 0.5) * 0.88;
+      relayPos.push(new THREE.Vector3(rx, ry, rz));
     }
 
-    // Traveling Nym photon packet racing along the 5-hop mixnet path
-    const fullCurve = new THREE.CatmullRomCurve3(relayPos);
-    const packetOrb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 20, 20),
-      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    const relayGeo = new THREE.OctahedronGeometry(0.17, 0);
+    const relayEdge = new THREE.EdgesGeometry(relayGeo);
+    const relayNodes = [];
+    for (let i = 0; i < relayPos.length; i++) {
+      const isExit = i === 4;
+      const crystal = new THREE.Mesh(
+        relayGeo,
+        new THREE.MeshPhysicalMaterial({
+          color: 0x10141c,
+          emissive: new THREE.Color(isExit ? 0x26e29c : 0x5ab8ff),
+          emissiveIntensity: isExit ? 1.5 : 0.95,
+          roughness: 0.14,
+          metalness: 0.85,
+          flatShading: true,
+        })
+      );
+      crystal.add(new THREE.LineSegments(relayEdge, new THREE.LineBasicMaterial({ color: isExit ? 0x8effd2 : 0xb2dcff, transparent: true, opacity: 0.9 })));
+      crystal.position.copy(relayPos[i]);
+      root.add(crystal);
+      relayNodes.push(crystal);
+    }
+
+    const fullCurve = new THREE.CatmullRomCurve3(relayPos, true);
+    const orbitFiber = new THREE.Mesh(
+      new THREE.TubeGeometry(fullCurve, 128, 0.016, 8, true),
+      new THREE.MeshBasicMaterial({
+        color: 0x62bfff,
+        transparent: true,
+        opacity: 0.52,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
     );
-    root.add(packetOrb);
+    root.add(orbitFiber);
+
+    // 3 Racing Luminous Sphinx Onion Packets orbiting the 5-hop Nym loop
+    const packets = [0, 0.33, 0.66].map((offset) => {
+      const p = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfff0d4 })
+      );
+      root.add(p);
+      return { mesh: p, offset };
+    });
 
     updateScene = (t) => {
-      coreUniforms.uTime.value = t;
+      coreMesh.rotation.y = t * 0.45;
+      coreMesh.rotation.x = Math.sin(t * 0.3) * 0.25;
       for (const s of shieldMats) {
         s.mat.uniforms.uTime.value = t;
-        const targetBoost = focusLayer.value === 0 ? 1.0 : focusLayer.value === s.id ? 1.55 : 0.35;
+        const targetBoost = focusLayer.value === 0 ? 1.0 : focusLayer.value === s.id ? 1.65 : 0.28;
         s.mat.uniforms.uBoost.value = THREE.MathUtils.lerp(s.mat.uniforms.uBoost.value, targetBoost, 0.1);
-        s.dome.rotation.y = t * 0.15 * (s.id % 2 === 0 ? -1 : 1);
+        s.dome.rotation.y = t * 0.14 * (s.id % 2 === 0 ? -1 : 1);
       }
-      const pPos = fullCurve.getPointAt((t * 0.22) % 1);
-      packetOrb.position.copy(pPos);
-      root.rotation.y = t * 0.12;
+      for (let i = 0; i < relayNodes.length; i++) {
+        relayNodes[i].rotation.y = t * 0.9 + i;
+        relayNodes[i].rotation.x = t * 0.5;
+      }
+      for (const pkt of packets) {
+        pkt.mesh.position.copy(fullCurve.getPointAt((t * 0.18 + pkt.offset) % 1));
+      }
+      root.rotation.y = t * 0.1;
     };
   }
 

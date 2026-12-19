@@ -6,7 +6,7 @@
       class="hero-stage-canvas"
       width="1440"
       height="900"
-      aria-label="Full-bleed interactive Three.js WebGL 360-degree volumetric nebula singularity and refractive FHE containment core"
+      aria-label="Full-bleed interactive ray-marched Schwarzschild gravitational-lensing black hole singularity"
     ></canvas>
     <div v-if="revealBanner" class="hero-reveal-banner" role="status" aria-live="polite">{{ revealBanner }}</div>
   </div>
@@ -17,13 +17,6 @@ import { onMounted, onUnmounted, ref, watch } from 'vue';
 import * as THREE from 'three';
 import { animate } from 'animejs';
 import { isReducedMotion, tr } from '../lib/protocol.js';
-import {
-  GLSL_NOISE_CHUNK,
-  attachNebulaSkybox,
-  createBokehStarfield,
-  createCinemaPipeline,
-  createVolumetricNebulaClouds,
-} from '../lib/webgl-cinema.js';
 
 const props = defineProps({
   ratio: { type: Number, default: 65 },
@@ -63,7 +56,7 @@ watch(() => props.faction, (val) => {
     renderOnceFn?.();
     return;
   }
-  animate(animState, { factionMix: target, duration: 680, ease: 'outQuint' });
+  animate(animState, { factionMix: target, duration: 720, ease: 'outQuint' });
 });
 
 watch(() => props.observer, (val) => {
@@ -80,24 +73,24 @@ watch(() => props.revealTrigger, (count) => {
   if (!count) return;
   window.clearTimeout(bannerTimer);
   revealBanner.value = tr(
-    'KMS REVEAL · SINGULARITY COLLAPSE → ENFORCING WINNING FLAP TOKENOMICS ON-CHAIN',
-    'KMS 揭晓瞬间 · 星云奇点坍缩 → 链上强制锁定胜出阵营代币经济模型'
+    'KMS REVEAL · GRAVITATIONAL COLLAPSE → FLAP TOKENOMICS LOCKED',
+    'KMS 揭晓瞬间 · 引力奇点坍缩 → 链上强制锁定胜出阵营税率'
   );
   if (isReducedMotion()) {
-    animState.flash = 0.7;
+    animState.flash = 0.65;
     renderOnceFn?.();
     bannerTimer = window.setTimeout(() => {
       animState.flash = 0;
       revealBanner.value = '';
       renderOnceFn?.();
-    }, 1500);
+    }, 1400);
     return;
   }
   animate(animState, {
     implode: [0, 1, 0],
-    flash: [0, 0.25, 1.35, 0],
-    shockwave: [0, 0, 1.65],
-    duration: 1750,
+    flash: [0, 0.25, 1.4, 0],
+    shockwave: [0, 0, 1.8],
+    duration: 1800,
     ease: 'inOutExpo',
   });
   bannerTimer = window.setTimeout(() => {
@@ -112,319 +105,312 @@ onMounted(() => {
   if (!canvas) return;
   const reduced = isReducedMotion();
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(44, 1.6, 0.1, 180);
-  camera.position.set(0, 1.0, 5.8);
-
-  let pipeline;
+  let renderer;
   try {
-    pipeline = createCinemaPipeline(canvas, scene, camera, {
-      bloomStrength: 0.48,
-      bloomRadius: 0.46,
-      bloomThreshold: 0.74,
-      exposure: 1.0,
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      alpha: false,
+      powerPreference: 'high-performance',
     });
   } catch {
     return;
   }
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  const skybox = attachNebulaSkybox(scene, pipeline.renderer, '/assets/nebula-skybox-360.jpg', 0.64);
-  const clouds = createVolumetricNebulaClouds({ count: 6, spread: 13, scale: 8.4 });
-  scene.add(clouds.group);
-  const stars = createBokehStarfield({ count: 2200, minR: 7, maxR: 48, size: 19.0 });
-  scene.add(stars.points);
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  scene.add(new THREE.AmbientLight(0x261d2e, 1.0));
-  const keyLight = new THREE.PointLight(0xff6b52, 16, 28);
-  keyLight.position.set(4.5, 3.2, 4.2);
-  scene.add(keyLight);
-  const rimLight = new THREE.PointLight(0x4eb4ff, 12, 28);
-  rimLight.position.set(-4.8, -2.2, 3.6);
-  scene.add(rimLight);
-  const coreLight = new THREE.PointLight(0xffc078, 8, 18);
-  scene.add(coreLight);
+  const nebulaTex = new THREE.TextureLoader().load('/assets/nebula-skybox-360.jpg', () => {
+    if (reduced) renderScene();
+  });
+  nebulaTex.colorSpace = THREE.SRGBColorSpace;
+  nebulaTex.wrapS = THREE.RepeatWrapping;
+  nebulaTex.wrapT = THREE.ClampToEdgeWrapping;
+  nebulaTex.minFilter = THREE.LinearFilter;
+  nebulaTex.magFilter = THREE.LinearFilter;
 
-  // Offset the singularity slightly right on wide screens so editorial hero copy floats cleanly on the left!
-  const root = new THREE.Group();
-  scene.add(root);
-
-  const coreUniforms = {
+  const uniforms = {
+    uResolution: { value: new THREE.Vector2(1440, 900) },
     uTime: { value: 0 },
+    uYaw: { value: 0.22 },
+    uPitch: { value: 0.2 },
     uMix: { value: animState.factionMix },
     uFog: { value: animState.fogBlend },
-    uFlash: { value: 0 },
-  };
-  const coreMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.98, 64, 64),
-    new THREE.ShaderMaterial({
-      uniforms: coreUniforms,
-      vertexShader: /* glsl */ `
-        varying vec3 vNormal;
-        varying vec3 vPos;
-        varying vec3 vViewDir;
-        uniform float uTime;
-        uniform float uFlash;
-        ${GLSL_NOISE_CHUNK}
-        void main() {
-          float disp = fbm3(normal * 2.8 + vec3(uTime * 0.45, -uTime * 0.3, uTime * 0.25));
-          vec3 displaced = position + normal * (disp - 0.45) * (0.14 + uFlash * 0.12);
-          vec4 worldPos = modelMatrix * vec4(displaced, 1.0);
-          vPos = displaced;
-          vNormal = normalize(mat3(modelMatrix) * normal);
-          vViewDir = normalize(cameraPosition - worldPos.xyz);
-          gl_Position = projectionMatrix * viewMatrix * worldPos;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        varying vec3 vNormal;
-        varying vec3 vPos;
-        varying vec3 vViewDir;
-        uniform float uTime;
-        uniform float uMix;
-        uniform float uFog;
-        uniform float uFlash;
-        ${GLSL_NOISE_CHUNK}
-        void main() {
-          float n1 = fbm3(vPos * 3.4 + vec3(uTime * 0.55, -uTime * 0.35, uTime * 0.2));
-          float n2 = fbm3(vPos * 6.5 - vec3(uTime * 0.3, uTime * 0.6, 0.0) + n1 * 1.4);
-          float fresnel = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewDir)), 0.0), 2.2);
-
-          vec3 redDark = vec3(0.16, 0.02, 0.01);
-          vec3 redHot = vec3(1.05, 0.28, 0.12);
-          vec3 redWhite = vec3(1.45, 0.92, 0.48);
-
-          vec3 blueDark = vec3(0.01, 0.05, 0.18);
-          vec3 blueHot = vec3(0.16, 0.56, 1.2);
-          vec3 blueWhite = vec3(0.62, 1.18, 1.55);
-
-          vec3 fogDark = vec3(0.06, 0.05, 0.07);
-          vec3 fogGold = vec3(0.95, 0.62, 0.28);
-
-          vec3 cDark = mix(redDark, blueDark, uMix);
-          vec3 cHot = mix(redHot, blueHot, uMix);
-          vec3 cWhite = mix(redWhite, blueWhite, uMix);
-
-          vec3 plasma = mix(cDark, cHot, smoothstep(0.22, 0.72, n2));
-          plasma = mix(plasma, cWhite, smoothstep(0.68, 0.96, n2) + fresnel * 0.75);
-
-          vec3 sealed = mix(fogDark, fogGold, fresnel * 0.9 + smoothstep(0.65, 0.92, n1) * 0.35);
-          vec3 finalCol = mix(plasma, sealed, uFog);
-          finalCol += vec3(1.4, 1.1, 0.72) * uFlash;
-          gl_FragColor = vec4(finalCol, 1.0);
-        }
-      `,
-    })
-  );
-  root.add(coreMesh);
-
-  const diskUniforms = {
-    uTime: { value: 0 },
-    uMix: { value: animState.factionMix },
-    uFog: { value: animState.fogBlend },
-    uFlash: { value: 0 },
+    uRatio: { value: animState.ratio / 100 },
     uImplode: { value: 0 },
-  };
-  const diskGeo = new THREE.RingGeometry(1.05, 3.25, 128, 24);
-  diskGeo.rotateX(-Math.PI / 2);
-  const accretionDisk = new THREE.Mesh(
-    diskGeo,
-    new THREE.ShaderMaterial({
-      uniforms: diskUniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      vertexShader: /* glsl */ `
-        varying vec3 vPos;
-        void main() {
-          vPos = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        varying vec3 vPos;
-        uniform float uTime;
-        uniform float uMix;
-        uniform float uFog;
-        uniform float uFlash;
-        uniform float uImplode;
-        ${GLSL_NOISE_CHUNK}
-        void main() {
-          float r = length(vPos.xz);
-          float normR = clamp((r - 1.05) / 2.2, 0.0, 1.0);
-          float angle = atan(vPos.z, vPos.x);
-          float spiral = angle + (1.0 - normR) * 5.2 - uTime * (1.05 + uImplode * 3.0);
-          vec3 sampleP = vec3(cos(spiral) * r * 1.3, sin(spiral) * r * 1.3, uTime * 0.35);
-          float f1 = fbm3(sampleP);
-          float f2 = fbm3(sampleP * 2.1 + vec3(f1 * 1.4, -f1, 0.0));
-          float bands = smoothstep(0.18, 0.85, f2);
-          float innerFade = smoothstep(0.0, 0.16, normR);
-          float outerFade = pow(1.0 - smoothstep(0.25, 1.0, normR), 1.6);
-          float alpha = innerFade * outerFade * (0.28 + bands * 0.92);
-
-          vec3 redInner = vec3(1.32, 0.56, 0.26);
-          vec3 redOuter = vec3(0.68, 0.14, 0.08);
-          vec3 blueInner = vec3(0.42, 0.96, 1.38);
-          vec3 blueOuter = vec3(0.1, 0.32, 0.86);
-          vec3 fogCol = vec3(0.88, 0.54, 0.22);
-
-          vec3 col = mix(mix(redInner, redOuter, normR), mix(blueInner, blueOuter, normR), uMix);
-          col = mix(col, fogCol * (0.55 + bands * 0.6), uFog * 0.85);
-          col += vec3(1.0, 0.75, 0.45) * uFlash * (1.0 - normR * 0.5);
-          gl_FragColor = vec4(col, alpha * 0.65);
-        }
-      `,
-    })
-  );
-  accretionDisk.rotation.z = 0.24;
-  accretionDisk.rotation.x = 0.2;
-  root.add(accretionDisk);
-
-  const lensMat = new THREE.MeshBasicMaterial({
-    color: 0xffb36b,
-    transparent: true,
-    opacity: 0.42,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const lensRing = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.03, 24, 128), lensMat);
-  lensRing.rotation.x = 0.18;
-  root.add(lensRing);
-
-  const shellMat = new THREE.MeshPhysicalMaterial({
-    color: 0x161218,
-    metalness: 0.18,
-    roughness: 0.06,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    reflectivity: 1.0,
-    transparent: true,
-    opacity: 0.14,
-    depthWrite: false,
-  });
-  root.add(new THREE.Mesh(new THREE.SphereGeometry(1.56, 64, 64), shellMat));
-
-  const shieldUniforms = {
-    uTime: { value: 0 },
-    uFog: { value: animState.fogBlend },
-    uMix: { value: animState.factionMix },
     uFlash: { value: 0 },
+    uShockwave: { value: 0 },
+    uCenterX: { value: 0.04 },
+    uSkyTex: { value: nebulaTex },
   };
-  const shieldDome = new THREE.Mesh(
-    new THREE.SphereGeometry(1.6, 64, 64),
-    new THREE.ShaderMaterial({
-      uniforms: shieldUniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.FrontSide,
-      vertexShader: /* glsl */ `
-        varying vec3 vNormal;
-        varying vec3 vView;
-        varying vec3 vPos;
-        void main() {
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vPos = position;
-          vNormal = normalize(mat3(modelMatrix) * normal);
-          vView = normalize(cameraPosition - wp.xyz);
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        varying vec3 vNormal;
-        varying vec3 vView;
-        varying vec3 vPos;
-        uniform float uTime;
-        uniform float uFog;
-        uniform float uMix;
-        uniform float uFlash;
-        ${GLSL_NOISE_CHUNK}
-        void main() {
-          float fresnel = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 3.0);
-          float scan = 0.5 + 0.5 * sin(vPos.y * 14.0 - uTime * 3.2);
-          float mist = fbm3(vPos * 2.6 + vec3(uTime * 0.25, -uTime * 0.2, 0.0));
-          vec3 activeCol = mix(vec3(1.15, 0.4, 0.26), vec3(0.28, 0.7, 1.32), uMix);
-          vec3 goldCol = vec3(1.2, 0.72, 0.32);
-          vec3 col = mix(activeCol, goldCol, 0.35 + uFog * 0.65);
-          float alpha = fresnel * (0.44 + uFog * 0.45 + scan * 0.1) + uFog * mist * 0.32;
-          gl_FragColor = vec4(col + vec3(uFlash), clamp(alpha, 0.0, 0.85));
-        }
-      `,
-    })
-  );
-  root.add(shieldDome);
 
-  const shockMat = new THREE.MeshBasicMaterial({
-    color: 0xffd194,
-    transparent: true,
-    opacity: 0,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
+  // True Schwarzschild Geodesic Gravitational-Lensing Black Hole (Interstellar Gargantua style)
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    depthTest: false,
     depthWrite: false,
-  });
-  const shockRing = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.65, 96), shockMat);
-  shockRing.rotation.x = Math.PI / 2.2;
-  root.add(shockRing);
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      varying vec2 vUv;
+      uniform vec2 uResolution;
+      uniform float uTime;
+      uniform float uYaw;
+      uniform float uPitch;
+      uniform float uMix;
+      uniform float uFog;
+      uniform float uRatio;
+      uniform float uImplode;
+      uniform float uFlash;
+      uniform float uShockwave;
+      uniform float uCenterX;
+      uniform sampler2D uSkyTex;
 
-  // 1,600 Orbital Ionized Dust Motes
-  const DUST_COUNT = 1600;
-  const dPos = new Float32Array(DUST_COUNT * 3);
-  const dBase = new Float32Array(DUST_COUNT * 3);
-  const dScale = new Float32Array(DUST_COUNT);
-  for (let i = 0; i < DUST_COUNT; i++) {
-    const r = 1.35 + Math.pow(Math.random(), 0.65) * 3.2;
-    const theta = Math.random() * Math.PI * 2;
-    const y = (Math.random() - 0.5) * (0.46 + (r - 1.35) * 0.26);
-    dBase[i * 3] = Math.cos(theta) * r;
-    dBase[i * 3 + 1] = y;
-    dBase[i * 3 + 2] = Math.sin(theta) * r;
-    dPos[i * 3] = dBase[i * 3];
-    dPos[i * 3 + 1] = dBase[i * 3 + 1];
-    dPos[i * 3 + 2] = dBase[i * 3 + 2];
-    dScale[i] = 0.4 + Math.random() * 1.4;
-  }
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
-  dustGeo.setAttribute('aScale', new THREE.BufferAttribute(dScale, 1));
-  const dustUniforms = { uColor: { value: new THREE.Color(0xff8a5c) } };
-  const dustPoints = new THREE.Points(
-    dustGeo,
-    new THREE.ShaderMaterial({
-      uniforms: dustUniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      vertexShader: /* glsl */ `
-        attribute float aScale;
-        void main() {
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = clamp(16.0 * aScale / max(1.2, -mv.z), 1.5, 22.0);
-          gl_Position = projectionMatrix * mv;
+      const float PI = 3.14159265359;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float noise2(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      float fbm2(vec2 p) {
+        float v = 0.0;
+        float a = 0.52;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 4; i++) {
+          v += a * noise2(p);
+          p = rot * p * 2.05 + vec2(1.7, 9.2);
+          a *= 0.5;
         }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uColor;
-        void main() {
-          vec2 uv = gl_PointCoord - 0.5;
-          float d = length(uv);
-          if (d > 0.5) discard;
-          float g = exp(-d * d * 24.0);
-          gl_FragColor = vec4(uColor * 1.05, g * 0.65);
+        return v;
+      }
+
+      vec3 sampleSky(vec3 dir) {
+        vec3 d = normalize(dir);
+        float u = atan(d.z, d.x) / (2.0 * PI) + 0.5 + uTime * 0.003;
+        float v = asin(clamp(d.y, -1.0, 1.0)) / PI + 0.5;
+        vec3 bg = texture2D(uSkyTex, vec2(fract(u), clamp(v, 0.002, 0.998))).rgb;
+        // Deep velvet obsidian cosmos: subtle JWST nebula glow so the glowing Gargantua wings command 100% contrast
+        bg = pow(max(bg, vec3(0.0)), vec3(1.55)) * 0.34;
+        // Crisp procedural pinpoint stars that bend into real Einstein rings around the event horizon
+        vec2 starGrid = vec2(u * 210.0, v * 105.0);
+        vec2 cell = floor(starGrid);
+        vec2 local = fract(starGrid) - 0.5;
+        float rnd = hash21(cell);
+        if (rnd > 0.968) {
+          vec2 jitter = vec2(hash21(cell + 17.3), hash21(cell + 41.9)) - 0.5;
+          float dist2 = length(local - jitter * 0.65);
+          float star = exp(-dist2 * dist2 * 140.0) * (0.55 + 0.45 * sin(uTime * 2.2 + rnd * 90.0));
+          vec3 starCol = mix(vec3(1.0, 0.86, 0.72), vec3(0.76, 0.9, 1.0), fract(rnd * 31.7));
+          bg += starCol * star * 1.65;
         }
-      `,
-    })
-  );
-  dustPoints.rotation.z = 0.24;
-  dustPoints.rotation.x = 0.2;
-  root.add(dustPoints);
+        return bg;
+      }
+
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution) / min(uResolution.x, uResolution.y);
+        uv.x -= uCenterX;
+
+        // Iconic IMAX Interstellar Gargantua framing: full black hole + soaring accretion wings + deep starlit cosmos
+        float dist = 17.2 - uImplode * 2.2;
+        float cy = cos(uYaw);
+        float sy = sin(uYaw);
+        float cp = cos(uPitch);
+        float sp = sin(uPitch);
+        vec3 ro = vec3(sy * cp * dist, sp * dist, cy * cp * dist);
+        vec3 target = vec3(0.0, 0.0, 0.0);
+        vec3 fwd = normalize(target - ro);
+        vec3 right = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
+        vec3 up = cross(right, fwd);
+        vec3 rd = normalize(fwd * 1.62 + right * uv.x + up * uv.y);
+
+        // Iconic diagonal Interstellar orbital plane tilt
+        float tilt = 0.21;
+        float ct = cos(tilt);
+        float st = sin(tilt);
+        mat2 diskRot = mat2(ct, -st, st, ct);
+
+        // Compact Schwarzschild radius so event horizon, razor photon ring, upper/lower lensed arches & soaring wings breathe in deep space
+        float rs = 0.52 + uRatio * 0.10 - uImplode * 0.11;
+        float innerDisk = rs * 1.68;
+        float outerDisk = rs * 6.8;
+
+        // Angular momentum vector h = ro x rd (constant in Schwarzschild metric)
+        vec3 hVec = cross(ro, rd);
+        float h2 = dot(hVec, hVec);
+
+        vec3 p = ro;
+        vec3 v = rd;
+        vec3 accum = vec3(0.0);
+        float transmit = 1.0;
+        bool swallowed = false;
+        float minR = 100.0;
+
+        // High-contrast incandescent plasma palettes (Interstellar Amber-Crimson vs Quantum Sapphire-Cyan vs Obsidian-Gold Sealed)
+        vec3 redCore = vec3(2.95, 2.05, 1.18);
+        vec3 redMid  = vec3(1.75, 0.52, 0.14);
+        vec3 redEdge = vec3(0.48, 0.07, 0.04);
+
+        vec3 blueCore = vec3(1.35, 2.35, 3.05);
+        vec3 blueMid  = vec3(0.22, 0.86, 1.95);
+        vec3 blueEdge = vec3(0.04, 0.16, 0.58);
+
+        vec3 fogCore = vec3(1.65, 1.12, 0.52);
+        vec3 fogMid  = vec3(0.68, 0.38, 0.14);
+
+        vec3 cCore = mix(mix(redCore, blueCore, uMix), fogCore, uFog * 0.82);
+        vec3 cMid  = mix(mix(redMid, blueMid, uMix), fogMid, uFog * 0.82);
+        vec3 cEdge = mix(mix(redEdge, blueEdge, uMix), vec3(0.12, 0.08, 0.04), uFog * 0.82);
+
+        // Integrate null geodesic through curved spacetime (56 adaptive steps)
+        for (int i = 0; i < 56; i++) {
+          float r = length(p);
+          minR = min(minR, r);
+
+          if (r < rs) {
+            swallowed = true;
+            break;
+          }
+          if (r > 30.0) break;
+
+          // Adaptive step size: fine near photon sphere, fast in far space
+          float dt = clamp(0.082 * r, 0.048, 0.72);
+
+          // Schwarzschild gravitational deflection: a = -1.5 * rs * h^2 * p / r^5
+          float invR = 1.0 / max(r, 0.001);
+          float invR5 = invR * invR * invR * invR * invR;
+          vec3 acc = -1.5 * rs * h2 * p * invR5;
+          v = normalize(v + acc * dt);
+          vec3 pNext = p + v * dt;
+
+          // Check tilted equatorial accretion disk plane crossing
+          vec3 pt0 = p;
+          vec3 pt1 = pNext;
+          pt0.xy = diskRot * pt0.xy;
+          pt1.xy = diskRot * pt1.xy;
+
+          if (pt0.y * pt1.y <= 0.0) {
+            float frac = clamp(abs(pt0.y) / max(abs(pt0.y - pt1.y), 0.0001), 0.0, 1.0);
+            vec3 hit = mix(pt0, pt1, frac);
+            float hr = length(hit.xz);
+
+            if (hr > innerDisk && hr < outerDisk) {
+              float u = (hr - innerDisk) / (outerDisk - innerDisk);
+              float ang = atan(hit.z, hit.x);
+              // High-definition Keplerian differential spiral filaments
+              float kepler = ang + 6.4 * pow(1.0 - u, 1.45) - uTime * (1.2 + uImplode * 3.8);
+              vec2 nUv = vec2(cos(kepler) * hr * 1.05, sin(kepler) * hr * 1.05);
+              float f1 = fbm2(nUv * 1.4 + vec2(uTime * 0.14, -uTime * 0.1));
+              float f2 = fbm2(vec2(hr * 4.6 - uTime * 0.4, kepler * 1.8) + f1 * 1.6);
+              float rings = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(hr * 15.0 + f1 * 6.0), 1.6);
+              float radial = smoothstep(0.0, 0.06, u) * pow(1.0 - smoothstep(0.08, 1.0, u), 1.75);
+              float density = radial * (0.42 + f2 * 1.25) * rings;
+
+              // Relativistic Doppler beaming: approaching plasma side blazes white-hot!
+              vec3 tangent = normalize(vec3(-hit.z, 0.0, hit.x));
+              float doppler = clamp(dot(tangent, -normalize(v)), -1.0, 1.0);
+              float beam = pow(1.0 + doppler * 0.52, 2.4);
+
+              vec3 diskCol = mix(cCore, cMid, smoothstep(0.02, 0.36, u));
+              diskCol = mix(diskCol, cEdge, smoothstep(0.34, 0.94, u));
+              // Razor-hot white-gold inner ISCO edge
+              diskCol += vec3(3.2, 2.7, 2.1) * exp(-u * 18.0) * 0.95;
+              diskCol *= beam * (1.3 + uFlash * 1.6);
+
+              float stepAlpha = clamp(density * 0.88, 0.0, 0.96);
+              accum += transmit * diskCol * stepAlpha;
+              transmit *= (1.0 - stepAlpha * 0.8);
+            }
+          }
+
+          p = pNext;
+        }
+
+        // Sample gravitationally bent starlit cosmos + smooth anti-aliased horizon + razor-sharp Photon Ring
+        vec3 col = accum;
+        float horizonMask = swallowed ? 0.0 : smoothstep(rs * 0.99, rs * 1.15, minR);
+        if (horizonMask > 0.001) {
+          vec3 sky = sampleSky(v);
+          float photonRing = exp(-pow((minR - rs * 1.52) * 14.0, 2.0)) * 2.1;
+          float outerHalo = exp(-max(minR - rs * 1.52, 0.0) * 2.1) * 0.16;
+          col += transmit * horizonMask * (sky + cCore * (photonRing + outerHalo) * (1.0 + uFlash * 1.8));
+        }
+
+        // Expanding KMS Reveal supernova Einstein shockwave
+        if (uShockwave > 0.01 && uShockwave < 1.75) {
+          float swR = length(uv);
+          float ring = exp(-pow((swR - uShockwave * 0.65) * 18.0, 2.0));
+          float fade = max(0.0, 1.0 - uShockwave / 1.75);
+          col += mix(cCore, vec3(1.0, 0.85, 0.6), 0.5) * ring * fade * 1.5;
+        }
+
+        // Observer FHE eclipse pulse
+        col += cCore * uFlash * exp(-length(uv) * 2.2) * 0.85;
+
+        // ACES Filmic Tone Mapping + subtle cinema vignette
+        col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+        float vig = 1.0 - smoothstep(0.55, 1.35, length(vUv - 0.5) * 1.4) * 0.36;
+        col = pow(clamp(col * vig, 0.0, 1.0), vec3(1.0 / 2.2));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+
+  const quadGeo = new THREE.PlaneGeometry(2, 2);
+  scene.add(new THREE.Mesh(quadGeo, mat));
+
+  // Render raymarch into an adaptive 0.6x internal RT and upscale smoothly to full HiDPI canvas (60fps everywhere!)
+  const rt = new THREE.WebGLRenderTarget(768, 480, {
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    depthBuffer: false,
+    stencilBuffer: false,
+  });
+  const blitScene = new THREE.Scene();
+  const blitMat = new THREE.MeshBasicMaterial({ map: rt.texture });
+  blitScene.add(new THREE.Mesh(quadGeo, blitMat));
+
+  const resize = () => {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(320, Math.round(rect.width || 1280));
+    const h = Math.max(240, Math.round(rect.height || 720));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    // CRITICAL: updateStyle = false keeps inline styles === 0 under strict CSP
+    renderer.setSize(w, h, false);
+    const rw = Math.max(400, Math.round(w * 0.85));
+    const rh = Math.max(240, Math.round(h * 0.85));
+    rt.setSize(rw, rh);
+    uniforms.uResolution.value.set(rw, rh);
+    uniforms.uCenterX.value = w > 980 ? 0.02 : 0.0;
+  };
 
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
-  let yaw = 0.28;
-  let pitch = 0.2;
-  let targetYaw = 0.28;
-  let targetPitch = 0.2;
+  let yaw = 0.22;
+  let pitch = 0.18;
+  let targetYaw = 0.22;
+  let targetPitch = 0.18;
   let visible = true;
   let frameId = 0;
 
@@ -435,8 +421,8 @@ onMounted(() => {
   };
   const onMove = (e) => {
     if (dragging) {
-      targetYaw -= (e.clientX - lastX) * 0.0075;
-      targetPitch = Math.max(-0.95, Math.min(0.95, targetPitch + (e.clientY - lastY) * 0.0055));
+      targetYaw -= (e.clientX - lastX) * 0.0065;
+      targetPitch = Math.max(-0.75, Math.min(0.85, targetPitch + (e.clientY - lastY) * 0.005));
       lastX = e.clientX;
       lastY = e.clientY;
       if (reduced && visible) scheduleFrame();
@@ -444,8 +430,8 @@ onMounted(() => {
       const rect = canvas.getBoundingClientRect();
       const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
       const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
-      targetYaw = 0.28 + nx * 0.34;
-      targetPitch = 0.2 + ny * 0.16;
+      targetYaw = 0.22 + nx * 0.24;
+      targetPitch = 0.18 + ny * 0.14;
       if (reduced && visible) scheduleFrame();
     }
   };
@@ -454,92 +440,29 @@ onMounted(() => {
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('pointerup', onUp, { passive: true });
 
-  const cRed = new THREE.Color(0xff6b52);
-  const cBlue = new THREE.Color(0x52b6ff);
-  const cGold = new THREE.Color(0xf5a65b);
-  const tmpColor = new THREE.Color();
-
   let t = 0;
   const renderScene = () => {
     if (!reduced) {
       t += 0.016;
-      if (!dragging) targetYaw += 0.0016;
+      if (!dragging) targetYaw += 0.001;
     }
     yaw += (targetYaw - yaw) * 0.08;
     pitch += (targetPitch - pitch) * 0.08;
 
-    const isWide = (canvas.clientWidth || 1200) > 960;
-    const camRadius = isWide ? 6.1 : 6.8;
-    const lookOffsetX = isWide ? -0.55 : 0;
+    uniforms.uTime.value = t;
+    uniforms.uYaw.value = yaw;
+    uniforms.uPitch.value = pitch;
+    uniforms.uMix.value = animState.factionMix;
+    uniforms.uFog.value = animState.fogBlend;
+    uniforms.uRatio.value = animState.ratio / 100;
+    uniforms.uImplode.value = animState.implode;
+    uniforms.uFlash.value = animState.flash;
+    uniforms.uShockwave.value = animState.shockwave;
 
-    camera.position.set(
-      lookOffsetX + Math.sin(yaw) * Math.cos(pitch) * camRadius,
-      Math.sin(pitch) * camRadius,
-      Math.cos(yaw) * Math.cos(pitch) * camRadius
-    );
-    camera.lookAt(lookOffsetX, 0, 0);
-    clouds.faceCamera(camera);
-
-    const mix = animState.factionMix;
-    tmpColor.copy(cRed).lerp(cBlue, mix);
-
-    const coreScale = 0.44 + (animState.ratio / 100) * 0.62;
-    coreMesh.scale.setScalar(coreScale * (1 - animState.implode * 0.36 + animState.flash * 0.22));
-    coreMesh.rotation.y = t * 0.32;
-
-    coreUniforms.uTime.value = t;
-    coreUniforms.uMix.value = mix;
-    coreUniforms.uFog.value = animState.fogBlend;
-    coreUniforms.uFlash.value = animState.flash;
-
-    diskUniforms.uTime.value = t;
-    diskUniforms.uMix.value = mix;
-    diskUniforms.uFog.value = animState.fogBlend;
-    diskUniforms.uFlash.value = animState.flash;
-    diskUniforms.uImplode.value = animState.implode;
-
-    shieldUniforms.uTime.value = t;
-    shieldUniforms.uFog.value = animState.fogBlend;
-    shieldUniforms.uMix.value = mix;
-    shieldUniforms.uFlash.value = animState.flash;
-
-    shellMat.opacity = 0.14 + animState.fogBlend * 0.44;
-    lensMat.color.copy(animState.fogBlend > 0.5 ? cGold : tmpColor);
-    lensRing.rotation.y = t * 0.22;
-
-    keyLight.color.copy(tmpColor);
-    coreLight.intensity = 6 + animState.flash * 16;
-    pipeline.bloomPass.strength = 0.46 + animState.flash * 0.72;
-
-    if (animState.shockwave > 0.01 && animState.shockwave < 1.62) {
-      shockRing.scale.setScalar(0.5 + animState.shockwave * 3.1);
-      shockMat.opacity = Math.max(0, 1 - animState.shockwave / 1.62) * 0.9;
-    } else {
-      shockMat.opacity = 0;
-    }
-
-    const pAttr = dustGeo.getAttribute('position');
-    const arr = pAttr.array;
-    const shrink = 1 - animState.implode * 0.62;
-    const swirl = t * 0.26 + animState.implode * 2.8;
-    const cosS = Math.cos(swirl);
-    const sinS = Math.sin(swirl);
-    for (let i = 0; i < DUST_COUNT; i++) {
-      const bx = dBase[i * 3] * shrink;
-      const by = dBase[i * 3 + 1] * shrink;
-      const bz = dBase[i * 3 + 2] * shrink;
-      arr[i * 3] = bx * cosS - bz * sinS;
-      arr[i * 3 + 1] = by + Math.sin(t * 1.2 + i) * 0.03;
-      arr[i * 3 + 2] = bx * sinS + bz * cosS;
-    }
-    pAttr.needsUpdate = true;
-    dustUniforms.uColor.value.copy(animState.fogBlend > 0.5 ? cGold : tmpColor);
-
-    stars.uniforms.uTime.value = t;
-    clouds.uniforms.uTime.value = t;
-    skybox.skyDome.rotation.y = t * 0.012;
-
-    pipeline.render();
+    renderer.setRenderTarget(rt);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(blitScene, camera);
   };
 
   renderOnceFn = () => {
@@ -569,7 +492,7 @@ onMounted(() => {
   io.observe(canvas);
 
   const ro = new ResizeObserver(() => {
-    pipeline.resize();
+    resize();
     scheduleFrame();
   });
   ro.observe(canvas);
@@ -580,7 +503,7 @@ onMounted(() => {
   };
   document.addEventListener('visibilitychange', onVis);
 
-  pipeline.resize();
+  resize();
   cleanupFns.push(() => {
     stop();
     canvas.removeEventListener('pointerdown', onDown);
@@ -589,10 +512,12 @@ onMounted(() => {
     io.disconnect();
     ro.disconnect();
     document.removeEventListener('visibilitychange', onVis);
-    stars.dispose();
-    clouds.dispose();
-    skybox.dispose();
-    pipeline.dispose();
+    nebulaTex.dispose();
+    rt.dispose();
+    blitMat.dispose();
+    quadGeo.dispose();
+    mat.dispose();
+    renderer.dispose();
   });
 });
 

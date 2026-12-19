@@ -1,34 +1,31 @@
 <template>
-  <section class="chapter chapter-animate" id="arena" aria-labelledby="arenaTitle">
+  <section class="chapter chapter-wide chapter-animate" id="arena" aria-labelledby="arenaTitle">
     <div class="section-head">
       <div>
         <div class="eyebrow">
           <i class="sq"></i>
-          <span>{{ tr('Local WebGL 3D Simulation · Synthetic Trade Samples', '本地 WebGL 3D 模拟 · 合成买卖样本') }}</span>
+          <span>{{ tr('Local WebGL 3D Simulation · Synthetic Orders', '本地 3D 模拟 · 合成订单流') }}</span>
         </div>
-        <h2 id="arenaTitle">{{ tr('Drag the laser fog curtain across 3D FHE order flow.', '拖动 3D 琥珀光幕，透视科学家盲区与真实密文深度。') }}</h2>
-      </div>
-    </div>
-    <p class="lead">
-      {{ tr('All orders below are local synthetic samples (not live chain trades). Launch orders and sweep the glowing 3D laser curtain: on the left, MEV bots see uniform 0.1 tBNB obsidian capsules; cross the curtain to reveal true crimson whale buys, sapphire liquidity comets, and glowing tax arcs feeding FogVault.', '以下订单均为本地合成演示样本（非链上成交）。点击发单并拖动 3D 激光光幕：光幕左侧科学家只能看见等额 0.1 tBNB 黑曜石胶囊；穿透光幕右侧即刻显影真实红蓝鲸鱼买量与注入 FogVault 的金色税流。') }}
-    </p>
-
-    <div class="arena-toolbar">
-      <div class="arena-btn-group">
-        <button type="button" class="btn primary" id="arena-btn-retail" @click="spawn('retail')">{{ tr('+ Sealed Retail Buy', '+ 散户暗标买入') }}</button>
-        <button type="button" class="btn" id="arena-btn-whale" @click="spawn('whale')">{{ tr('+ Whale Buy (3×)', '+ 大户鲸鱼 3× 暗标') }}</button>
-        <button type="button" class="btn" id="arena-btn-sell" @click="spawn('sell')">{{ tr('+ 2% Tax Sell', '+ 模拟 2% 税卖出') }}</button>
-        <button type="button" class="btn" id="arena-btn-burst" @click="burst">{{ tr('⚡ Burst 8 Orders', '⚡ 连发 8 笔混合单') }}</button>
+        <h2 id="arenaTitle">{{ tr('Sweep the laser fog curtain.', '拖动 3D 激光光幕透视密文深度。') }}</h2>
       </div>
       <label class="lens-control" for="fogLens">
-        <span>{{ tr('3D Fog Curtain', '3D 迷雾光幕') }}</span>
+        <span>{{ tr('Curtain', '光幕') }}</span>
         <input id="fogLens" type="range" min="15" max="85" v-model.number="lens" aria-label="Drag 3D fog curtain">
       </label>
     </div>
 
+    <div class="arena-toolbar">
+      <div class="arena-btn-group">
+        <button type="button" class="btn primary" id="arena-btn-retail" @click="spawn('retail')">{{ tr('+ Retail', '+ 散户') }}</button>
+        <button type="button" class="btn" id="arena-btn-whale" @click="spawn('whale')">{{ tr('+ Whale 3×', '+ 鲸鱼 3×') }}</button>
+        <button type="button" class="btn" id="arena-btn-sell" @click="spawn('sell')">{{ tr('+ Tax Sell', '+ 含税卖单') }}</button>
+        <button type="button" class="btn" id="arena-btn-burst" @click="burst">{{ tr('Burst 8', '连发 8 单') }}</button>
+      </div>
+    </div>
+
     <div class="webgl-box arena-webgl-box">
       <div class="webgl-hud-top">
-        <span>MEV SNIPER VIEW · UNIFORM 0.1 tBNB CAPSULES</span>
+        <span>MEV SNIPER VIEW · UNIFORM 0.1 tBNB MONOLITHS</span>
         <span>ILLUSTRATIVE SEALED FHE DEPTH · NOT CHAIN DATA</span>
       </div>
       <canvas
@@ -37,9 +34,9 @@
         class="arena-canvas"
         width="1160"
         height="460"
-        aria-label="Interactive Three.js WebGL 3D split-reality MEV sniper blindness versus private FHE order flow wormhole"
+        aria-label="Interactive Three.js WebGL 3D holographic laser scanner comparing uniform MEV capsules against sealed FHE order depth"
       ></canvas>
-      <div class="webgl-hud-hint">{{ tr('DRAG TO TILT 3D WORMHOLE · SWEEP SLIDER TO REVEAL SEALED ORDERS', '拖拽微调 3D 星云虫洞视角 · 滑动光幕实时透视密文订单') }}</div>
+      <div class="webgl-hud-hint">{{ tr('DRAG DIRECTLY ACROSS CANVAS TO SWEEP LASER SCANNER · CLICK BUTTONS TO INJECT FLOW', '直接在 3D 画布上左右拖拽激光光幕 · 点击按钮注入鲸鱼/散户/含税订单流') }}</div>
     </div>
 
     <div class="arena-stats">
@@ -67,13 +64,7 @@
 import { onMounted, onUnmounted, reactive, ref } from 'vue';
 import * as THREE from 'three';
 import { isReducedMotion, tr } from '../lib/protocol.js';
-import {
-  GLSL_NOISE_CHUNK,
-  attachNebulaSkybox,
-  createBokehStarfield,
-  createCinemaPipeline,
-  createVolumetricNebulaClouds,
-} from '../lib/webgl-cinema.js';
+import { createBokehStarfield, createCinemaPipeline } from '../lib/webgl-cinema.js';
 
 const canvasEl = ref(null);
 const lens = ref(48);
@@ -103,109 +94,86 @@ onMounted(() => {
   const reduced = isReducedMotion();
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(44, 2.4, 0.1, 160);
-  camera.position.set(0, 1.35, 9.6);
-  camera.lookAt(0, 0, 0);
+  scene.background = new THREE.Color(0x050508);
+  scene.fog = new THREE.FogExp2(0x050508, 0.048);
+
+  const camera = new THREE.PerspectiveCamera(40, 2.4, 0.1, 140);
+  camera.position.set(0, 1.45, 9.8);
+  camera.lookAt(0, -0.1, 0);
 
   let pipeline;
   try {
     pipeline = createCinemaPipeline(canvas, scene, camera, {
-      bloomStrength: 0.48,
-      bloomRadius: 0.44,
-      bloomThreshold: 0.72,
-      exposure: 1.02,
+      bloomStrength: 0.44,
+      bloomRadius: 0.38,
+      bloomThreshold: 0.68,
+      exposure: 1.08,
     });
   } catch {
     return;
   }
 
-  const skybox = attachNebulaSkybox(scene, pipeline.renderer, '/assets/nebula-skybox-360.jpg', 0.58);
-  const clouds = createVolumetricNebulaClouds({ count: 8, spread: 14, scale: 7.8 });
-  scene.add(clouds.group);
-  const stars = createBokehStarfield({ count: 1600, minR: 8, maxR: 46, size: 18.0 });
+  // Subtle dark obsidian star dust (high contrast, zero distracting background wallpaper)
+  const stars = createBokehStarfield({ count: 720, minR: 12, maxR: 48, size: 12.0 });
   scene.add(stars.points);
 
-  scene.add(new THREE.AmbientLight(0x281e30, 1.0));
-  const leftAmberLight = new THREE.PointLight(0xf5a65b, 18, 28);
-  leftAmberLight.position.set(-5.5, 1.2, 3.2);
-  scene.add(leftAmberLight);
-  const rightBlueLight = new THREE.PointLight(0x4eb4ff, 20, 28);
-  rightBlueLight.position.set(5.5, 0.8, 3.2);
-  scene.add(rightBlueLight);
+  // Architectural Perspective Grid Floor (creates instant 3D spatial depth like Apple/Linear/Tesla UI)
+  const grid = new THREE.GridHelper(32, 32, 0x3b281c, 0x16141c);
+  grid.position.set(0, -2.15, 0);
+  scene.add(grid);
 
-  // 1. Volumetric Perspective Conduit Rings framing the 3D order wormhole
-  const tunnelGroup = new THREE.Group();
-  for (let i = 0; i < 9; i++) {
-    const xPos = -6.8 + i * 1.7;
-    const tRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.65 + Math.abs(xPos) * 0.08, 0.014, 12, 72),
-      new THREE.MeshBasicMaterial({
-        color: i < 4 ? 0xf5a65b : 0x5ab2ff,
-        transparent: true,
-        opacity: 0.22,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    tRing.rotation.y = Math.PI / 2;
-    tRing.position.x = xPos;
-    tunnelGroup.add(tRing);
-  }
-  scene.add(tunnelGroup);
+  // Crisp 3-Point Studio Lighting for Faceted Obsidian Monoliths
+  scene.add(new THREE.AmbientLight(0x181822, 0.85));
+  const amberKey = new THREE.PointLight(0xffaa5c, 22, 26);
+  amberKey.position.set(-4.8, 2.4, 4.5);
+  scene.add(amberKey);
+  const cyanKey = new THREE.PointLight(0x4eb4ff, 26, 28);
+  cyanKey.position.set(4.8, 2.2, 4.8);
+  scene.add(cyanKey);
+  const rimLight = new THREE.DirectionalLight(0xffe0c4, 1.2);
+  rimLight.position.set(0, 6, -5);
+  scene.add(rimLight);
 
-  // 2. Right-side 3D FogVault Tax Collector Singularity Core
-  const vaultCore = new THREE.Mesh(
-    new THREE.SphereGeometry(0.68, 48, 48),
-    new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 } },
-      vertexShader: /* glsl */ `
-        varying vec3 vNormal;
-        varying vec3 vView;
-        varying vec3 vPos;
-        void main() {
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vPos = position;
-          vNormal = normalize(mat3(modelMatrix) * normal);
-          vView = normalize(cameraPosition - wp.xyz);
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        varying vec3 vNormal;
-        varying vec3 vView;
-        varying vec3 vPos;
-        uniform float uTime;
-        ${GLSL_NOISE_CHUNK}
-        void main() {
-          float n = fbm3(vPos * 4.2 + vec3(uTime * 0.5, -uTime * 0.4, 0.0));
-          float fres = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 2.0);
-          vec3 col = mix(vec3(0.95, 0.48, 0.14), vec3(1.5, 1.15, 0.55), n + fres * 0.55);
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
+  // Right-side Faceted Obsidian & Gold FogVault Collector Prism
+  const vaultGroup = new THREE.Group();
+  vaultGroup.position.set(6.2, 0, 0);
+  const vaultGeo = new THREE.OctahedronGeometry(0.92, 0);
+  const vaultPrism = new THREE.Mesh(
+    vaultGeo,
+    new THREE.MeshPhysicalMaterial({
+      color: 0x16100a,
+      emissive: 0xd97925,
+      emissiveIntensity: 0.55,
+      roughness: 0.14,
+      metalness: 0.88,
+      flatShading: true,
     })
   );
-  vaultCore.position.set(6.4, 0, 0);
-  scene.add(vaultCore);
-
-  const vaultRing = new THREE.Mesh(
-    new THREE.TorusGeometry(1.12, 0.032, 16, 72),
-    new THREE.MeshBasicMaterial({
-      color: 0xffc878,
-      transparent: true,
-      opacity: 0.72,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
+  vaultGroup.add(vaultPrism);
+  const vaultWire = new THREE.LineSegments(
+    new THREE.EdgesGeometry(vaultGeo),
+    new THREE.LineBasicMaterial({ color: 0xffd28e, transparent: true, opacity: 0.82 })
   );
-  vaultRing.position.copy(vaultCore.position);
-  vaultRing.rotation.y = Math.PI / 2.6;
-  scene.add(vaultRing);
+  vaultPrism.add(vaultWire);
 
-  // 3. Glowing Volumetric Amber Laser Curtain Plane (sweeps smoothly with slider!)
+  const vaultRingA = new THREE.Mesh(
+    new THREE.TorusGeometry(1.32, 0.018, 12, 72),
+    new THREE.MeshBasicMaterial({ color: 0xffc878, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  vaultGroup.add(vaultRingA);
+  const vaultRingB = new THREE.Mesh(
+    new THREE.TorusGeometry(1.58, 0.012, 12, 72),
+    new THREE.MeshBasicMaterial({ color: 0x62b8ff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  vaultRingB.rotation.x = Math.PI / 2.2;
+  vaultGroup.add(vaultRingB);
+  scene.add(vaultGroup);
+
+  // Volumetric Holographic Laser Scanner Curtain Plane + Floor Trace
   const curtainUniforms = { uTime: { value: 0 } };
+  const curtainGroup = new THREE.Group();
   const curtainPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.18, 6.4, 2, 16),
+    new THREE.PlaneGeometry(0.32, 5.4, 2, 24),
     new THREE.ShaderMaterial({
       uniforms: curtainUniforms,
       transparent: true,
@@ -223,86 +191,110 @@ onMounted(() => {
         varying vec2 vUv;
         uniform float uTime;
         void main() {
-          float core = exp(-pow((vUv.x - 0.5) * 4.5, 2.0));
-          float scan = 0.8 + 0.2 * sin(vUv.y * 30.0 - uTime * 7.0);
-          float vFade = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.88, 1.0, vUv.y));
-          vec3 col = mix(vec3(1.1, 0.52, 0.18), vec3(1.65, 1.25, 0.72), core);
-          gl_FragColor = vec4(col * scan, core * vFade * 0.85);
+          float beam = exp(-pow((vUv.x - 0.5) * 7.5, 2.0));
+          float halo = exp(-pow((vUv.x - 0.5) * 2.4, 2.0)) * 0.25;
+          float scan = 0.78 + 0.22 * sin(vUv.y * 42.0 - uTime * 8.0);
+          float vFade = smoothstep(0.0, 0.1, vUv.y) * (1.0 - smoothstep(0.9, 1.0, vUv.y));
+          vec3 col = mix(vec3(1.1, 0.58, 0.18), vec3(2.2, 1.85, 1.25), beam);
+          gl_FragColor = vec4(col * scan, (beam + halo) * vFade * 0.92);
         }
       `,
     })
   );
-  curtainPlane.position.set(0, 0, 1.2);
-  scene.add(curtainPlane);
+  curtainPlane.position.set(0, 0.1, 1.6);
+  curtainGroup.add(curtainPlane);
 
-  // 4. Pool of 34 3D Dual-Reality Order Orbs + Glowing Aura Shells + Tax Stream Sparks
-  const orbGeo = new THREE.SphereGeometry(1, 32, 32);
-  const haloGeo = new THREE.SphereGeometry(1.48, 24, 24);
+  const floorLaser = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.08, 6.5),
+    new THREE.MeshBasicMaterial({ color: 0xffcb80, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  floorLaser.rotation.x = -Math.PI / 2;
+  floorLaser.position.set(0, -2.12, 0);
+  curtainGroup.add(floorLaser);
+  scene.add(curtainGroup);
+
+  // Pool of Faceted Dual-Reality Cipher Monoliths (Octahedron + Expanding Wireframe Cage)
+  const crystalGeo = new THREE.OctahedronGeometry(1, 0);
+  const cageGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.36, 0));
+  const ringGeo = new THREE.TorusGeometry(1.55, 0.032, 8, 48);
   const orders = [];
 
-  const createOrderOrb = (kind, startX = null) => {
+  const createMonolith = (kind, startX = null) => {
     const isSell = kind === 'sell';
     const isWhale = kind === 'whale';
-    const side = Math.random() > 0.45 ? 'red' : 'blue';
+    const side = Math.random() > 0.44 ? 'red' : 'blue';
 
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: 0x3b2618,
-      emissive: new THREE.Color(0xf5a65b),
-      emissiveIntensity: 0.75,
+    const group = new THREE.Group();
+    const coreMat = new THREE.MeshPhysicalMaterial({
+      color: 0x161210,
+      emissive: new THREE.Color(0xc87a36),
+      emissiveIntensity: 0.32,
       roughness: 0.18,
-      metalness: 0.35,
-      clearcoat: 1.0,
+      metalness: 0.78,
+      flatShading: true,
     });
-    const mesh = new THREE.Mesh(orbGeo, mat);
+    const core = new THREE.Mesh(crystalGeo, coreMat);
+    group.add(core);
 
-    const haloMat = new THREE.MeshBasicMaterial({
-      color: 0xf5a65b,
+    const cageMat = new THREE.LineBasicMaterial({
+      color: 0xe6a15c,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+    });
+    const cage = new THREE.LineSegments(cageGeo, cageMat);
+    group.add(cage);
+
+    const gyroMat = new THREE.MeshBasicMaterial({
+      color: 0xff5a45,
+      transparent: true,
+      opacity: 0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const halo = new THREE.Mesh(haloGeo, haloMat);
-    mesh.add(halo);
+    const gyro = new THREE.Mesh(ringGeo, gyroMat);
+    gyro.rotation.x = Math.PI / 2.6;
+    group.add(gyro);
 
-    const laneY = (Math.random() - 0.5) * 3.1;
-    const laneZ = (Math.random() - 0.5) * 2.4;
-    mesh.position.set(startX ?? (isSell ? 5.6 : -6.6), laneY, laneZ);
-    scene.add(mesh);
+    const laneY = (Math.random() - 0.5) * 2.55;
+    const laneZ = (Math.random() - 0.5) * 2.2;
+    group.position.set(startX ?? (isSell ? 5.2 : -6.6), laneY, laneZ);
+    scene.add(group);
 
     orders.push({
-      mesh,
-      mat,
-      haloMat,
+      group,
+      core,
+      coreMat,
+      cage,
+      cageMat,
+      gyro,
+      gyroMat,
       kind,
       side,
       isSell,
       isWhale,
-      vx: (isSell ? -1 : 1) * (0.024 + Math.random() * 0.022),
+      vx: (isSell ? -1 : 1) * (0.022 + Math.random() * 0.02),
       phase: Math.random() * Math.PI * 2,
       baseY: laneY,
       trueRadius: isWhale ? 0.44 : isSell ? 0.28 : 0.21,
-      mevRadius: 0.19,
+      mevRadius: 0.21,
     });
   };
 
-  // Seed 22 active glowing orders right from frame 1 so the wormhole is rich & cinematic immediately!
   const seedKinds = ['retail', 'whale', 'retail', 'sell', 'retail', 'whale'];
-  for (let i = 0; i < 22; i++) {
-    createOrderOrb(seedKinds[i % seedKinds.length], -6.2 + (i / 22) * 12.2);
+  for (let i = 0; i < 20; i++) {
+    createMonolith(seedKinds[i % seedKinds.length], -6.2 + (i / 20) * 11.8);
   }
 
-  // Trailing volumetric spark stream flowing toward the FogVault core
-  const SPARKS = 420;
+  // Luminous Micro-Data Stream Particles flowing into Vault
+  const SPARKS = 320;
   const sPos = new Float32Array(SPARKS * 3);
   const sSpeed = new Float32Array(SPARKS);
-  const sPhase = new Float32Array(SPARKS);
   for (let i = 0; i < SPARKS; i++) {
-    sPos[i * 3] = (Math.random() - 0.5) * 13.5;
-    sPos[i * 3 + 1] = (Math.random() - 0.5) * 3.4;
-    sPos[i * 3 + 2] = (Math.random() - 0.5) * 2.8;
-    sSpeed[i] = 0.03 + Math.random() * 0.05;
-    sPhase[i] = Math.random() * Math.PI * 2;
+    sPos[i * 3] = (Math.random() - 0.5) * 13.0;
+    sPos[i * 3 + 1] = (Math.random() - 0.5) * 2.8;
+    sPos[i * 3 + 2] = (Math.random() - 0.5) * 2.4;
+    sSpeed[i] = 0.028 + Math.random() * 0.045;
   }
   const sparkGeo = new THREE.BufferGeometry();
   sparkGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
@@ -313,7 +305,7 @@ onMounted(() => {
     vertexShader: /* glsl */ `
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = clamp(22.0 / max(1.5, -mv.z), 2.0, 18.0);
+        gl_PointSize = clamp(16.0 / max(1.5, -mv.z), 1.5, 11.0);
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -322,50 +314,54 @@ onMounted(() => {
         vec2 uv = gl_PointCoord - 0.5;
         float d = length(uv);
         if (d > 0.5) discard;
-        float g = exp(-d * d * 24.0);
-        gl_FragColor = vec4(1.15, 0.78, 0.34, g * 0.58);
+        float g = exp(-d * d * 28.0);
+        gl_FragColor = vec4(1.0, 0.72, 0.36, g * 0.65);
       }
     `,
   });
-  const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
-  scene.add(sparkPoints);
+  scene.add(new THREE.Points(sparkGeo, sparkMat));
 
   spawnExternal = (kind) => {
-    if (orders.length > 36) {
+    if (orders.length > 32) {
       const oldest = orders.shift();
-      scene.remove(oldest.mesh);
-      oldest.mat.dispose();
-      oldest.haloMat.dispose();
+      scene.remove(oldest.group);
+      oldest.coreMat.dispose();
+      oldest.cageMat.dispose();
+      oldest.gyroMat.dispose();
     }
-    createOrderOrb(kind, kind === 'sell' ? 5.6 : -6.6);
+    createMonolith(kind, kind === 'sell' ? 5.2 : -6.6);
     if (reduced) schedule();
   };
 
-  // Drag parallax tilt
-  let dragging = false;
-  let lastX = 0;
-  let lastY = 0;
+  // Direct Canvas Pointer Sweep: Dragging horizontally sweeps the 3D laser curtain directly under cursor!
+  let sweeping = false;
   let camYaw = 0;
-  let camPitch = 0.14;
-  const onDown = (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; };
-  const onMove = (e) => {
-    if (!dragging) return;
-    camYaw = Math.max(-0.55, Math.min(0.55, camYaw - (e.clientX - lastX) * 0.005));
-    camPitch = Math.max(-0.35, Math.min(0.55, camPitch + (e.clientY - lastY) * 0.004));
-    lastX = e.clientX;
-    lastY = e.clientY;
+  const updateFromClientX = (clientX) => {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    const pct = Math.max(15, Math.min(85, ((clientX - rect.left) / rect.width) * 100));
+    lens.value = Math.round(pct);
+    camYaw = ((pct - 50) / 50) * 0.16;
     if (reduced) schedule();
   };
-  const onUp = () => { dragging = false; };
+  const onDown = (e) => {
+    sweeping = true;
+    updateFromClientX(e.clientX);
+  };
+  const onMove = (e) => {
+    if (!sweeping) return;
+    updateFromClientX(e.clientX);
+  };
+  const onUp = () => { sweeping = false; };
   canvas.addEventListener('pointerdown', onDown);
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('pointerup', onUp, { passive: true });
 
-  const cMev = new THREE.Color(0x52341c);
-  const cMevEm = new THREE.Color(0xf5a65b);
-  const cRed = new THREE.Color(0xff4c3b);
-  const cBlue = new THREE.Color(0x3baeff);
-  const cGold = new THREE.Color(0xffc966);
+  const cMevBase = new THREE.Color(0x161210);
+  const cMevEm = new THREE.Color(0xd98e46);
+  const cRed = new THREE.Color(0xff4a38);
+  const cBlue = new THREE.Color(0x3cb4ff);
+  const cGold = new THREE.Color(0xffca5c);
 
   let visible = false;
   let frameId = 0;
@@ -374,39 +370,49 @@ onMounted(() => {
   const renderFrame = () => {
     if (!reduced) t += 0.016;
 
-    const splitX = ((lens.value - 50) / 50) * 5.8;
-    curtainPlane.position.x = splitX;
+    const splitX = ((lens.value - 50) / 50) * 5.6;
+    curtainGroup.position.x = splitX;
     curtainUniforms.uTime.value = t;
-    vaultCore.material.uniforms.uTime.value = t;
-    vaultRing.rotation.x = t * 0.85;
-    vaultRing.rotation.z = t * 0.55;
+
+    vaultPrism.rotation.y = t * 0.55;
+    vaultPrism.rotation.x = Math.sin(t * 0.4) * 0.2;
+    vaultRingA.rotation.x = t * 0.85;
+    vaultRingA.rotation.y = t * 0.45;
+    vaultRingB.rotation.z = -t * 0.65;
 
     for (const o of orders) {
       if (!reduced) {
-        o.mesh.position.x += o.vx;
-        o.mesh.position.y = o.baseY + Math.sin(t * 2.1 + o.phase) * 0.14;
-        if (o.mesh.position.x > 6.4) o.mesh.position.x = -6.6;
-        if (o.mesh.position.x < -6.8) o.mesh.position.x = 5.8;
+        o.group.position.x += o.vx;
+        o.group.position.y = o.baseY + Math.sin(t * 1.9 + o.phase) * 0.1;
+        o.core.rotation.y = t * 0.9 + o.phase;
+        o.core.rotation.x = t * 0.45 + o.phase;
+        o.cage.rotation.y = -t * 0.55 - o.phase;
+        o.gyro.rotation.z = t * 1.6 + o.phase;
+        if (o.group.position.x > 5.8) o.group.position.x = -6.6;
+        if (o.group.position.x < -6.8) o.group.position.x = 5.4;
       }
 
-      const inPrivate = o.mesh.position.x >= splitX;
+      const inPrivate = o.group.position.x >= splitX;
       if (inPrivate) {
         const targetCol = o.isSell ? cGold : o.side === 'blue' ? cBlue : cRed;
-        o.mat.color.lerp(targetCol, 0.18);
-        o.mat.emissive.lerp(targetCol, 0.18);
-        o.mat.emissiveIntensity = o.isWhale ? 1.25 : 0.88;
-        o.haloMat.color.lerp(targetCol, 0.18);
-        o.haloMat.opacity = o.isWhale ? 0.24 : 0.16;
-        const s = THREE.MathUtils.lerp(o.mesh.scale.x, o.trueRadius, 0.16);
-        o.mesh.scale.setScalar(s);
+        o.coreMat.color.lerp(targetCol, 0.18);
+        o.coreMat.emissive.lerp(targetCol, 0.18);
+        o.coreMat.emissiveIntensity = o.isWhale ? 1.35 : 0.82;
+        o.cageMat.color.lerp(targetCol, 0.2);
+        o.cageMat.opacity = o.isWhale ? 0.88 : 0.45;
+        o.gyroMat.color.lerp(targetCol, 0.22);
+        o.gyroMat.opacity = o.isWhale ? 0.72 : 0.22;
+        const s = THREE.MathUtils.lerp(o.group.scale.x, o.trueRadius, 0.16);
+        o.group.scale.setScalar(s);
       } else {
-        o.mat.color.lerp(cMev, 0.22);
-        o.mat.emissive.lerp(cMevEm, 0.22);
-        o.mat.emissiveIntensity = 0.62;
-        o.haloMat.color.lerp(cMevEm, 0.22);
-        o.haloMat.opacity = 0.15;
-        const s = THREE.MathUtils.lerp(o.mesh.scale.x, o.mevRadius, 0.22);
-        o.mesh.scale.setScalar(s);
+        o.coreMat.color.lerp(cMevBase, 0.22);
+        o.coreMat.emissive.lerp(cMevEm, 0.22);
+        o.coreMat.emissiveIntensity = 0.28;
+        o.cageMat.color.lerp(cMevEm, 0.22);
+        o.cageMat.opacity = 0.62;
+        o.gyroMat.opacity = THREE.MathUtils.lerp(o.gyroMat.opacity, 0, 0.25);
+        const s = THREE.MathUtils.lerp(o.group.scale.x, o.mevRadius, 0.22);
+        o.group.scale.setScalar(s);
       }
     }
 
@@ -414,26 +420,21 @@ onMounted(() => {
     const arr = spAttr.array;
     for (let i = 0; i < SPARKS; i++) {
       let x = arr[i * 3] + (reduced ? 0 : sSpeed[i]);
-      if (x > 6.4) x = -6.8;
+      if (x > 6.1) x = -6.6;
       arr[i * 3] = x;
-      // Funnel gently toward FogVault core as particles approach x = 6.4
-      const pull = Math.max(0, (x - 2.0) / 4.4);
-      arr[i * 3 + 1] *= 1 - pull * 0.03;
-      arr[i * 3 + 2] *= 1 - pull * 0.03;
-      if (x <= -6.7) {
-        arr[i * 3 + 1] = (Math.random() - 0.5) * 3.4;
-        arr[i * 3 + 2] = (Math.random() - 0.5) * 2.8;
+      const pull = Math.max(0, (x - 2.2) / 4.0);
+      arr[i * 3 + 1] *= 1 - pull * 0.035;
+      arr[i * 3 + 2] *= 1 - pull * 0.035;
+      if (x <= -6.5) {
+        arr[i * 3 + 1] = (Math.random() - 0.5) * 2.8;
+        arr[i * 3 + 2] = (Math.random() - 0.5) * 2.4;
       }
     }
     spAttr.needsUpdate = true;
 
     stars.uniforms.uTime.value = t;
-    clouds.uniforms.uTime.value = t;
-    skybox.skyDome.rotation.y = t * 0.01;
-
-    camera.position.set(Math.sin(camYaw) * 9.6, 1.35 + camPitch * 3.0, Math.cos(camYaw) * 9.6);
-    camera.lookAt(0, 0, 0);
-    clouds.faceCamera(camera);
+    camera.position.set(Math.sin(camYaw) * 9.8, 1.45, Math.cos(camYaw) * 9.8);
+    camera.lookAt(0, -0.1, 0);
     pipeline.render();
   };
 
@@ -481,8 +482,6 @@ onMounted(() => {
     ro.disconnect();
     document.removeEventListener('visibilitychange', onVis);
     stars.dispose();
-    clouds.dispose();
-    skybox.dispose();
     pipeline.dispose();
   };
 });

@@ -1931,12 +1931,12 @@ code {
 }
 
 .tactical-dock {
-  background: rgba(8, 8, 12, 0.74);
-  backdrop-filter: blur(28px) saturate(130%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 4px;
+  background: rgba(8, 8, 12, 0.56);
+  backdrop-filter: blur(30px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 6px;
   overflow: hidden;
-  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.78);
+  box-shadow: 0 36px 96px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .dock-body {
@@ -2004,20 +2004,28 @@ code {
   font-weight: 500;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
+  transition: color 0.16s ease, text-shadow 0.16s ease;
+}
+
+.battle-score.cipher-flash {
+  color: var(--gold);
+  text-shadow: 0 0 18px rgba(242, 190, 122, 0.65);
 }
 
 .meter-track {
   width: 100%;
-  height: 10px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 2px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
   overflow: hidden;
   margin-bottom: 14px;
 }
 
 .meter-fill {
   height: 100%;
-  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .meter-red {
@@ -2307,6 +2315,131 @@ code {
   margin-top: 4px;
 }
 
+.universe-immersive {
+  width: 100%;
+}
+
+.universe-canvas-tall {
+  height: 640px;
+}
+
+.floating-dossier {
+  position: absolute;
+  right: 18px;
+  bottom: 118px;
+  z-index: 4;
+  width: min(312px, calc(100% - 36px));
+  padding: 18px 20px;
+  border-radius: 6px;
+  background: rgba(7, 8, 12, 0.62);
+  backdrop-filter: blur(26px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dossier-name {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.dossier-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  padding: 10px 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+.dossier-metrics > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dossier-metrics span {
+  color: var(--muted);
+}
+
+.dossier-metrics strong {
+  color: #f5f2ed;
+  text-align: right;
+}
+
+.sub-hero-3d {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 96px var(--gutter) 24px;
+}
+
+.sub-hero-3d-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.sub-hero-3d-head h1 {
+  margin: 0;
+  font-size: clamp(32px, 4.4vw, 56px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: #ffffff;
+}
+
+.exit-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-family: var(--mono);
+}
+
+.exit-badge span {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.exit-badge strong,
+.exit-badge code {
+  font-size: 20px;
+  color: var(--ok);
+}
+
+.spec-drawer {
+  margin-top: 32px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 16px;
+}
+
+.spec-drawer > summary {
+  cursor: pointer;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  list-style: none;
+}
+
+.spec-drawer > summary:hover {
+  color: #ffffff;
+}
+
 /* =========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================= */
@@ -2399,8 +2532,16 @@ code {
   .hero-webgl-canvas {
     height: 250px;
   }
-  .universe-canvas {
-    height: 310px;
+  .universe-canvas,
+  .universe-canvas-tall {
+    height: 330px;
+  }
+  .floating-dossier {
+    position: static;
+    width: 100%;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
   }
   .arena-canvas {
     height: 260px;
