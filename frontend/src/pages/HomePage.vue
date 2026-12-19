@@ -159,18 +159,18 @@
 
     <div class="protocol-marquee" aria-hidden="true">
       <div class="marquee-track">
-        <span>🔴 RED FACTION · 1% BUY / 3% SELL · 60% DEFLATION BURN</span>
-        <span>🔵 BLUE FACTION · 1% BUY / 1% SELL · 60% AUTO-LP</span>
-        <span>⚡ ZAMA FHEVM EUINT64 SEALED GOVERNANCE</span>
-        <span>🛡️ FLAP POOL LAUNCH VANITY 7777 · ATOMIC</span>
-        <span>🌐 NYM 5-HOP MIXNET · ZERO APP BYPASS</span>
-        <span>👻 ERC-5564 STEALTH VAULT · EIP-712 BOUND v1.2.2</span>
-        <span>🔴 RED FACTION · 1% BUY / 3% SELL · 60% DEFLATION BURN</span>
-        <span>🔵 BLUE FACTION · 1% BUY / 1% SELL · 60% AUTO-LP</span>
-        <span>⚡ ZAMA FHEVM EUINT64 SEALED GOVERNANCE</span>
-        <span>🛡️ FLAP POOL LAUNCH VANITY 7777 · ATOMIC</span>
-        <span>🌐 NYM 5-HOP MIXNET · ZERO APP BYPASS</span>
-        <span>👻 ERC-5564 STEALTH VAULT · EIP-712 BOUND v1.2.2</span>
+        <span>RED FACTION · 1% BUY / 3% SELL · 60% DEFLATION BURN</span>
+        <span>BLUE FACTION · 1% BUY / 1% SELL · 60% AUTO-LP</span>
+        <span>ZAMA FHEVM EUINT64 SEALED GOVERNANCE</span>
+        <span>FLAP POOL LAUNCH VANITY 7777 · ATOMIC</span>
+        <span>NYM 5-HOP MIXNET · ZERO APP BYPASS</span>
+        <span>ERC-5564 STEALTH VAULT · EIP-712 BOUND v1.2.2</span>
+        <span>RED FACTION · 1% BUY / 3% SELL · 60% DEFLATION BURN</span>
+        <span>BLUE FACTION · 1% BUY / 1% SELL · 60% AUTO-LP</span>
+        <span>ZAMA FHEVM EUINT64 SEALED GOVERNANCE</span>
+        <span>FLAP POOL LAUNCH VANITY 7777 · ATOMIC</span>
+        <span>NYM 5-HOP MIXNET · ZERO APP BYPASS</span>
+        <span>ERC-5564 STEALTH VAULT · EIP-712 BOUND v1.2.2</span>
       </div>
     </div>
 
