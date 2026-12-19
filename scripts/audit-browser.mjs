@@ -173,6 +173,7 @@ try {
         scrollWidth: document.documentElement.scrollWidth,
         height: document.documentElement.scrollHeight,
         inlineStyles: document.querySelectorAll('style, [style]').length,
+        svgCount: document.querySelectorAll('svg').length,
         codeCount: document.querySelectorAll('code').length,
         unlabeledControls: [...document.querySelectorAll('button, input, select, textarea, [role="button"]')]
           .filter((control) => {
@@ -192,6 +193,7 @@ try {
       assert.ok(initial.title, `${route} requires a document title`);
       assert.ok(initial.lang.startsWith('en'), `${route} should start in English`);
       assert.equal(initial.inlineStyles, 0, `${route} should have no runtime inline style before screenshots`);
+      assert.equal(initial.svgCount, 0, `${route} must render ZERO <svg> elements (strict no-SVG policy)`);
       if (route === '/') assert.equal((await page.locator('#nym-exit-ip').innerText()).trim(), routingReport.sourceIpCheck.mixnetIp);
       if (route === '/privacy') assert.equal((await page.locator('#nym-report-exit').innerText()).trim(), routingReport.sourceIpCheck.mixnetIp);
 
@@ -234,9 +236,8 @@ try {
       assert.equal(await page.locator('code').count(), codeBefore, `${route} should restore code nodes in English`);
 
       if (route === '/') {
-        assert.match((await page.locator('#arenaTitle').innerText()).toLowerCase(), /illustration/);
-        assert.match((await page.locator('#mapDesc').innerText()).toLowerCase(), /not chain data/);
-        assert.equal(await page.locator('.fhe-row:not(.fhe-row-head) > span:first-child').first().innerText(), 'SAMPLE');
+        assert.match((await page.locator('#arena .eyebrow').innerText()).toLowerCase(), /synthetic|simulation/);
+        assert.equal(await page.locator('#demo-cinema-video source').getAttribute('src'), '/media/foglaunch-cinema.mp4');
         await page.locator('.planet-pill[data-planet="fog-r1"]').click();
         const activePlanet = await page.evaluate(() => ({
           tag: document.getElementById('pi-tag').textContent,
@@ -250,32 +251,33 @@ try {
         assert.equal((await page.locator('#pi-vault').innerText()).trim(), '—');
 
         if (viewport.width === 1440) {
-          await page.locator('.pipe-tab[aria-controls="pipe-stealth"]').click();
-          await page.locator('#home-stealth-sim-btn').click();
-          const homeIllustration = JSON.parse(await page.locator('#home-stealth-out').innerText());
-          assert.equal(homeIllustration.illustrationOnly, true);
-          assert.match(homeIllustration.note, /cannot receive or spend funds/);
-
-          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-          await page.waitForTimeout(500);
+          await page.evaluate(() => document.getElementById('governance').scrollIntoView({ block: 'start' }));
+          await page.waitForTimeout(1050);
           const offscreenStart = await page.evaluate(() => window.__foglaunchRafRequests);
           await page.waitForTimeout(500);
           const offscreenEnd = await page.evaluate(() => window.__foglaunchRafRequests);
-          assert.ok(offscreenEnd - offscreenStart <= 2, 'Offscreen canvas animations should pause');
+          assert.ok(offscreenEnd - offscreenStart <= 2, `Offscreen canvas animations should pause (got ${offscreenEnd - offscreenStart} rAF)`);
 
           const visibleStart = await page.evaluate(() => window.__foglaunchRafRequests);
-          await page.locator('#planetMapCanvas').scrollIntoViewIfNeeded();
+          await page.evaluate(() => document.getElementById('planetMapCanvas').scrollIntoView({ block: 'center' }));
           await page.waitForTimeout(1000);
           const visibleEnd = await page.evaluate(() => window.__foglaunchRafRequests);
           visibleAnimationFramesPerSecond = visibleEnd - visibleStart;
           assert.ok(visibleAnimationFramesPerSecond >= 20, 'Visible canvas animation should render at least 20 frames per second');
 
-          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+          await page.evaluate(() => document.getElementById('governance').scrollIntoView({ block: 'start' }));
           await page.waitForTimeout(500);
           const pausedStart = await page.evaluate(() => window.__foglaunchRafRequests);
           await page.waitForTimeout(500);
           const pausedEnd = await page.evaluate(() => window.__foglaunchRafRequests);
-          assert.ok(pausedEnd - pausedStart <= 2, 'Canvas animation should pause after leaving the viewport');
+          assert.ok(pausedEnd - pausedStart <= 2, `Canvas animation should pause after leaving the viewport (got ${pausedEnd - pausedStart} rAF)`);
+
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.waitForTimeout(200);
+          await page.locator('#hero-sim-reveal-btn').click();
+          await page.waitForTimeout(250);
+          await page.locator('#arena-btn-whale').click();
+          await page.waitForTimeout(120);
 
           const coreCanvas = page.locator('#cipher-core-3d');
           const beforeResize = await coreCanvas.evaluate((canvas) => ({
@@ -331,11 +333,13 @@ try {
         scrollWidth: document.documentElement.scrollWidth,
         height: document.documentElement.scrollHeight,
         inlineStyles: document.querySelectorAll('style, [style]').length,
+        svgCount: document.querySelectorAll('svg').length,
         inlineStyleNodes: [...document.querySelectorAll('style, [style]')].map((node) => node.outerHTML.slice(0, 240)),
         inlineStyleMutations: window.__foglaunchStyleMutations,
       }));
       assert.equal(last.scrollWidth, last.width, `${route} should not overflow horizontally`);
       assert.equal(last.inlineStyles, 0, `${route} inline style nodes: ${JSON.stringify(last.inlineStyleNodes)} mutations: ${JSON.stringify(last.inlineStyleMutations)}`);
+      assert.equal(last.svgCount, 0, `${route} must have ZERO <svg> elements after interactions`);
       if (viewport.width === 390) {
         assert.ok(last.height <= viewport.height * 12, `${route} exceeds twelve mobile screens`);
         assert.equal(initial.unlabeledControls.length, 0, `${route} has controls without accessible names`);

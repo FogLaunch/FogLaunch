@@ -3,156 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0e0b0c">
-  <meta name="description" content="FogVault tax accounting, verified BSC Testnet 97 stealth-claim receipts, and clearly labeled local illustrations.">
+  <meta name="theme-color" content="#080608">
+  <meta name="description" content="FogLaunch Tax Vault & ERC-5564 Stealth Claims — Live BSC Testnet 97 FogVault v1.2.2 treasury balance, EIP-712 bound stealth payouts, and interactive 3D vault crystal.">
   <link rel="canonical" href="https://foglaunchpad.tech/vault">
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/foglaunch-favicon.png" type="image/png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FOG LAUNCH">
-  <meta property="og:title" content="FogVault &amp; Stealth Claims — FOG LAUNCH">
-  <meta property="og:description" content="FogVault tax accounting, verified BSC Testnet 97 stealth-claim receipts, and clearly labeled local illustrations.">
+  <meta property="og:title" content="FOG LAUNCH — Tax Vault & ERC-5564 Stealth Claims">
+  <meta property="og:description" content="Inspect live BSC Testnet 97 FogVault v1.2.2 treasury accounting, EIP-712 stealth claims, and interactive 3D vault telemetry.">
   <meta property="og:url" content="https://foglaunchpad.tech/vault">
   <meta property="og:image" content="https://foglaunchpad.tech/assets/foglaunch-banner.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://foglaunchpad.tech/assets/foglaunch-banner.jpg">
-  <title>FogVault &amp; Stealth Claims — FOG LAUNCH</title>
-  <link rel="icon" href="/assets/foglaunch-favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/app.js"></script>
-  <script type="module" src="/fx-3d.js"></script>
+  <title>FOG LAUNCH — Tax Vault &amp; Stealth Claims</title>
+  <script type="module" crossorigin src="/app-assets/vault-CqrdrFbR.js"></script>
+  <link rel="modulepreload" crossorigin href="/app-assets/SiteFooter-CZnvFuDa.js">
+  <link rel="modulepreload" crossorigin href="/app-assets/three-webgl-C3F1pOod.js">
+  <link rel="modulepreload" crossorigin href="/app-assets/ThreeSubStage-Bklt9P15.js">
+  <link rel="stylesheet" crossorigin href="/app-assets/style-DrUjxLlc.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <svg class="svg-sprite" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="upRight" viewBox="0 0 20 20"><path d="M4 16 16 4M4 4h12v12"/></symbol>
-    <symbol id="down" viewBox="0 0 20 20"><path d="M10 2v16m-7-7 7 7 7-7"/></symbol>
-  </svg>
-
-  <header class="masthead solid" id="masthead">
-    <a class="brand" href="/" aria-label="FOG LAUNCH">
-      <img src="/assets/foglaunch-lockup.svg" alt="FOG LAUNCH" width="189" height="24">
-    </a>
-    <nav class="links" id="links" aria-label="Primary navigation">
-      <a href="/" data-zh="认购">Launch</a>
-      <a href="/privacy" data-zh="隐私">Privacy</a>
-      <a href="/vault" aria-current="page" data-zh="金库">Vault</a>
-      <a href="/judge" data-zh="评委验证">Judge 60s</a>
-    </nav>
-    <div class="tools">
-      <button class="language" type="button" aria-label="切换中文" id="language" lang="zh-Hans">中文</button>
-      <button type="button" class="btn app" id="connect-wallet-btn">
-        <span id="wallet-label" data-zh="连接钱包">Connect wallet</span>
-        <svg class="icon" aria-hidden="true"><use href="#upRight"/></svg>
-      </button>
-      <button class="menu" id="menu" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><i></i><i></i></button>
-    </div>
-  </header>
-  <div class="scroll-progress" aria-hidden="true"></div>
-
-  <main id="main-content">
-    <section class="subhero" id="top" aria-labelledby="vault-title">
-      <div class="subhero-visual">
-        <div class="subhero-img-clip">
-          <img src="/assets/hero-vault.svg" alt="Flow from Flap Portal launchTaxTokenV2 through TokenDockRouter into FogVault and ERC-5564 stealth payouts" width="1200" height="320" fetchpriority="high">
-        </div>
-        <div class="subhero-meta">
-          <span><i class="sq sq-pulse"></i> FLAP POOL LAUNCH (PL-V1) TOKEN DOCK + BALANCE-DELTA TAX VAULT</span>
-          <span>LIVE BLOCK <strong id="hero-block">—</strong></span>
-        </div>
-      </div>
-
-      <div class="eyebrow"><i class="sq"></i><span data-zh="税收金库 / 003">The tax vault / 003</span></div>
-      <h1 id="vault-title" data-zh="发射成池，只是第一幕。">The launch is only the first scene.</h1>
-      <p class="lead" data-zh="FogLauncher 通过 Flap 的 launchTaxTokenV2 一笔成池后，TokenDockRouter 通过 initializeDistribution 接收预留代币，后续买卖税持续注入 FogVault，并通过 EIP-712 凭证与 ERC-5564 隐身地址领取。全程零 VRF 依赖。">After <code>FogLauncher</code> triggers Flap's single-transaction <code>launchTaxTokenV2</code>, reserved supply enters Flap's <code>TokenDockRouter</code> via <code>initializeDistribution</code>, while ongoing buy and sell tax feeds <code>FogVault</code> under strict balance-delta accounting and fixed claim budgets. Zero VRF dependency.</p>
-
-      <div class="stage-3d-card parallax-reveal io-reveal">
-        <div class="stage-3d-head">
-          <div>
-            <span class="step-num"><i class="sq"></i> INTERACTIVE 3D TAX VAULT CRYSTAL</span>
-            <h3 data-zh="实时模拟 2% 买卖税注入与隐身领奖光束">Simulate 2% Tax Inflow &amp; Stealth Claim Beam</h3>
-          </div>
-          <div class="action-row">
-            <button type="button" class="btn primary" id="vault3d-tax-btn"><span data-zh="+ 模拟 2% 税收注入">+ Simulate 2% Tax Inflow</span></button>
-            <button type="button" class="btn" id="vault3d-claim-btn"><span data-zh="⚡ 发射隐身领奖光束">⚡ Fire Stealth Claim</span></button>
-          </div>
-        </div>
-        <div class="stage-3d-frame">
-          <canvas id="vault3d" width="1100" height="360" aria-label="Interactive 3D FogVault crystal visualizing balance-delta tax inflow and ERC-5564 stealth payout beams"></canvas>
-        </div>
-        <div class="stage-3d-metrics">
-          <div class="arena-stat"><span data-zh="模拟金库实时余额">Simulated Vault Balance</span><strong class="amber" id="vault3d-bal">0.0300 tBNB</strong></div>
-          <div class="arena-stat"><span data-zh="模拟已隐身发放">Simulated Stealth Claimed</span><strong class="good" id="vault3d-claimed">0.0200 tBNB</strong></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="chapter parallax-stage" aria-labelledby="stealth-title">
-      <div class="eyebrow"><i class="sq"></i><span data-zh="隐身领取回执与本地示意工具">Stealth-claim receipts &amp; local illustrations</span></div>
-      <h2 id="stealth-title" data-zh="链上回执与本地演示工具">On-chain receipts and local demonstrations</h2>
-
-      <div class="grid-2">
-        <article class="panel-card parallax-copy io-reveal">
-          <span class="step-num"><i class="sq"></i> LOCAL ILLUSTRATION · NO SPENDABLE KEY</span>
-          <h3 data-zh="本地生成示意值并扫描样例">Generate an illustration and scan sample events</h3>
-          <p data-zh="下方按钮只生成不可花费的演示字符串，并扫描合成样例行。它们不是 ERC-5564 密钥、隐身地址或链上公告。真实领取交易回执见评委验真页。">The controls below generate non-spendable illustrative strings and synthetic sample rows. They are not ERC-5564 keys, stealth addresses, or on-chain announcements. Verified claim receipts are linked from the Judge page.</p>
-          <div class="visual-frame">
-            <img src="/assets/visual-stealth-flow.svg" alt="Four-step ERC-5564 stealth derivation, EIP-712 voucher, vault payout, and local announcement scan" width="900" height="220">
-          </div>
-          <div class="action-row">
-            <button class="btn primary" id="gen-stealth-btn" type="button">
-              <span data-zh="1. 生成示意值">1. Generate illustration</span>
-            </button>
-            <button class="btn" id="scan-stealth-btn" type="button" disabled>
-              <span data-zh="2. 扫描 8 条样例公告">2. Scan 8 sample events</span>
-            </button>
-            <button class="btn" id="copy-stealth-btn" type="button" disabled>
-              <span data-zh="复制样例值">Copy sample value</span>
-            </button>
-          </div>
-          <pre class="log-box" id="stealth-output" tabindex="0">This local illustration is not a valid ERC-5564 key or spendable address. Do not use it for a claim.</pre>
-          <div class="scan-list" id="scan-results" aria-live="polite"></div>
-        </article>
-
-        <article class="panel-card parallax-media io-reveal">
-          <span class="step-num"><i class="sq"></i> VAULT RULES · LOCAL HASH ILLUSTRATION</span>
-          <h3 data-zh="金库规则、实时余额与本地哈希示意">Vault Rules, Live Balance &amp; Local Hash Illustration</h3>
-          <dl class="metric-list">
-            <div>
-              <dt>FogVault Proxy (97)</dt>
-              <dd><a href="https://testnet.bscscan.com/address/0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2" target="_blank" rel="noopener noreferrer">0xaC794Cde...117bC6F2 ↗</a></dd>
-            </div>
-            <div><dt>Flap TokenDockRouter (97)</dt><dd>0x000048E8...31a0000</dd></div>
-            <div><dt data-zh="强制税率范围">Tax Range Enforced</dt><dd>100–1,000 bps (min one side)</dd></div>
-            <div><dt data-zh="领奖授权">Claim Authorization</dt><dd>EIP-712 Chain 97 Voucher</dd></div>
-            <div><dt data-zh="防重放机制">Replay Protection</dt><dd>One-Time bytes32 claimId</dd></div>
-            <div><dt data-zh="超时退款保障">Timeout Refund</dt><dd class="good">Permissionless 100% 0.1 tBNB</dd></div>
-            <div><dt data-zh="链上金库余额">Vault Live Balance</dt><dd class="good" id="vault-balance">—</dd></div>
-            <div>
-              <dt data-zh="实测隐身领奖交易">Verified Stealth Tx (97)</dt>
-              <dd><a href="https://testnet.bscscan.com/tx/0xe73c99042705ca973042fe2877ca788cfbeca6829d39b08886a445b9076d777b" target="_blank" rel="noopener noreferrer">0xe73c9904...76d777b ↗</a></dd>
-            </div>
-          </dl>
-
-          <div class="control-group">
-            <label class="control-label" for="seed-red-input"><span data-zh="样例哈希示意（红队积分）">Sample Hash Illustration · Red Score</span><span>SHA-256 SAMPLE</span></label>
-            <input class="text-input" id="seed-red-input" type="number" min="0" max="100000" value="1575">
-          </div>
-          <div class="control-group">
-            <label class="control-label" for="seed-blue-input"><span data-zh="样例蓝队积分">Sample Blue Score</span><span>LOCAL INPUT</span></label>
-            <input class="text-input" id="seed-blue-input" type="number" min="0" max="100000" value="1550">
-          </div>
-          <pre class="log-box" id="territory-seed-out" tabindex="0">This local SHA-256 sample is not the on-chain territorySeed.</pre>
-        </article>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <a class="brand" href="/" aria-label="FOG LAUNCH">
-      <img src="/assets/foglaunch-lockup.svg" alt="FOG LAUNCH" width="147" height="19">
-    </a>
-    <span>© 2026 FOG LAUNCH · <span id="footer-block">BLOCK —</span></span>
-    <a href="#top"><span data-zh="返回顶部">Back to top</span> <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
-  </footer>
+  <div id="app"></div>
 </body>
 </html>

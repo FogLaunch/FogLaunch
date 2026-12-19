@@ -1,13 +1,13 @@
 {
   "name": "FOG LAUNCH",
-  "short_name": "FogLaunch",
-  "description": "Privacy-powered sealed-bid Flap Pool Launch and Tax Vault on BSC Testnet 97.",
+  "short_name": "FOG LAUNCH",
+  "description": "Bid in privacy. Shape the token. Zama FHEVM sealed-bid launch & FHE-governed tokenomics for Flap Pool Launch on BSC Testnet 97.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0e0b0c",
-  "theme_color": "#0e0b0c",
+  "background_color": "#070507",
+  "theme_color": "#070507",
   "icons": [
-    { "src": "/assets/foglaunch-favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/assets/foglaunch-icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/assets/foglaunch-logo.png", "sizes": "1000x1000", "type": "image/png" }
   ]
 }

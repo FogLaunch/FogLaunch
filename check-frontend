@@ -17,6 +17,22 @@ const routes = [
   '404.html',
 ];
 
+function walk(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walk(full));
+    else out.push(full);
+  }
+  return out;
+}
+
+const allWebFiles = walk(webDir);
+const svgFiles = allWebFiles.filter((f) => f.toLowerCase().endsWith('.svg'));
+if (svgFiles.length > 0) {
+  throw new Error(`Forbidden SVG asset files found: ${svgFiles.join(', ')}`);
+}
+
 for (const rel of routes) {
   const full = path.join(webDir, rel);
   if (!fs.existsSync(full) || fs.statSync(full).size === 0) {
@@ -25,6 +41,9 @@ for (const rel of routes) {
   const html = fs.readFileSync(full, 'utf8');
   if (/<style\b|\sstyle="|\son[a-z]+=|<script(?![^>]*\bsrc=)/i.test(html)) {
     throw new Error(`Forbidden inline style/script/handler in web/${rel}`);
+  }
+  if (/<svg\b|\.svg\b/i.test(html)) {
+    throw new Error(`Forbidden SVG tag or reference in web/${rel}`);
   }
   if (/not launched|not deployed|not audited|coming soon|未上线|未部署|未审计/i.test(html)) {
     throw new Error(`Forbidden self-negating copy in web/${rel}`);
@@ -35,20 +54,31 @@ for (const rel of routes) {
 }
 
 const assetsDir = path.join(webDir, 'assets');
-const assetFiles = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir).filter((f) => /\.(svg|png|webp|avif)$/i.test(f)) : [];
+const assetFiles = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir).filter((f) => /\.(png|jpg|jpeg|webp|avif)$/i.test(f)) : [];
 if (assetFiles.length < 10) {
-  throw new Error(`Expected >= 10 project-owned visual assets in web/assets, found ${assetFiles.length}`);
+  throw new Error(`Expected >= 10 project-owned raster visual assets in web/assets, found ${assetFiles.length}`);
 }
 
-const css = fs.readFileSync(path.join(webDir, 'styles/base.css'), 'utf8');
-const js = fs.readFileSync(path.join(webDir, 'app.js'), 'utf8');
+const mediaDir = path.join(webDir, 'media');
+const mediaFiles = fs.existsSync(mediaDir) ? fs.readdirSync(mediaDir).filter((f) => /\.mp4$/i.test(f)) : [];
+if (mediaFiles.length < 4) {
+  throw new Error(`Expected >= 4 cinema MP4 media assets in web/media, found ${mediaFiles.length}`);
+}
+
 const vercel = fs.readFileSync(path.join(webDir, 'vercel.json'), 'utf8');
-
-if (!vercel.includes('Content-Security-Policy')) throw new Error('Missing CSP header in web/vercel.json');
-if (!js.includes('document.hidden') || !js.includes('3000') || !js.includes('bsc-testnet')) {
-  throw new Error('Missing 3s visibility-aware BSC 97 polling in web/app.js');
+if (!vercel.includes('Content-Security-Policy') || !vercel.includes("media-src 'self'")) {
+  throw new Error('Missing strict CSP with media-src in web/vercel.json');
 }
-if (!css.includes('prefers-reduced-motion')) throw new Error('Missing reduced-motion support in CSS');
 
-console.log(`frontend checks passed (${routes.length} routes, ${assetFiles.length} assets, strict CSP)`);
+const protocolSrc = fs.readFileSync(path.join(root, 'frontend/src/lib/protocol.js'), 'utf8');
+if (!protocolSrc.includes('document.hidden') || !protocolSrc.includes('3000') || !protocolSrc.includes('bsc-testnet')) {
+  throw new Error('Missing 3s visibility-aware BSC 97 polling in frontend/src/lib/protocol.js');
+}
+
+const cssSrc = fs.readFileSync(path.join(root, 'frontend/src/styles/cinema.css'), 'utf8');
+if (!cssSrc.includes('prefers-reduced-motion')) {
+  throw new Error('Missing reduced-motion support in cinema.css');
+}
+
+console.log(`frontend checks passed (${routes.length} Vue routes, ${assetFiles.length} raster assets, ${mediaFiles.length} MP4 videos, 0 SVGs, strict CSP)`);
 NODE

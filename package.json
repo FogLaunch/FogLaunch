@@ -12,6 +12,7 @@
     "probe:bsc": "node scripts/probe-bsc.mjs",
     "probe:nym": "node scripts/probe-nym.mjs",
     "probe:flap": "node scripts/probe-flap-gateway.mjs",
+    "build:web": "vite build --config frontend/vite.config.mjs",
     "check:frontend": "./check-frontend",
     "typecheck": "tsc --noEmit",
     "test:browser": "node scripts/audit-browser.mjs",
@@ -24,8 +25,13 @@
     "viem": "2.45.1"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.2",
+    "animejs": "^5.1.0",
     "playwright": "1.66.1",
-    "typescript": "5.9.3"
+    "three": "^0.187.0",
+    "typescript": "5.9.3",
+    "vite": "^8.4.4",
+    "vue": "^3.5.48"
   },
   "pnpm": {
     "overrides": {
