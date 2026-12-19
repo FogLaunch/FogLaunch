@@ -3,15 +3,15 @@
   "headless": true,
   "launchArgument": "--headless=new",
   "deviceScaleFactor": 2,
-  "origin": "local headless preview",
-  "createdAt": "2026-12-19T08:59:49.616Z",
+  "origin": "https://foglaunchpad.tech",
+  "createdAt": "2026-12-19T09:07:43.932Z",
   "liveChainId": 97,
-  "liveBlockNumber": "149357253",
+  "liveBlockNumber": "149358274",
   "judgeProbeResults": [
-    "VERIFIED · v1.2.0 · 119 B · 400ms",
-    "VERIFIED · v1.2.0 · 119 B · 399ms",
-    "VERIFIED · v1.2.0 · 119 B · 398ms",
-    "VERIFIED · 2,787 B · 393ms"
+    "VERIFIED · v1.2.0 · 119 B · 417ms",
+    "VERIFIED · v1.2.0 · 119 B · 412ms",
+    "VERIFIED · v1.2.0 · 119 B · 416ms",
+    "VERIFIED · 2,787 B · 416ms"
   ],
   "observedCanvasFps": 60,
   "reducedMotionIdleFrames": 0,

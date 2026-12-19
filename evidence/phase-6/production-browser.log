@@ -3,12 +3,12 @@ $ node scripts/audit-browser.mjs
   "routes": 15,
   "screenshots": 30,
   "liveChainId": 97,
-  "liveBlockNumber": "149356379",
+  "liveBlockNumber": "149358274",
   "judgeProbeResults": [
-    "VERIFIED · v1.2.0 · 119 B · 388ms",
-    "VERIFIED · v1.2.0 · 119 B · 388ms",
-    "VERIFIED · v1.2.0 · 119 B · 391ms",
-    "VERIFIED · 2,787 B · 389ms"
+    "VERIFIED · v1.2.0 · 119 B · 417ms",
+    "VERIFIED · v1.2.0 · 119 B · 412ms",
+    "VERIFIED · v1.2.0 · 119 B · 416ms",
+    "VERIFIED · 2,787 B · 416ms"
   ],
   "observedCanvasFps": 60,
   "reducedMotionIdleFrames": 0,
