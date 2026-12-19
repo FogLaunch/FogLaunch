@@ -1249,15 +1249,15 @@
         badge.classList.remove('rule-red');
         badge.classList.add('rule-blue');
         ruleText.textContent = isCn
-          ? '1% 买税 / 1% 卖税 · 60% 自动注入 LP + 40% 进 FogVault（合约 v1.2.0 链上强制执行）'
-          : '1% Buy / 1% Sell · 60% Auto-LP (LP_BPS) + 40% FogVault (enforced on-chain by v1.2.0)';
+          ? '1% 买税 / 1% 卖税 · 60% 自动注入 LP + 40% 进 FogVault（合约 v1.2.1 链上强制执行）'
+          : '1% Buy / 1% Sell · 60% Auto-LP (LP_BPS) + 40% FogVault (enforced on-chain by v1.2.1)';
       } else {
         badge.textContent = isCn ? '红队胜出 · 通缩燃烧模型' : 'RED WINS · DEFLATION BURN';
         badge.classList.remove('rule-blue');
         badge.classList.add('rule-red');
         ruleText.textContent = isCn
-          ? '1% 买税 / 3% 卖税 · 60% 回购销毁 (DEFLATION) + 40% 进 FogVault（合约 v1.2.0 链上强制执行）'
-          : '1% Buy / 3% Sell · 60% Buyback-Burn (DEFLATION) + 40% FogVault (enforced on-chain by v1.2.0)';
+          ? '1% 买税 / 3% 卖税 · 60% 回购销毁 (DEFLATION) + 40% 进 FogVault（合约 v1.2.1 链上强制执行）'
+          : '1% Buy / 3% Sell · 60% Buyback-Burn (DEFLATION) + 40% FogVault (enforced on-chain by v1.2.1)';
       }
     };
 

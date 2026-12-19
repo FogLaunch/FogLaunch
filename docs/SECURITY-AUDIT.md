@@ -1,4 +1,4 @@
-# FogLaunch Security Audit & Hardening Report (v1.2.0)
+# FogLaunch Security Audit & Hardening Report (v1.2.1)
 
 > Scope: `src/FogLauncher.sol`, `src/FogFHEEngine.sol`, `src/FogVault.sol`, `src/ERC5564Announcer.sol`, `src/upgrade/UUPSBase.sol`, `src/upgrade/ERC1967Proxy.sol`, `server/index.mjs`, `web/api/[...path].js`, `web/vercel.json`, `web/app.js`  
 > Target Network: BNB Smart Chain Testnet (Chain ID 97)  
@@ -160,3 +160,17 @@ Confirmed candidate findings are 0 Critical, 3 High, 3 Medium, 5 Low, and 1 UX P
 - The current Nym report was measured at `2026-12-19T08:57:25.225Z`, with a mixnet exit distinct from the direct baseline, direct IP SHA-256 redacted, zero application bypasses, and only SHA-256 host identifiers published.
 - The actual final UUPS proxy implementations remain deployed at v1.2.0. The v1.2.1 Launcher and FHE upgrade script and local fork tests are prepared, but no implementation deployment, proxy upgrade, or BSC transaction was broadcast.
 - Vercel build inspection checked 41 served static/function files against protected production environment values and markers for private keys, backend service domains, and local absolute paths. It found zero leaks. The build warnings note the project's `node >=22` package engine selects Vercel Node 24 instead of the project dashboard's configured Node 26; the build and production route matrix passed under that runtime.
+
+## Live BSC Testnet 97 UUPS v1.2.1 Upgrade Receipts (2026-12-19)
+
+Following independent review of the v1.2.1 fixes, storage-layout compatibility check (FogFHEEngine 100% identical; FogLauncher consuming 3 of 40 gap slots cleanly), and live BSC Testnet 97 fork upgrade simulation, `script/UpgradeFogLaunch97.s.sol` was executed on BSC Testnet 97 at block `149373159` (0.15 gwei legacy gas price, zero token launch):
+
+- **FogLauncher Proxy** (`0x1a230C54F7EeE104e34AA24f2313AA555A7C3D90`) → Impl `0xAc6025609e5aAFf32f6c41C94350e0E4f38fB268` (`v1.2.1`)
+  - Create Tx: `0xa939321c6deb2a2b89e83880eaabc086111c7802bd5ed78a6a40d3663b7376b3`
+  - Upgrade Tx: `0xd65181a5b51e0e717ed835af2701cdc23554096ce01aacead3f5493957f94611`
+- **FogFHEEngine Proxy** (`0xB3596273aD2EbB7755ff11f3da6EcFF10C346f0B`) → Impl `0xC4F9B0D36C9D2200f8f243FFaFb48d077B50a25a` (`v1.2.1`)
+  - Create Tx: `0x73e1fe95583b7121c0c1921b358984ac3e6fd09c7651ef5fe5622ba0006f73af`
+  - Upgrade Tx: `0x88479d92689b344a929bda171e8d170cf3c74093785de0d18f5d16c4596a48ea`
+- **FogVault Proxy** (`0xaC794Cde2DBBD391c811dDa3e32Aa137117bC6F2`): unchanged at `v1.2.0` (`0x87805dd464e292CDFb8f8723f9FaEBdcce17B338`).
+
+Post-upgrade live readback confirmed: `FogLauncher.version() == "1.2.1"`, `FogFHEEngine.version() == "1.2.1"`, `FogVault.version() == "1.2.0"`, `phase == Bidding (0)`, `totalDeposits == 0.1 tBNB`, `metadataCid == bafkreihivblxqmo7uwg7bdqqryhqeqgqwrfvom56r52lsc4wpwyvsjcnyu`, `hasClaimedUnusedCover == false`, `totalUnusedCoverClaimed == 0`, `unusedCoverClaimCount == 0`, and `vaultBalance == 0.03 tBNB`.

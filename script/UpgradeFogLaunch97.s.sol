@@ -6,7 +6,7 @@ import {FogFHEEngine} from "../src/FogFHEEngine.sol";
 import {FogLauncher} from "../src/FogLauncher.sol";
 
 /// @title UpgradeFogLaunch97
-/// @notice Candidate v1.2.1 upgrade for the existing BSC Testnet 97 Launcher and FHE proxies. This script has not been executed.
+/// @notice Upgrades the existing BSC Testnet 97 Launcher and FHE proxies to v1.2.1 (executed at block 149373159).
 contract UpgradeFogLaunch97 is Script {
     uint256 internal constant TESTNET_CHAIN_ID = 97;
 
